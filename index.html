@@ -804,7 +804,7 @@ function vInstall(){
  const st=(n,ic,t,d)=>`<div class="wl"><span class="ico c-sky" style="width:34px;height:34px;flex:none">${ic}</span><span class="t">${n}. ${t}<span>${d}</span></span></div>`;
  return `<div class="pwpage"><div><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen" style="width:120px;margin:0 auto 14px;display:block"><h3>App installieren</h3><p class="meta" style="margin:0 0 16px;font-size:15px">Nur als installierte App kommen Erinnerungen und Meldungen aufs iPhone.</p>
  <div class="box" style="text-align:left">${st(1,share,'„•••“ und dann „Teilen“','Neben der Adressleiste – ältere iPhones: direkt das Teilen-Symbol')}${st(2,add,'„Zum Home-Bildschirm“','In der Liste etwas nach unten scrollen')}${st(3,add,'„Hinzufügen“ tippen','„Als Web-App öffnen“ eingeschaltet lassen')}${st(4,'<b style="font-size:16px">EK</b>','App vom Home-Bildschirm öffnen','Dort anmelden – Mitteilungen erlauben')}</div>
- ${normG(gateParams().z)?`<p class="meta" style="margin:16px 0 0">Fragt die App nach dem Öffnen nach einem Code: <b>${esc(normG(gateParams().z))}</b></p>`:''}
+ ${(normG(gateParams().z)||gateParams().s)?`<p class="meta" style="margin:16px 0 0">Fragt die App nach dem Öffnen nach einem Code: <b>${esc(normG(gateParams().z)||gateParams().s.toUpperCase())}</b></p>`:''}
  <button class="tx" style="margin-top:22px;font-size:15px;color:var(--mute)" data-act="skipinst">Ohne Installation im Browser weiter</button></div></div>`;
 }
 function bindAuth(){
@@ -813,7 +813,7 @@ function bindAuth(){
   const f=ev.target;if(!f.dataset||!f.dataset.form)return;ev.preventDefault();if(S.busy)return;
   const g=k=>{const e=f.querySelector(`[data-lf="${k}"]`);return e?e.value:''},bad=m=>{S.lerr=m;buzz();render()};
   const kind=f.dataset.form;
-  if(kind==='gate'){const c=normG(g('gcode'));if(!c)return bad('Der Code hat 8 Zeichen, z. B. AB12-CD34');gateCheck(c);return}
+  if(kind==='gate'){const raw=String(g('gcode')).toUpperCase().replace(/[^A-Z0-9]/g,'');if(raw.length===12){gateCheck(raw,1);return}const c=normG(raw);if(!c)return bad('Bitte den Code aus deiner Einladung eingeben');gateCheck(c);return}
   if(kind==='login'){const em=g('email').trim().toLowerCase(),pw=g('pw');if(!em||!pw)return bad('Bitte E-Mail und Passwort eingeben');askPush();doLogin(em,pw);return}
   if(kind==='setup'){const em=g('email').trim().toLowerCase(),nm=g('name').trim(),tok=g('tok').trim().toUpperCase(),pw=g('pw'),pw2=g('pw2');
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return bad('Bitte E-Mail eingeben');if(nm.length<3)return bad('Bitte Vor- und Nachname eingeben');if(!tok)return bad('Bitte Einrichtungscode eingeben');
@@ -847,7 +847,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261204233027';
+const BUILD='20261205082043';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
