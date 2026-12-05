@@ -883,7 +883,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261205101411';
+const BUILD='20261205110816';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -1057,7 +1057,7 @@ async function playAudio(id){
  catch(e){CHT.audio=null;CHT.playing=null;toast('Konnte nicht abspielen')}
 }
 function covEl(){let o=document.getElementById('cov');if(!o){o=document.createElement('div');o.id='cov';document.body.appendChild(o);
- o.addEventListener('click',ev=>{const v=CHT.view;if(!v||v.loading)return;if(v.type==='image'||v.type==='video'){if(ev.target.closest('video')&&!ev.target.closest('[data-c]'))return}closeView()});
+ o.addEventListener('click',ev=>{const v=CHT.view;if(!v||v.loading)return;if(ev.target.closest('[data-c="r"]')){if(v.id)reportMsg(v.id);closeView();return}if(v.type==='image'||v.type==='video'){if(ev.target.closest('video')&&!ev.target.closest('[data-c]'))return}closeView()});
  o.addEventListener('contextmenu',ev=>ev.preventDefault())}return o}
 function closeView(){clearTimeout(CHT.snapT);const v=CHT.view;CHT.view=null;paintOverlay();if(v&&v.snap)chatPaint()}
 function paintOverlay(){
@@ -1067,8 +1067,8 @@ function paintOverlay(){
  const u=esc(v.url);
  if(v.type==='image')o.innerHTML=`<img src="${u}" alt=""><button class="covx" data-c="x">Schließen</button>`;
  else if(v.type==='video')o.innerHTML=`<video src="${u}" controls autoplay playsinline></video><button class="covx" data-c="x">Schließen</button>`;
- else if(v.type==='simage')o.innerHTML=`<div class="sbar"><i></i></div><img src="${u}" alt="" draggable="false"><p class="covn">⚡ Snap – verschwindet nach 10 Sekunden</p>`;
- else{o.innerHTML=`<video src="${u}" autoplay playsinline></video><p class="covn">⚡ Snap – nur einmal</p>`;const vv=o.querySelector('video');vv.onended=closeView;vv.onerror=closeView}
+ else if(v.type==='simage')o.innerHTML=`<div class="sbar"><i></i></div><img src="${u}" alt="" draggable="false"><p class="covn">⚡ Snap – verschwindet nach 10 Sekunden</p><button class="covx" data-c="r" style="background:#3a3a3c;color:#fff;font-size:14px;padding:8px 16px">Melden</button>`;
+ else{o.innerHTML=`<video src="${u}" autoplay playsinline></video><p class="covn">⚡ Snap – nur einmal</p><button class="covx" data-c="r" style="background:#3a3a3c;color:#fff;font-size:14px;padding:8px 16px">Melden</button>`;const vv=o.querySelector('video');vv.onended=closeView;vv.onerror=closeView}
 }
 async function viewMedia(id){
  const m=findMsg(id);if(!m||!m.media)return;
@@ -1082,9 +1082,27 @@ async function snapOpen(id){
  CHT.view={loading:1};paintOverlay();
  try{
   const j=await fn('chat',{action:'snap',id:+id},1);CHT.seen.add(+id);seenSave();
-  CHT.view={type:j.type==='video'?'svideo':'simage',url:j.url,snap:1};paintOverlay();
+  CHT.view={type:j.type==='video'?'svideo':'simage',url:j.url,snap:1,id:+id};paintOverlay();
   if(j.type!=='video')CHT.snapT=setTimeout(closeView,10000);
  }catch(e){CHT.view=null;paintOverlay();if(e.code==='gesehen'||e.code==='weg'){CHT.seen.add(+id);seenSave();toast('Der Snap ist schon weg')}else toast(!e.status?'Keine Verbindung':'Snap nicht verfügbar');chatPaint()}
+}
+
+/* ---------- Melden ---------- */
+async function reportMsg(id){
+ try{await api('/rest/v1/msg_reports',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({msg_id:+id})});toast('Gemeldet – Mathis und Flo schauen es sich an')}
+ catch(e){toast(e.status===409?'Hast du schon gemeldet':!e.status?'Keine Verbindung':'Melden ging nicht')}
+}
+const REP={list:null,at:0};
+async function repLoad(force){
+ if(!chatOk()||AUTH.role!=='admin'||(!force&&Date.now()-REP.at<30000))return;REP.at=Date.now();
+ try{const L=await api('/rest/v1/msg_reports?select=id,msg_id,uid,reason,created_at,messages(id,chat,uid,kind,body,media,meta,deleted,created_at)&done_at=is.null&order=created_at.desc&limit=50');if(Array.isArray(L)){REP.list=L;if(S.chats&&!S.chat)softRender()}}catch(e){}
+}
+function repBox(){
+ if(AUTH.role!=='admin')return'';repLoad();const L=REP.list||[];if(!L.length)return'';
+ return `<div class="grp"><span>Gemeldet</span><span>${L.length}</span></div><div class="box">${L.map(r=>{const m=r.messages||{},c=chatObj(m.chat||'');
+  const what=m.deleted?'(gelöscht)':m.kind==='text'?'„'+String(m.body||'').slice(0,140)+'“':kindTxt[m.kind]||'';
+  return `<div class="wl" style="align-items:flex-start;padding:12px 0">${icon('alert',28)}<span class="t">${esc(pName(m.uid))} in ${esc(chatTitle(c)||'Chat')}<span>${esc(what)}</span><span>gemeldet von ${esc(pName(r.uid).split(' ')[0])} · ${esc(chatTime(r.created_at))}</span>
+   <span class="chips" style="margin:8px 0 0">${!m.deleted&&m.media?`<button class="chip" data-act="repview" data-v="${r.id}">Ansehen</button>`:''}<button class="chip" data-act="chatopen" data-v="${esc(m.chat||'')}">Zum Chat</button>${m.deleted?'':`<button class="chip" data-act="repdel" data-v="${r.id}" style="color:var(--red)">Löschen</button>`}<button class="chip" data-act="repok" data-v="${r.id}">Erledigt</button></span></span></div>`}).join('')}</div>`;
 }
 
 /* ---------- Anzeige ---------- */
@@ -1094,6 +1112,7 @@ function vChats(){
  const L=CHT.list;
  if(!L)return `<div class="wrap"><p class="meta" style="padding:24px 0">Chats werden geladen …</p></div>`;
  return `<div class="wrap"><div class="hero"><h2>Chat</h2><p>${AUTH.role==='admin'?'Ihr seht alle Event-Chats.':'Deine Chats'}</p></div>
+ ${repBox()}
  <div class="acts">${L.map(c=>{const l=c.last,who=l&&l.uid?(l.uid===AUTH.uid?'Du':pName(l.uid).split(' ')[0]):'';
   const txt=!l?'Noch keine Nachricht':l.del?'Nachricht gelöscht':l.kind==='text'?(l.body||''):kindTxt[l.kind]||'';
   return `<button class="act" data-act="chatopen" data-v="${esc(c.chat)}">${chatIcon(c)}<span class="at"><b>${esc(chatTitle(c))}</b><span>${esc((who&&c.kind!=='d'?who+': ':'')+txt)}</span></span><span class="rt2">${c.unread?`<span class="cbadge">${c.unread}</span>`:''}${l?`<small class="ctime">${esc(chatTime(l.at))}</small>`:''}</span></button>`}).join('')}</div>
@@ -1134,7 +1153,7 @@ function chatMsgsHTML(c,M){
   const d=new Date(m.created_at),day=d.toDateString();
   if(day!==lastDay){lastDay=day;out+=`<div class="dsep">${esc(day===new Date().toDateString()?'Heute':dLong(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())))}</div>`}
   const mine=m.uid===AUTH.uid,sel=String(S.msel)===String(m.id);
-  out+=`<div class="cm ${mine?'me':''} ${m.failed?'fail':''}" ${typeof m.id==='number'?`data-act="msgsel" data-v="${m.id}"`:''}>${!mine&&kind!=='d'?`<b class="cn">${esc(pName(m.uid).split(' ')[0])}</b>`:''}${msgBody(m,mine)}<span class="cmt">${p2(d.getHours())}:${p2(d.getMinutes())}${m.pending?' · sendet …':m.failed?' · nicht gesendet':''}</span>${sel&&!m.deleted&&(mine||AUTH.role==='admin')?`<button class="cdx" data-act="msgdel" data-v="${m.id}">Löschen</button>`:''}</div>`;
+  out+=`<div class="cm ${mine?'me':''} ${m.failed?'fail':''}" ${typeof m.id==='number'?`data-act="msgsel" data-v="${m.id}"`:''}>${!mine&&kind!=='d'?`<b class="cn">${esc(pName(m.uid).split(' ')[0])}</b>`:''}${msgBody(m,mine)}<span class="cmt">${p2(d.getHours())}:${p2(d.getMinutes())}${m.pending?' · sendet …':m.failed?' · nicht gesendet':''}</span>${sel&&!m.deleted&&(mine||AUTH.role==='admin')?`<button class="cdx" data-act="msgdel" data-v="${m.id}">Löschen</button>`:''}${sel&&!mine&&typeof m.id==='number'?`<button class="cdx" data-act="msgrep" data-v="${m.id}" style="color:var(--mute)">Melden</button>`:''}</div>`;
  }
  return out;
 }
@@ -1209,6 +1228,16 @@ app.addEventListener('click',async ev=>{
   case'mplay':playAudio(v);break;
   case'snapopen':snapOpen(v);break;
   case'cmore':chatLoadMsgs(S.chat,true);break;
+  case'msgrep':S.msel=null;reportMsg(v);chatPaint();break;
+  case'repview':{const r=(REP.list||[]).find(x=>x.id===+v),m=r&&r.messages;if(!m)break;CHT.view={loading:1};paintOverlay();
+   try{if(m.kind==='snap'){const j=await fn('chat',{action:'snap',id:m.id},1);CHT.view={type:j.type==='video'?'video':'image',url:j.url}}else CHT.view={type:m.kind==='video'?'video':'image',url:await mediaURL(m.media)};paintOverlay()}
+   catch(e){CHT.view=null;paintOverlay();toast('Nicht mehr verfügbar')}break}
+  case'repdel':{const r=(REP.list||[]).find(x=>x.id===+v),m=r&&r.messages;if(!m)break;if(!S.rdel||Date.now()-S.rdel>3000){S.rdel=Date.now();toast('Nachricht löschen? Nochmal tippen');break}S.rdel=0;
+   try{await api('/rest/v1/messages?id=eq.'+m.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({deleted:true})});
+    if(m.media){try{const tk=await token();await fetch(CFG.url+'/storage/v1/object/media/'+m.media,{method:'DELETE',headers:{apikey:CFG.key,Authorization:'Bearer '+tk}})}catch(x){}}
+    await api('/rest/v1/msg_reports?msg_id=eq.'+m.id+'&done_at=is.null',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({done_at:new Date().toISOString()})});
+    toast('Gelöscht');repLoad(true);CHT.msgs={}}catch(e){toast('Nicht gelöscht')}break}
+  case'repok':try{await api('/rest/v1/msg_reports?id=eq.'+(+v),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({done_at:new Date().toISOString()})});REP.list=(REP.list||[]).filter(x=>x.id!==+v);render()}catch(e){toast('Ging nicht')}break;
   case'msgsel':if(ev.target.closest('button,a'))break;S.msel=String(S.msel)===String(v)?null:v;chatPaint();break;
   case'msgdel':{const m=findMsg(v);if(!m)break;
    try{await api('/rest/v1/messages?id=eq.'+(+v),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({deleted:true})});
@@ -1237,7 +1266,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&chatOk())
 setTimeout(function chatStart(){
  if(!chatOk()){setTimeout(chatStart,2000);return}
  chatLoadList(true);
- const c=new URLSearchParams(location.search).get('chat');
+ const qp=new URLSearchParams(location.search);if(qp.get('reports')&&AUTH.role==='admin'){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}S.chats=1;S.chat=null;repLoad(true);render();return}
+ const c=qp.get('chat');
  if(c&&/^(all|ev:[a-z0-9]+|g:[0-9a-f-]{36}|d:[0-9a-f-]{36}:[0-9a-f-]{36})$/.test(c)){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}openChat(c)}
 },800);
 }
@@ -1248,7 +1278,11 @@ setTimeout(chatBind,0);
    Mitarbeiter und Manager: ausgeschriebene Events sehen (ohne Umsätze, ohne Namen anderer), sich bewerben,
    Personaldaten bestätigen. Rechte prüft die Datenbank (event_apps, pd_checks, ek_jobs, ek_app_decide). */
 const JB={jobs:null,jobsAt:0,apps:null,appsAt:0,pd:null,pdAt:0,mypd:undefined,mypdAt:0,busy:0};
-const STAT=[['idee','Noch nicht beworben','n'],['beworben','Beworben','s'],['zugesagt','Zugesagt','ok'],['abgesagt','Abgesagt','e']];
+const STAT=[['idee','Noch nicht beworben','n'],['beworben','Beworben','s'],['warte','Warteliste','w'],['zugesagt','Zugesagt','ok'],['abgesagt','Abgesagt','e']];
+// Kontakte und Bewerbungsstand je Event: eigenes Dokument nur für Admins (Manager und Mitarbeiter lesen es nicht)
+GLOB.evk='chef';
+const evkOf=id=>(DB.evk&&DB.evk[id])||{};
+const EVK_F=[['org','Veranstalter / Agentur','z. B. Kegel Impuls Event Service'],['kon','Ansprechpartner','Name'],['mail','E-Mail','name@veranstalter.de'],['tel','Telefon','+49 …'],['web','Website / Formular','https://…'],['weg','Bewerbungsweg','z. B. Mail, Formular, Agentur'],['frist','Bewerbungsfrist',''],['sent','Beworben am',''],['rueck','Letzte Rückmeldung','z. B. 20.11.: Warteliste'],['next','Nächster Schritt','z. B. Im Januar Formular ausfüllen'],['bes','Besucher','z. B. 15000'],['km','Entfernung (km)','z. B. 45'],['memo','Notiz','']];
 const statOf=e=>!e?'':e.stat||'zugesagt'; // Events ohne Status stammen aus der Zeit vor der Jahresplanung = feste Events
 const statTag=s=>{const x=STAT.find(y=>y[0]===s)||STAT[0];return `<span class="tag ${x[2]}">${x[1]==='Noch nicht beworben'?'Offen':x[1]}</span>`};
 const evYearOf=e=>e&&/^\d{4}-\d\d-\d\d$/.test(e.from||'')?+e.from.slice(0,4):e&&+e.yr||null;
@@ -1264,7 +1298,12 @@ try{document.head.insertAdjacentHTML('beforeend',`<style>
 .ydate{width:42px;height:42px;border-radius:10px;background:var(--soft);display:grid;place-items:center;align-content:center;flex:none;line-height:1}
 .ydate b{font-size:17px;font-weight:700}.ydate small{font-size:10.5px;color:var(--mute);margin-top:2px;text-transform:uppercase;letter-spacing:.03em}
 .ydate.est b{color:var(--mute)}
-.ysum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:12px 0}
+.ysum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:12px 0}
+.bewc{display:block;width:100%;text-align:left;padding:12px 14px;background:var(--card);border-radius:12px;margin:8px 0;color:var(--ink)}
+.bewc .bh{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.bewc .bh b{font-size:16px;font-weight:600}
+.bewc .bl{display:block;font-size:13.5px;color:var(--mute);margin-top:4px;line-height:1.35}.bewc .bl b{color:var(--ink);font-weight:500}
+.bewc .bk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bewc .bk a{font-size:13px;padding:5px 10px;border-radius:14px;background:var(--soft);color:var(--em);text-decoration:none}
+.bewc .due{color:var(--red);font-weight:600}
 .ysum div{text-align:center}.ysum b{display:block;font-size:20px;font-weight:700}.ysum span{font-size:11.5px;color:var(--mute)}
 .ywarn{display:flex;gap:10px;align-items:flex-start;padding:12px 0;font-size:14px;line-height:1.35}
 .pdq{padding:12px 0;border-bottom:.5px solid var(--line)}.pdq:last-child{border-bottom:0}
@@ -1310,10 +1349,10 @@ function vYear(y){
  jobsChefLoad();acctLoad();
  const f=S.evf||'alle',A=(JB.apps||[]).filter(a=>a.yr===y);
  const L=evList().filter(e=>e&&evYearOf(e)===y);
- const cnt={idee:0,beworben:0,zugesagt:0,abgesagt:0};L.forEach(e=>cnt[statOf(e)]=(cnt[statOf(e)]||0)+1);
+ const cnt={idee:0,beworben:0,warte:0,zugesagt:0,abgesagt:0};L.forEach(e=>cnt[statOf(e)]=(cnt[statOf(e)]||0)+1);
  const live=L.filter(e=>statOf(e)!=='abgesagt'),need=live.reduce((a,e)=>a+(+e.need||0),0);
  const acc=A.filter(a=>a.status==='angenommen').length,neu=A.filter(a=>a.status==='offen').length;
- const pz=evPeak(L.filter(e=>statOf(e)==='zugesagt')),pb=evPeak(L.filter(e=>['zugesagt','beworben'].includes(statOf(e))));
+ const pz=evPeak(L.filter(e=>statOf(e)==='zugesagt')),pb=evPeak(L.filter(e=>['zugesagt','beworben','warte'].includes(statOf(e))));
  const vis=L.filter(e=>f==='alle'?statOf(e)!=='abgesagt':statOf(e)===f);
  const dated=vis.filter(e=>e.from).sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:String(a.n).localeCompare(b.n,'de')),und=vis.filter(e=>!e.from).sort((a,b)=>String(a.n).localeCompare(b.n,'de'));
  const pubOpen=live.some(e=>e.pub);
@@ -1323,12 +1362,15 @@ function vYear(y){
   return `<button class="act" data-act="evopen" data-v="${esc(e.id)}">${d?`<span class="ydate${e.est?' est':''}"><b>${d.getDate()}</b><small>${WD[d.getDay()]}</small></span>`:`<span class="ydate"><b>?</b></span>`}<span class="at"><b>${esc(e.n||'Event')}</b><span>${esc([e.ort,e.from?(e.est?'ca. ':'')+rngShort(e.from,e.to):'',e.pub?'ausgeschrieben':''].filter(Boolean).join(' · '))}</span></span><span class="rt2">${statTag(statOf(e))}${staff}${chev}</span></button>`};
  const months={};dated.forEach(e=>{const m=+e.from.slice(5,7);(months[m]=months[m]||[]).push(e)});
  const ty=+todayK().slice(0,4);
- return `<div class="wrap"><div class="hero"><h2>Jahresplanung ${y}</h2><p>Status, Personal und Bewerbungen</p></div>
+ const top=`<div class="wrap"><div class="hero"><h2>Jahresplanung ${y}</h2><p>Status, Personal und Bewerbungen</p></div>
  ${evSeg()}
- <div class="box"><div class="ysum"><div><b>${cnt.zugesagt}</b><span>zugesagt</span></div><div><b>${cnt.beworben}</b><span>beworben</span></div><div><b>${cnt.idee}</b><span>noch offen</span></div><div><b>${cnt.abgesagt}</b><span>abgesagt</span></div></div></div>
+ <div class="box"><div class="ysum"><div><b>${cnt.zugesagt}</b><span>zugesagt</span></div><div><b>${cnt.warte}</b><span>Warte&shy;liste</span></div><div><b>${cnt.beworben}</b><span>beworben</span></div><div><b>${cnt.idee}</b><span>noch offen</span></div><div><b>${cnt.abgesagt}</b><span>abgesagt</span></div></div></div>
+ <div class="seg" style="margin:6px 0 2px">${[['cal','Kalender'],['bew','Kontakte & Bewerbung']].map(([k,l])=>`<button class="${(S.evv||'cal')===k?'on':''}" data-act="evv" data-v="${k}">${l}</button>`).join('')}</div>
+ <div class="chips" style="margin:12px 0 4px">${[['alle','Alle'],['zugesagt','Zugesagt'],['warte','Warteliste'],['beworben','Beworben'],['idee','Offen'],['abgesagt','Abgesagt']].map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-act="evf" data-v="${k}">${l}</button>`).join('')}</div>`;
+ if(S.evv==='bew')return top+vBew(vis)+'</div>';
+ return top+`
  <div class="box"><div class="ysum" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>${need||'–'}</b><span>MA gesucht</span></div><div><b>${acc}</b><span>angenommen</span></div><div><b>${neu}</b><span>neue Bewerbungen</span></div></div></div>
  ${pz.n>3?`<div class="box"><div class="ywarn">${icon('alert',26)}<span>Am ${dLong(pz.d)} sind <b>${pz.n} Events zugesagt</b> – ihr habt nur 3 Stände.</span></div></div>`:pb.n>3?`<div class="box"><div class="ywarn">${icon('alert',26)}<span>Wenn alle Bewerbungen klappen, laufen bis zu <b>${pb.n} Events gleichzeitig</b> (z. B. ${dLong(pb.d)}) – ihr habt 3 Stände.</span></div></div>`:''}
- <div class="chips" style="margin:14px 0 4px">${[['alle','Alle'],['zugesagt','Zugesagt'],['beworben','Beworben'],['idee','Offen'],['abgesagt','Abgesagt']].map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-act="evf" data-v="${k}">${l}</button>`).join('')}</div>
  ${Object.keys(months).map(Number).sort((a,b)=>a-b).map(m=>`<div class="grp"><span>${MONS[m-1]}</span><span>${months[m].length}</span></div><div class="acts">${months[m].map(row).join('')}</div>`).join('')}
  ${und.length?`<div class="grp"><span>Termin noch offen</span><span>${und.length}</span></div><div class="acts">${und.map(row).join('')}</div>`:''}
  ${!dated.length&&!und.length?`<div class="box"><p class="meta" style="padding:12px 0;margin:0">Keine Events in dieser Auswahl.</p></div>`:''}
@@ -1336,6 +1378,29 @@ function vYear(y){
  ${pubOpen?`<button class="btn ghost" style="margin-top:8px" data-act="jobsnotify">Mitarbeiter über Ausschreibungen informieren</button>`:''}
  ${y>ty&&!L.some(e=>e.base)?`<p class="meta">Weihnachtsmärkte Leverkusen, Mannheim und Lindau: die Termine für ${y} tragt ihr nach der laufenden Saison unter „Aktuell“ ein – dann erscheinen sie hier.</p>`:''}
  <p class="meta">„ca.“ = Termin geschätzt (Vorjahr). Mitarbeiter sehen nur ausgeschriebene Events – ohne Umsätze, Notizen und ohne Namen der anderen.</p></div>`;
+}
+
+/* ---------- Chef: Kontakte & Bewerbung ---------- */
+const safeUrl=u=>{u=String(u||'').trim();if(!u)return'';if(!/^https?:\/\//i.test(u))u='https://'+u;return/^https:\/\/[^\s"'<>]+$/i.test(u)?u:''};
+const telHref=t=>{const d=String(t||'').replace(/[^\d+]/g,'');return d.length>=6?'tel:'+d:''};
+const mailOk=m=>/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(String(m||'').trim());
+function vBew(vis){
+ const tk=todayK(),soon=addD(tk,14);
+ const prio=e=>{const k=evkOf(e.id),s=statOf(e);return s==='zugesagt'?3:s==='abgesagt'?5:k.next||s==='idee'||(k.frist&&k.frist>=tk&&!k.sent)?0:s==='warte'?2:1};
+ const grpN=['Als Nächstes zu tun','Beworben – noch keine Antwort','Warteliste / Rückmeldung','Zugesagt','','Abgesagt'];
+ const G={};vis.forEach(e=>{const p=prio(e);(G[p]=G[p]||[]).push(e)});
+ const card=e=>{const k=evkOf(e.id),fr=k.frist&&/^\d{4}-/.test(k.frist)?k.frist:'',due=fr&&fr>=tk&&fr<=soon,past=fr&&fr<tk,url=safeUrl(k.web),tel=telHref(k.tel),mail=mailOk(k.mail)?String(k.mail).trim():'';
+  const lines=[[k.org||k.kon?esc([k.org,k.kon].filter(Boolean).join(' · ')):''],
+   [k.weg||fr?esc(k.weg||'')+(fr?`${k.weg?' · ':''}<span class="${due?'due':''}">Frist ${dLong(fr)}${past?' (vorbei)':due?' (bald!)':''}</span>`:''):''],
+   [k.sent&&/^\d{4}-/.test(k.sent)?'Beworben am '+dLong(k.sent):''],
+   [k.rueck?'<b>Rückmeldung:</b> '+esc(k.rueck):''],
+   [k.next?'<b>Als Nächstes:</b> '+esc(k.next):''],
+   [k.memo?esc(k.memo):'']].map(x=>x[0]).filter(Boolean);
+  const links=[mail?`<a href="mailto:${esc(mail)}">✉︎ ${esc(mail)}</a>`:'',tel?`<a href="${esc(tel)}">☎︎ ${esc(k.tel)}</a>`:'',url?`<a href="${esc(url)}" target="_blank" rel="noopener">↗ ${esc(url.replace(/^https:\/\/(www\.)?/,'').slice(0,34))}</a>`:''].filter(Boolean);
+  return `<div class="bewc"><button class="tx" data-act="evopen" data-v="${esc(e.id)}" style="display:block;width:100%;text-align:left;color:inherit"><span class="bh"><b>${esc(e.n||'Event')}</b>${statTag(statOf(e))}</span>
+   <span class="bl">${esc([e.ort,e.from?(e.est?'ca. ':'')+rngShort(e.from,e.to)+' '+String(e.from).slice(0,4):'Termin offen',k.bes?fmt(+k.bes,0)+' Besucher':'',k.km?fmt(+k.km,0)+' km':''].filter(Boolean).join(' · '))}</span>
+   ${lines.map(l=>`<span class="bl">${l}</span>`).join('')}</button>${links.length?`<div class="bk">${links.join('')}</div>`:''}</div>`};
+ return [0,1,2,3,5].filter(p=>G[p]).map(p=>`<div class="grp"><span>${grpN[p]}</span><span>${G[p].length}</span></div>${G[p].sort((a,b)=>{const fa=evkOf(a.id).frist||a.from||'9',fb=evkOf(b.id).frist||b.from||'9';return fa<fb?-1:fa>fb?1:0}).map(card).join('')}`).join('')||`<div class="box"><p class="meta" style="padding:12px 0;margin:0">Keine Events in dieser Auswahl.</p></div>`;
 }
 
 /* ---------- Chef: Felder im Event-Formular ---------- */
@@ -1348,7 +1413,20 @@ function evPlanBox(E){
  <label class="fld"><span>Mitarbeiter gesucht (ohne euch beide)</span><input type="text" inputmode="numeric" data-ef="need" value="${esc(E.need||'')}" placeholder="z. B. 4" autocomplete="off"></label>
  <label class="fld"><span>Info für Mitarbeiter</span><textarea class="jta" data-ef="info" maxlength="300" placeholder="z. B. Schichten 11–17 und 17–23 Uhr, Anreise im Bus, Übernachtung im Zelt">${esc(E.info||'')}</textarea></label>
  <button class="act" data-act="efpub" style="padding:0;min-height:44px;margin:-4px 0 12px"><span class="ck ${E.pub?'on':''}">${ui.check}</span><span class="at"><b>Für Mitarbeiter ausschreiben</b><span>Sie sehen Termin, Ort, Bedarf und Info und können sich bewerben</span></span></button>
- <label class="fld"><span>Notiz (nicht für Mitarbeiter)</span><textarea class="jta" data-ef="memo" maxlength="300" placeholder="z. B. Frist, Ansprechpartner, Rückmeldung">${esc(E.memo||'')}</textarea></label>`;
+ ${evkBox(E)}`;
+}
+function evkBox(E){
+ const K=E._k||(E._k=Object.assign({},evkOf(E.id),E.memo&&!evkOf(E.id).memo?{memo:E.memo}:{}));
+ const fld=([k,l,ph])=>k==='frist'||k==='sent'?`<label class="fld" style="margin:0"><span>${l}</span><input type="date" data-evk="${k}" value="${esc(K[k]||'')}"></label>`
+  :k==='rueck'||k==='memo'?`<label class="fld"><span>${l}</span><textarea class="jta" data-evk="${k}" maxlength="400" placeholder="${esc(ph)}">${esc(K[k]||'')}</textarea></label>`
+  :`<label class="fld"><span>${l}</span><input type="text" inputmode="${k==='mail'?'email':k==='tel'?'tel':k==='web'?'url':k==='bes'||k==='km'?'numeric':'text'}" data-evk="${k}" value="${esc(K[k]||'')}" placeholder="${esc(ph)}" maxlength="200" autocomplete="off" ${k==='mail'||k==='web'?'autocapitalize="none" spellcheck="false"':''}></label>`;
+ const F=Object.fromEntries(EVK_F.map(x=>[x[0],x]));
+ return `<details class="evkd" style="margin:4px 0 14px"${S.evkOpen?' open':''}><summary class="grp" style="cursor:pointer;margin-top:4px" data-act="evkt"><span>Kontakte & Bewerbung</span><span>nur für euch</span></summary>
+ ${['org','kon','mail','tel','web','weg'].map(k=>fld(F[k])).join('')}
+ <div class="times">${fld(F.frist)}${fld(F.sent)}</div>
+ ${['rueck','next'].map(k=>fld(F[k])).join('')}
+ <div class="times">${fld(F.bes)}${fld(F.km)}</div>
+ ${fld(F.memo)}</details>`;
 }
 // wird beim Speichern aufgerufen (efsave in index.html)
 function evPlanApply(E,rec){
@@ -1358,7 +1436,9 @@ function evPlanApply(E,rec){
  const st=E.stat||statOf(E);if(STAT.some(x=>x[0]===st))rec.stat=st;
  const n=parseInt(String(E.need||'').replace(/\D/g,''),10);if(n>0&&n<100)rec.need=n;else delete rec.need;
  const info=String(E.info||'').trim().slice(0,300);if(info)rec.info=info;else delete rec.info;
- const memo=String(E.memo||'').trim().slice(0,300);if(memo)rec.memo=memo;else delete rec.memo;
+ delete rec.memo; // Notizen stehen nur noch im Admin-Dokument
+ if(E._k){const K={};for(const[k]of EVK_F){let v=String(E._k[k]??'').trim().slice(0,400);if(k==='bes'||k==='km'){const n=parseInt(v.replace(/\D/g,''),10);if(n>0)K[k]=n;continue}if(k==='web'&&v)v=safeUrl(v)||v;if(v)K[k]=v}
+  const all=Object.assign({},DB.evk||{});if(Object.keys(K).length)all[rec.id]=K;else delete all[rec.id];DB.evk=all}
  if(E.pub)rec.pub=true;else delete rec.pub;
  if(rec.pub&&rec.stat==='abgesagt'){delete rec.pub;toast('Abgesagte Events werden nicht ausgeschrieben')}
  return true;
@@ -1408,7 +1488,7 @@ function pdBox(n,m){
  <div class="box">${body}</div>
  ${can?`<label class="fld" style="margin-top:8px"><span>Anlass (optional)</span><input data-pdctx="1" value="${esc(S.pdctx||'')}" placeholder="z. B. Anmeldung Sommer ${+todayK().slice(0,4)+1}" maxlength="80" autocomplete="off"></label>
   <button class="btn ghost" data-act="pdask" data-v="${esc(p.id)}">Personaldaten abfragen</button>
-  <p class="meta">${first} bekommt eine Mitteilung und bestätigt in der App, ob Anschrift, Bank, Krankenkasse, Steuer, Situation und andere Jobs noch stimmen. Bei Änderungen braucht ihr trotzdem einen neuen Personalfragebogen.</p>`:p.must_set_pw?`<p class="meta">Abfrage geht, sobald ${first} sich zum ersten Mal angemeldet hat.</p>`:''}`;
+  <p class="meta">${first} bekommt eine Mitteilung und bestätigt in der App, ob Anschrift, Bank, Krankenkasse, Steuer, Situation und andere Jobs noch stimmen. Meldet jemand eine Änderung, öffnet sich bei ihm gleich der Personalfragebogen zum Aktualisieren.</p>`:p.must_set_pw?`<p class="meta">Abfrage geht, sobald ${first} sich zum ersten Mal angemeldet hat.</p>`:''}`;
 }
 function pdAllBtn(){
  if(!jbChef())return'';pdChefLoad();acctLoad();
@@ -1425,7 +1505,7 @@ function staffCards(){
  const J=JB.jobs||[];
  if(J.length){const mine=J.filter(j=>j.mine&&j.mine.status!=='zurueck'),acc=J.filter(j=>j.mine&&j.mine.status==='angenommen'),ys=[...new Set(J.map(j=>j.yr))].sort();
   h+=`<div class="grp"><span>Mitarbeiter gesucht</span><span>${ys.join(', ')}</span></div><div class="acts"><button class="act" data-act="jobsopen">${icon('cal',30)}<span class="at"><b>${J.length} ${J.length===1?'Event':'Events'} – jetzt bewerben</b><span>${acc.length?'Bei '+acc.length+' bist du dabei · ':''}${mine.length?'Beworben für '+mine.length:'Noch keine Bewerbung von dir'}</span></span><span class="rt2">${chev}</span></button></div>`}
- return h;
+ return h+(typeof hrCard==='function'?hrCard():'');
 }
 
 /* ---------- Mitarbeiter: Events & Bewerbung ---------- */
@@ -1488,7 +1568,7 @@ function vPdScreen(){
   <div class="pdq"><b>Andere Jobs in diesem Jahr</b><small>Minijob, Aushilfe, Ferien- oder Saisonjob – auch wenn er schon vorbei ist</small><div class="chips"><button class="chip ${a.jobs==='nein'?'on':''}" data-act="pda" data-v="jobs:nein">Nein</button><button class="chip ${a.jobs==='ja'?'on neu':''}" data-act="pda" data-v="jobs:ja">Ja</button></div>
   ${a.jobs==='ja'?`<label class="fld" style="margin:10px 0 0"><span>Wie viele Arbeitstage ungefähr?</span><input type="text" inputmode="numeric" maxlength="3" data-pdt="1" value="${esc(F.tage)}" placeholder="z. B. 12" autocomplete="off"></label>`:''}</div></div>
  ${chg?`<label class="fld" style="margin-top:12px"><span>Was hat sich geändert?</span><textarea class="jta" data-pdn="1" maxlength="500" placeholder="z. B. neue Adresse ab März, Studium beendet">${esc(F.note)}</textarea></label>
- <p class="meta" style="margin-top:0">Bitte keine Bankdaten oder Steuer-ID hier eintippen – dafür bekommst du von uns einen neuen Fragebogen.</p>`:''}
+ <p class="meta" style="margin-top:0">Neue Bankdaten, Adresse oder Steuer-ID bitte nicht hier eintippen, sondern gleich danach im Personalfragebogen – der öffnet sich automatisch.</p>`:''}
  <button class="act" data-act="pdokay" style="padding:0;min-height:48px;margin:10px 0 6px"><span class="ck ${F.ok?'on':''}">${ui.check}</span><span class="at"><b>Meine Angaben sind richtig</b><span>Ich melde mich, wenn sich vor dem Einsatz noch etwas ändert.</span></span></button>
  <button class="btn" data-act="pdsend">Absenden</button>
  <p class="meta">Deine Antwort sehen nur Mathis und Flo.</p></div></main>`;
@@ -1501,6 +1581,8 @@ app.addEventListener('click',async ev=>{
  switch(t.dataset.act){
   case'evy':S.evy=v?+v:0;S.evf=null;render();window.scrollTo(0,0);if(v)jobsChefLoad(true);break;
   case'evf':S.evf=v;render();break;
+  case'evv':S.evv=v;render();break;
+  case'evkt':S.evkOpen=!S.evkOpen;break;
   case'efstat':S.ev.stat=v;if(v==='abgesagt')S.ev.pub=false;render();break;
   case'efterm':if(v==='nod'){S.ev.nod=true;if(!(+S.ev.yr>2000))S.ev.yr=+(S.ev.from||'').slice(0,4)||+S.evy||+todayK().slice(0,4)+1}else{S.ev.nod=false;S.ev.est=v==='est'}render();break;
   case'efyr':S.ev.yr=+v;render();break;
@@ -1537,7 +1619,7 @@ app.addEventListener('click',async ev=>{
    if(a.jobs==='ja'){const n=parseInt(String(F.tage||'').replace(/\D/g,''),10);if(n>=0&&n<=366)a.tage=n}
    const chg=PD_ITEMS.some(([k])=>a[k]==='neu')||a.jobs==='ja';t.disabled=true;
    try{await api('/rest/v1/pd_checks?id=eq.'+c.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({answers:a,note:chg?String(F.note||'').trim().slice(0,500):''})});
-    JB.mypd=null;S.pdf=0;S.pdd=null;toast(chg?'Danke! Wir melden uns wegen der Änderung.':'Danke – alles erledigt!');render();window.scrollTo(0,0)}catch(e){toast(dbErr(e));t.disabled=false}break}
+    JB.mypd=null;S.pdf=0;S.pdd=null;toast(chg?'Danke! Bitte trag die Änderung jetzt im Fragebogen ein.':'Danke – alles erledigt!');if(chg&&typeof vHrScreen==='function'){S.hr=1;S.hrv='form';S.hrf=null;hrLoadMe(true)}render();window.scrollTo(0,0)}catch(e){toast(dbErr(e));t.disabled=false}break}
  }
 });
 app.addEventListener('input',ev=>{
@@ -1546,6 +1628,7 @@ app.addEventListener('input',ev=>{
  if(t.dataset.pdt&&S.pdd)S.pdd.tage=t.value;
  if(t.dataset.pdn&&S.pdd)S.pdd.note=t.value;
  if(t.dataset.pdctx)S.pdctx=t.value;
+ if(t.dataset.evk&&S.ev){S.ev._k=S.ev._k||{};S.ev._k[t.dataset.evk]=t.value}
 });
 // Links aus Mitteilungen: ?jobs=1, ?pd=1 (Mitarbeiter) · ?tab=events&ev=<id>, ?tab=team (Chef)
 setTimeout(function jobsStart(){
@@ -1558,6 +1641,386 @@ setTimeout(function jobsStart(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&jbStaff()){jobsLoad(true);myPdLoad(true)}});
 }
 setTimeout(jobsBind,0);
+
+/* ================= Personalunterlagen (Phase 3) =================
+   Mitarbeiter: Personalfragebogen ausfüllen, Datenschutz und App-Regeln lesen, freiwillige Foto-Einwilligung,
+   RV-Befreiung (Minijob), eigene Dokumente (Lohnabrechnungen, Vertrag) und Nachweise hochladen.
+   Admins: Haken-Übersicht je Person, Fragebogen ansehen/drucken, Vertrag vorbereiten (Papier + Scan), Dokumente hochladen.
+   Daten liegen in eigenen Tabellen mit Zeilenrechten – nie im Offline-Speicher des Geräts. */
+const HR={me:null,meAt:0,busy:0,c:null,cAt:0,form:{},emp:{},hist:{}};
+const HRV={ds:'2026-12',regeln:'2026-12',foto:'2026-12'};
+const MILO={2026:13.90,2027:14.60},MINIG={2026:603,2027:633};
+const hrOk=()=>LIVE&&AUTH&&isReady();
+const hrStaff=()=>hrOk()&&(AUTH.role==='ma'||AUTH.role==='manager');
+const hrChef=()=>hrOk()&&S.role==='chef';
+const lastCons=(L,uid,kind)=>(L||[]).filter(x=>x.uid===uid&&x.kind===kind).sort((a,b)=>a.at<b.at?1:-1)[0]||null;
+const consOk=(L,uid,kind)=>{const c=lastCons(L,uid,kind);return!!(c&&c.given&&(kind.startsWith('foto')||c.version===HRV[kind]))};
+const isMini=art=>/minijob/i.test(art||'');
+const dShortTs=ts=>ts?dLong(dk(new Date(ts))):'';
+try{document.head.insertAdjacentHTML('beforeend',`<style>
+.hrq{padding:10px 0;border-bottom:.5px solid var(--line)}.hrq:last-child{border-bottom:0}
+.hrq>span{display:block;font-size:12.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.03em;margin:0 2px 6px}
+.hrq input{width:100%;font:inherit;font-size:16px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:10px 12px}
+.hrq .chips{margin:0}
+.hrtxt{font-size:15px;line-height:1.45;padding:12px 0}.hrtxt h4{font-size:15px;margin:14px 0 4px}.hrtxt p{margin:0 0 8px}.hrtxt ul{margin:0 0 8px;padding-left:20px}
+.hrdone{color:light-dark(#248A3D,#30D158);font-weight:600}
+#hrprint{position:fixed;inset:0;z-index:70;background:#fff;color:#000;overflow:auto;display:none}
+#hrprint.on{display:block}#hrprint .hpbar{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;gap:8px;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:#f2f2f7;border-top:1px solid #ddd}
+#hrprint .hpbar button{border:0;border-radius:18px;padding:8px 16px;font:600 15px -apple-system,system-ui,sans-serif;background:#000;color:#fff}
+#hrprint .hpbar button.g{background:#e5e5ea;color:#000}
+#hrprint .doc{max-width:720px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 22px 110px;font:13px/1.5 Georgia,"Times New Roman",serif}
+#hrprint .doc h1{font-size:19px;text-align:center;margin:0 0 4px}#hrprint .doc h2{font-size:14px;margin:16px 0 4px}#hrprint .doc p{margin:0 0 6px}
+#hrprint .doc table{border-collapse:collapse;width:100%;margin:6px 0 10px}#hrprint .doc td{border:1px solid #bbb;padding:4px 6px;vertical-align:top;font-size:12.5px}#hrprint .doc td:first-child{width:38%;color:#444}
+#hrprint .doc .warn{background:#fff3cd;border:1px solid #e0c26b;padding:8px 10px;font:12.5px -apple-system,system-ui,sans-serif;margin:0 0 14px}
+#hrprint .doc .sig{display:flex;gap:30px;margin-top:40px}#hrprint .doc .sig div{flex:1;border-top:1px solid #000;padding-top:4px;font-size:12px}
+@media print{body>*:not(#hrprint){display:none!important}#hrprint{position:static;display:block!important}#hrprint .hpbar{display:none}#hrprint .doc{padding:0;max-width:none}#hrprint .doc .warn{display:none}}
+</style>`)}catch(e){}
+
+/* ---------- Texte (Entwürfe – vor dem Livegang von Steuerberater/Datenschutz prüfen lassen) ---------- */
+const FIRMA={n:'Frank & Lamerdin Event Kitchen GbR',a:'Herrengasse 16, 88634 Herdwangen-Schönach',v:'Mathis Frank und Florian Lamerdin',m:'info@eventkitchen.net',t:'+49 163 4705637'};
+const TXT_DS=`<p><b>Datenschutzhinweise für Beschäftigte</b> (Art. 13 DSGVO) · Stand Dezember 2026</p>
+<h4>Wer ist verantwortlich?</h4><p>${FIRMA.n}, ${FIRMA.a}, vertreten durch ${FIRMA.v}. Kontakt: ${FIRMA.m}, ${FIRMA.t}.</p>
+<h4>Welche Daten und wofür?</h4><ul><li>Personalfragebogen, Vertrag, Arbeitszeiten, Lohnabrechnungen, RV-Befreiung: für Anmeldung, Lohnabrechnung und Meldungen an Sozialversicherung und Finanzamt (Art. 6 Abs. 1 b und c DSGVO).</li><li>Einsatzplanung, Schichtplan, Bewerbungen auf Events, Chat und Mitteilungen in der App: für die Organisation der Arbeit (Art. 6 Abs. 1 b DSGVO).</li><li>Hygiene-Belehrung nach § 43 Infektionsschutzgesetz: gesetzliche Pflicht (Art. 6 Abs. 1 c DSGVO).</li><li>Fotos von dir: nur mit deiner freiwilligen Einwilligung (Art. 6 Abs. 1 a DSGVO).</li></ul>
+<h4>Wer bekommt die Daten?</h4><p>Unser Steuerberater (Lohnabrechnung), Krankenkassen, Minijob-Zentrale, Rentenversicherung, Finanzamt und Berufsgenossenschaft, soweit das Gesetz es verlangt. Technische Dienstleister mit Auftragsverarbeitungsvertrag: Supabase (Datenbank, Server in der EU/Irland; Unternehmen mit Sitz in den USA, abgesichert durch EU-Standardvertragsklauseln) und Microsoft (Microsoft 365, EU). Kolleginnen und Kollegen sehen nur Name, Schichten und Chat-Nachrichten, keine Personaldaten.</p>
+<h4>Wie lange?</h4><p>Personalunterlagen bis zum Ende der Beschäftigung und danach so lange, wie Steuer- und Sozialversicherungsrecht es verlangen (in der Regel 6 bis 8 Jahre; Lohnunterlagen bis zum Ende des Jahres nach der nächsten Betriebsprüfung). In der App: Chat 12 Monate, Snaps nach dem Ansehen, Bewerbungen auf Events 2 Jahre, Lohnabrechnungen 24 Monate.</p>
+<h4>Deine Rechte</h4><p>Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit (Art. 15–21 DSGVO); Einwilligungen kannst du jederzeit für die Zukunft widerrufen. Beschwerde bei der Aufsichtsbehörde: Landesbeauftragter für den Datenschutz und die Informationsfreiheit Baden-Württemberg, Lautenschlagerstraße 20, 70173 Stuttgart.</p>
+<h4>Musst du die Daten angeben?</h4><p>Ja, soweit wir sie für Vertrag und gesetzliche Meldungen brauchen – ohne sie können wir dich nicht beschäftigen. Fotos sind freiwillig.</p>`;
+const TXT_REG=`<p><b>Regeln für App und Chat</b> · Stand Dezember 2026</p><ul>
+<li>Die App ist nur für unser Team. Zugangsdaten nicht weitergeben, Handy mit Code sperren.</li>
+<li>Was im Chat, in Mitteilungen, im Schichtplan und in Fotos steht, bleibt intern – keine Screenshots oder Weiterleitungen nach außen.</li>
+<li>Fotos und Videos von Kolleginnen und Kollegen nur, wenn sie einverstanden sind. Keine Fotos von Gästen, Kindern, Kassen, Umsätzen oder Kennzeichen.</li>
+<li>Respektvoller Umgang. Beleidigende oder unangemessene Nachrichten und Snaps kannst du mit „Melden“ an Mathis und Flo geben.</li>
+<li>Arbeitszeiten trägst du ehrlich und zeitnah ein.</li>
+<li>Bei Verstößen können Nachrichten gelöscht und der Zugang gesperrt werden.</li></ul>`;
+const TXT_FOTO=`<p>Wir möchten Fotos und kurze Videos von unseren Ständen machen – manchmal bist du darauf zu sehen. Das ist <b>freiwillig</b>. Wenn du nicht zustimmst, hat das keine Nachteile für dich. Du kannst deine Entscheidung jederzeit hier ändern; bereits veröffentlichte Beiträge entfernen wir dann, soweit möglich.</p>
+<p><b>Intern:</b> Fotos und Videos im Team-Chat und im Fotoalbum der App (nur für unser Team sichtbar).</p>
+<p><b>Öffentlich:</b> Fotos und Videos auf unserer Website und auf Instagram/Facebook (@eventkitchenofficial). Öffentliche Beiträge können weltweit abgerufen und von anderen weiterverbreitet werden.</p>`;
+const TXT_RV=`<p>Im Minijob zahlst du grundsätzlich einen kleinen eigenen Beitrag zur Rentenversicherung (3,6 % deines Lohns; mindestens von 175 € berechnet). Dafür bekommst du volle Pflichtbeitragszeiten – wichtig z. B. für Reha, Erwerbsminderungsrente und Riester-Förderung.</p>
+<p>Du kannst dich davon <b>befreien lassen</b>. Dann zahlt nur noch der Arbeitgeber seinen Pauschalbeitrag, du bekommst mehr ausgezahlt, aber nur anteilige Rentenansprüche. Die Befreiung gilt für alle deine Minijobs gleichzeitig – andere Minijob-Arbeitgeber musst du informieren. Seit 01.07.2026 kannst du die Befreiung <b>einmal</b> zurücknehmen.</p>
+<p>Die Entscheidung ist freiwillig. Beratung: Deutsche Rentenversicherung, kostenloses Servicetelefon 0800 1000 4800.</p>`;
+
+/* ---------- Daten ---------- */
+const enc=encodeURIComponent;
+async function hrLoadMe(force){
+ if(!hrStaff()||HR.busy&1)return;if(!force&&Date.now()-HR.meAt<60000)return;
+ HR.busy|=1;HR.meAt=Date.now();const u=enc(AUTH.uid);
+ try{const[f,r,c,d,p]=await Promise.all([api('/rest/v1/hr_forms?select=data,status,submitted_at&uid=eq.'+u),api('/rest/v1/hr_rv?select=*&uid=eq.'+u),api('/rest/v1/hr_consents?select=kind,version,given,at,uid&uid=eq.'+u+'&order=at.desc'),api('/rest/v1/hr_docs?select=id,kind,title,month,path,created_at,seen_at&uid=eq.'+u+'&order=created_at.desc'),api('/rest/v1/profiles?select=emp_type&id=eq.'+u)]);
+  HR.me={form:(f||[])[0]||null,rv:(r||[])[0]||null,cons:c||[],docs:d||[],art:((p||[])[0]||{}).emp_type||''};softRender()}catch(e){}
+ HR.busy&=~1;
+}
+async function hrLoadChef(force){
+ if(!hrChef()||HR.busy&2)return;if(!force&&Date.now()-HR.cAt<30000)return;
+ HR.busy|=2;HR.cAt=Date.now();
+ try{const[f,r,c,d,e]=await Promise.all([api('/rest/v1/hr_forms?select=uid,status,submitted_at'),api('/rest/v1/hr_rv?select=*'),api('/rest/v1/hr_consents?select=uid,kind,version,given,at&order=at.desc&limit=3000'),api('/rest/v1/hr_docs?select=id,uid,kind,title,month,path,created_at,seen_at&order=created_at.desc&limit=3000'),api('/rest/v1/hr_emp?select=uid,data')]);
+  HR.c={forms:f||[],rv:r||[],cons:c||[],docs:d||[],emp:Object.fromEntries((e||[]).map(x=>[x.uid,x.data||{}]))};softRender()}catch(e){}
+ HR.busy&=~2;
+}
+async function hrFormLoad(uid){
+ try{const L=await api('/rest/v1/hr_forms?select=data,status,submitted_at,updated_at&uid=eq.'+enc(uid));HR.form[uid]=(L||[])[0]||{data:{},status:'neu'};
+  const H=await api('/rest/v1/hr_forms_h?select=replaced_at&uid=eq.'+enc(uid)+'&order=replaced_at.desc&limit=20');HR.hist[uid]=H||[];softRender()}catch(e){HR.form[uid]={err:1};softRender()}
+}
+function newPath(uid,kind,ext){return 'p/'+uid+'/'+kind+'/'+uuid()+'.'+ext}
+async function hrFileBlob(file){
+ const t=file.type||'';if(t==='application/pdf')return{blob:file,ext:'pdf',type:t};
+ if(/^image\//.test(t)){const img=await loadImgEl(file),c=toCanvas(img,2200);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return{blob,ext:'jpg',type:'image/jpeg'}}
+ throw new Error('typ');
+}
+async function hrUpload(uid,kind,file,title,month){
+ if(file.size>25*1024*1024)throw new Error('gross');
+ const b=await hrFileBlob(file);if(b.blob.size>10*1024*1024)throw new Error('gross');
+ const path=newPath(uid,kind,b.ext),tk=await token();
+ const r=await fetch(CFG.url+'/storage/v1/object/hr/'+path,{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+tk,'Content-Type':b.type,'x-upsert':'false'},body:b.blob});
+ if(!r.ok)throw new Error('upload '+r.status);
+ try{await api('/rest/v1/hr_docs',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({uid,kind,title:String(title||'').slice(0,120),month:month||null,path,size:b.blob.size})})}
+ catch(e){try{await fetch(CFG.url+'/storage/v1/object/hr/'+path,{method:'DELETE',headers:{apikey:CFG.key,Authorization:'Bearer '+tk}})}catch(x){}throw e}
+}
+async function hrOpenDoc(d){
+ try{const tk=await token();const r=await fetch(CFG.url+'/storage/v1/object/authenticated/hr/'+d.path,{headers:{apikey:CFG.key,Authorization:'Bearer '+tk}});if(!r.ok)throw 0;
+  const blob=await r.blob(),u=URL.createObjectURL(blob);
+  if(/\.(jpg|png)$/.test(d.path)&&typeof paintOverlay==='function'){CHT.view={type:'image',url:u};paintOverlay()}
+  else{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.download=(d.title||'Dokument').replace(/[^\wäöüÄÖÜß .-]/g,'')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+  if(hrStaff()&&!d.seen_at){d.seen_at=new Date().toISOString();api('/rest/v1/hr_docs?id=eq.'+d.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({seen_at:d.seen_at})}).catch(()=>{})}
+ }catch(e){toast('Dokument konnte nicht geöffnet werden')}
+}
+const ibanOk=v=>{const s=String(v||'').replace(/\s+/g,'').toUpperCase();if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s))return false;const r=(s.slice(4)+s.slice(0,4)).replace(/[A-Z]/g,c=>c.charCodeAt(0)-55);let m=0;for(const ch of r)m=(m*10+ +ch)%97;return m===1};
+const taxOk=v=>/^[1-9]\d{10}$/.test(String(v||'').replace(/\s+/g,''));
+
+/* ---------- Mitarbeiter: Karte + Bildschirm ---------- */
+function hrSteps(me){
+ const f=me.form,uid=AUTH.uid,mini=isMini(me.art);
+ const L=[['form','Personalfragebogen',f&&f.status==='abgegeben'?'abgegeben '+dShortTs(f.submitted_at):f?'angefangen – noch nicht abgegeben':'noch nicht ausgefüllt',f&&f.status==='abgegeben'],
+  ['ds','Datenschutz-Hinweise',consOk(me.cons,uid,'ds')?'gelesen':'bitte lesen',consOk(me.cons,uid,'ds')],
+  ['regeln','Regeln für App und Chat',consOk(me.cons,uid,'regeln')?'bestätigt':'bitte lesen',consOk(me.cons,uid,'regeln')],
+  ['foto','Fotos (freiwillig)',[consOk(me.cons,uid,'foto_int')?'intern ja':lastCons(me.cons,uid,'foto_int')?'intern nein':'',consOk(me.cons,uid,'foto_pub')?'öffentlich ja':lastCons(me.cons,uid,'foto_pub')?'öffentlich nein':''].filter(Boolean).join(' · ')||'noch nicht entschieden',!!(lastCons(me.cons,uid,'foto_int')&&lastCons(me.cons,uid,'foto_pub'))]];
+ if(mini||me.rv)L.push(['rv','Rentenversicherung (Minijob)',me.rv?(me.rv.revoked_at?'Befreiung zurückgenommen':'Befreiung beantragt '+dShortTs(me.rv.requested_at)):'Pflicht – Befreiung möglich',true]);
+ return L;
+}
+function hrCard(){
+ if(!hrStaff())return'';hrLoadMe();const me=HR.me;if(!me)return'';
+ const st=hrSteps(me),need=st.filter(x=>['form','ds','regeln'].includes(x[0])),done=need.filter(x=>x[3]).length,neu=me.docs.filter(d=>!d.seen_at&&d.created_by!==AUTH.uid&&d.kind!=='beleg').length;
+ return `<div class="grp"><span>Deine Unterlagen</span>${neu?'<span>neu</span>':''}</div><div class="acts"><button class="act" data-act="hropen">${icon('list',30)}<span class="at"><b>${done===need.length?'Alles erledigt':done+' von '+need.length+' erledigt'}</b><span>${neu?neu+' neues Dokument · ':''}Fragebogen, Datenschutz, Lohnabrechnungen</span></span><span class="rt2">${done<need.length?'<span class="tag w">offen</span>':''}${neu?`<span class="tag s">${neu} neu</span>`:''}${chev}</span></button></div>`;
+}
+function vHrScreen(){
+ hrLoadMe();const me=HR.me,v=S.hrv||'';
+ const back=`<button class="ib" data-act="${v?'hrback':'hrclose'}" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">${v?'Unterlagen':'Zurück'}</span></button>`;
+ const title={form:'Personalfragebogen',ds:'Datenschutz',regeln:'App-Regeln',foto:'Fotos',rv:'Rentenversicherung'}[v]||'Deine Unterlagen';
+ if(!me)return top(title,'',back)+`<main><div class="wrap"><div class="empty"><p>wird geladen …</p></div></div></main>`;
+ const body=v==='form'?vHrForm(me):v==='ds'?vHrText('ds',TXT_DS,'Gelesen'):v==='regeln'?vHrText('regeln',TXT_REG,'Gelesen und einverstanden'):v==='foto'?vHrFoto(me):v==='rv'?vHrRv(me):vHrHome(me);
+ return top(title,'',back)+`<main><div class="wrap">${body}</div></main>`;
+}
+function vHrHome(me){
+ const st=hrSteps(me),L=me.docs.filter(d=>d.kind!=='beleg'),B=me.docs.filter(d=>d.kind==='beleg');
+ const docRow=d=>`<button class="act" data-act="hrdoc" data-v="${d.id}">${icon(d.kind==='lohn'?'note':'list',30)}<span class="at"><b>${esc(d.title||(d.kind==='lohn'?'Lohnabrechnung':d.kind==='vertrag'?'Arbeitsvertrag':'Dokument'))}</b><span>${esc(d.month?MONS[+d.month.slice(5)-1]+' '+d.month.slice(0,4):dShortTs(d.created_at))}</span></span><span class="rt2">${!d.seen_at&&d.kind!=='beleg'?'<span class="tag s">neu</span>':''}${chev}</span></button>`;
+ return `<div class="hero"><h2>Deine Unterlagen</h2><p>Das sehen nur Mathis und Flo.</p></div>
+ <div class="acts" style="margin-top:14px">${st.map(([k,l,s,ok])=>`<button class="act" data-act="hrv" data-v="${k}"><span class="ck ${ok?'on':''}">${ui.check}</span><span class="at"><b>${l}</b><span>${esc(s)}</span></span><span class="rt2">${chev}</span></button>`).join('')}</div>
+ <div class="grp"><span>Dokumente</span><span>Vertrag, Lohnabrechnungen</span></div>
+ <div class="acts">${L.map(docRow).join('')||'<p class="meta" style="padding:14px;margin:0">Noch keine Dokumente.</p>'}</div>
+ <div class="grp"><span>Deine Nachweise</span><span>z. B. Schul- oder Studienbescheinigung</span></div>
+ ${B.length?`<div class="acts">${B.map(docRow).join('')}</div>`:''}
+ <label class="btn ghost upl" style="margin-top:8px">${ui.cam} Nachweis hochladen<input type="file" accept="image/*,application/pdf" data-hrbeleg="1" hidden></label>
+ <p class="meta">Arbeitsvertrag: Den bekommst du auf Papier zum Unterschreiben – in der Gastronomie ist das Pflicht. Danach liegt hier eine Kopie.</p>`;
+}
+const HRF_OPT={geschl:['männlich','weiblich','divers','unbestimmt'],famst:['ledig','verheiratet','eingetragene Lebenspartnerschaft','geschieden','verwitwet'],schwb:['nein','ja'],
+ schule:['ohne Schulabschluss','Haupt-/Volksschule','Mittlere Reife','Abitur/Fachabitur'],ausb:['ohne Berufsausbildung','Berufsausbildung','Meister/Techniker','Bachelor','Diplom/Master/Staatsexamen','Promotion'],
+ lage:['Schüler/in','Student/in','Studienbewerber/in','Schulentlassene/r','Hauptjob angestellt','Selbständig','Arbeitslos / Bürgergeld','Hausfrau/Hausmann','Elternzeit','Beamtin/Beamter','Rentner/in','Sonstiges'],
+ stkl:['1','2','3','4','5','6','weiß nicht'],konf:['keine','evangelisch','römisch-katholisch','andere'],kvart:['gesetzlich','privat'],weitere:['nein','ja'],vart:['geringfügig (Minijob)','kurzfristig','sozialversicherungspflichtig']};
+const HRF_SEC=[['Persönliche Angaben',[['vor','Vorname'],['fam','Familienname'],['gebname','Geburtsname (falls anders)'],['str','Straße und Hausnummer'],['plz','PLZ','num'],['ort','Ort'],['gebdat','Geburtsdatum','date'],['geschl','Geschlecht','opt'],['famst','Familienstand','opt'],['stang','Staatsangehörigkeit'],['rvnr','Rentenversicherungsnummer (steht auf dem SV-Ausweis)'],['gebort','Geburtsort und -land (nur wenn du keine RV-Nummer hast)'],['schwb','Schwerbehindert','opt']]],
+ ['Bankverbindung',[['iban','IBAN'],['kinh','Kontoinhaber (falls nicht du)']]],
+ ['Ausbildung und Situation',[['schule','Höchster Schulabschluss','opt'],['ausb','Höchste Berufsausbildung','opt'],['lage','Deine Situation bei Beginn','opt'],['lagex','Sonstiges / Schule bzw. Hochschule']]],
+ ['Steuer',[['steuerid','Steuer-Identifikationsnummer (11 Ziffern)','num'],['stkl','Steuerklasse','opt'],['konf','Konfession','opt'],['kfb','Kinderfreibeträge (falls vorhanden)']]],
+ ['Krankenversicherung',[['kvart','Versichert','opt'],['kk','Name der Krankenkasse']]],
+ ['Weitere Jobs',[['weitere','Hast du weitere Jobs oder hattest du dieses Jahr schon kurzfristige Jobs?','opt']]]];
+const HRF_REQ=['vor','fam','str','plz','ort','gebdat','geschl','stang','iban','steuerid','kvart','kk','lage','weitere'];
+function hrfDraft(me){
+ if(S.hrf&&S.hrf.uid===AUTH.uid)return S.hrf;
+ const d=JSON.parse(JSON.stringify((me.form&&me.form.data)||{}));if(!Array.isArray(d.jobs))d.jobs=[];if(!d.stang)d.stang='deutsch';
+ return S.hrf={uid:AUTH.uid,d};
+}
+function hrFieldsHTML(d,ro){
+ const fld=([k,l,t])=>{const v=d[k]??'';
+  if(t==='opt')return `<div class="hrq"><span>${l}</span>${ro?`<b>${esc(v||'–')}</b>`:`<div class="chips">${HRF_OPT[k].map(o=>`<button class="chip ${v===o?'on':''}" data-act="hrfo" data-v="${esc(k)}|${esc(o)}">${esc(o)}</button>`).join('')}</div>`}</div>`;
+  return `<div class="hrq"><span>${l}</span>${ro?`<b>${esc(k==='gebdat'&&v?dLong(v):v||'–')}</b>`:`<input ${t==='date'?'type="date"':`type="text" inputmode="${t==='num'?'numeric':'text'}"`} data-hrf="${k}" value="${esc(v)}" autocomplete="off" ${k==='iban'?'autocapitalize="characters" spellcheck="false"':''}>`}</div>`};
+ const jobs=(d.jobs||[]).map((j,i)=>ro?`<div class="hrq"><span>Job ${i+1}</span><b>${esc([j.ag,j.art,j.von&&dLong(j.von),j.bis&&dLong(j.bis),j.std?j.std+' Std./Woche':'',j.tage?j.tage+' Arbeitstage':''].filter(Boolean).join(' · ')||'–')}</b></div>`
+  :`<div class="hrq"><span>Job ${i+1} <button class="tx" data-act="hrfjdel" data-v="${i}" style="color:var(--red);font-size:13px;margin-left:8px">entfernen</button></span>
+   <input type="text" data-hrj="${i}|ag" value="${esc(j.ag||'')}" placeholder="Arbeitgeber" style="margin-bottom:6px">
+   <div class="chips" style="margin:0 0 6px">${HRF_OPT.vart.map(o=>`<button class="chip ${j.art===o?'on':''}" data-act="hrfjo" data-v="${i}|${esc(o)}">${esc(o)}</button>`).join('')}</div>
+   <div class="times"><label>von<input type="date" data-hrj="${i}|von" value="${esc(j.von||'')}"></label><label>bis<input type="date" data-hrj="${i}|bis" value="${esc(j.bis||'')}"></label></div>
+   <div class="times"><label>Std./Woche<input type="text" inputmode="decimal" data-hrj="${i}|std" value="${esc(j.std||'')}"></label><label>Arbeitstage<input type="text" inputmode="numeric" data-hrj="${i}|tage" value="${esc(j.tage||'')}"></label></div></div>`).join('');
+ return HRF_SEC.map(([t,F])=>`<div class="grp"><span>${t}</span></div><div class="box">${F.map(fld).join('')}${t==='Weitere Jobs'&&d.weitere==='ja'?jobs+(ro||(d.jobs||[]).length>=6?'':`<button class="btn ghost" style="margin:8px 0 12px" data-act="hrfjadd">+ Job hinzufügen</button>`):''}</div>`).join('');
+}
+function vHrForm(me){
+ const F=hrfDraft(me),d=F.d,sub=me.form&&me.form.status==='abgegeben';
+ return `<div class="hero"><h2>Personalfragebogen</h2><p>${sub?'Abgegeben am '+dShortTs(me.form.submitted_at)+' – Änderungen einfach eintragen und neu abgeben.':'Für die Anmeldung bei Steuerberater und Sozialversicherung.'}</p></div>
+ ${hrFieldsHTML(d,false)}
+ <p class="meta">Bei kurzfristiger Beschäftigung bitte auch Jobs angeben, die dieses Jahr schon vorbei sind (70-Tage-Grenze).</p>
+ <button class="act" data-act="hrfok" style="padding:0;min-height:48px;margin:10px 0 6px"><span class="ck ${d.ok?'on':''}">${ui.check}</span><span class="at"><b>Meine Angaben stimmen</b><span>Änderungen – besonders weitere Jobs – melde ich sofort.</span></span></button>
+ <button class="btn" data-act="hrfsend">${sub?'Änderung abgeben':'Abgeben'}</button>
+ <button class="btn ghost" style="margin-top:8px" data-act="hrfsave">Zwischenspeichern</button>
+ <p class="meta">Diese Angaben sehen nur Mathis und Flo; der Steuerberater bekommt sie für die Lohnabrechnung.</p>`;
+}
+function vHrText(kind,html,btn){
+ const ok=consOk(HR.me.cons,AUTH.uid,kind),c=lastCons(HR.me.cons,AUTH.uid,kind);
+ return `<div class="box"><div class="hrtxt">${html}</div></div>
+ ${ok?`<p class="meta hrdone">✓ ${kind==='ds'?'Gelesen':'Bestätigt'} am ${dShortTs(c.at)}</p>`:`<button class="btn" data-act="hrcons" data-v="${kind}">${btn}</button>`}`;
+}
+function vHrFoto(me){
+ const row=(k,l)=>{const c=lastCons(me.cons,AUTH.uid,k);return `<div class="hrq"><span>${l}</span><div class="chips"><button class="chip ${c&&c.given?'on':''}" data-act="hrfoto" data-v="${k}|1">Ja, einverstanden</button><button class="chip ${c&&!c.given?'on':''}" data-act="hrfoto" data-v="${k}|0">Nein</button></div>${c?`<small class="meta" style="display:block;margin:6px 2px 0">zuletzt geändert ${dShortTs(c.at)}</small>`:''}</div>`};
+ return `<div class="box"><div class="hrtxt">${TXT_FOTO}</div></div><div class="box">${row('foto_int','Intern (Team-Chat und Fotoalbum)')}${row('foto_pub','Öffentlich (Website und Social Media)')}</div>`;
+}
+function vHrRv(me){
+ const r=me.rv;
+ return `<div class="box"><div class="hrtxt">${TXT_RV}</div></div>
+ ${!r?`<button class="act" data-act="hrrvok" style="padding:0;min-height:48px;margin:6px 0"><span class="ck ${S.hrrv?'on':''}">${ui.check}</span><span class="at"><b>Ich habe die Hinweise gelesen</b><span>und verzichte damit auf volle Pflichtbeitragszeiten.</span></span></button>
+  <button class="btn" data-act="hrrv">Befreiung beantragen</button><p class="meta">Wenn du nichts tust, bleibst du rentenversicherungspflichtig – das ist völlig in Ordnung.</p>`
+ :r.revoked_at?`<p class="meta hrdone">Befreiung am ${dShortTs(r.requested_at)} beantragt und am ${dShortTs(r.revoked_at)} zurückgenommen. Ein neuer Antrag ist für diese Beschäftigung nicht möglich.</p>`
+ :`<p class="meta hrdone">✓ Befreiung beantragt am ${dShortTs(r.requested_at)}${r.reported_at?' · gemeldet':''}</p><button class="btn ghost" data-act="hrrvback">Befreiung zurücknehmen (nur einmal möglich)</button>`}`;
+}
+
+/* ---------- Admins: Unterlagen je Person ---------- */
+function hrPerson(n,m){const p=typeof personOf==='function'?personOf(n,m):null;return p&&p.role!=='admin'?p:null}
+function hrTag(n,m){
+ if(!hrChef())return'';hrLoadChef();const p=hrPerson(n,m),C=HR.c;if(!p||!C)return'';
+ const r=C.rv.find(x=>x.uid===p.id);return r&&((!r.reported_at&&!r.revoked_at)||(r.revoked_at&&!r.revoke_reported_at))?'<span class="tag e">RV melden</span>':'';
+}
+function hrBox(n,m){
+ if(!hrChef())return'';hrLoadChef();const p=hrPerson(n,m),C=HR.c;if(!p)return'';
+ if(!C)return `<div class="grp"><span>Unterlagen</span></div><div class="box"><p class="meta" style="padding:12px 0;margin:0">wird geladen …</p></div>`;
+ const f=C.forms.find(x=>x.uid===p.id),r=C.rv.find(x=>x.uid===p.id),D=C.docs.filter(x=>x.uid===p.id),e=C.emp[p.id]||{},art=(m&&m.art)||p.emp_type||'';
+ const ck=(ok,t,s,act,v)=>`<button class="act" ${act?`data-act="${act}" data-v="${esc(v||p.id)}"`:''} style="${act?'':'cursor:default'}"><span class="ck ${ok?'on':''}">${ui.check}</span><span class="at"><b>${t}</b><span>${s}</span></span>${act?`<span class="rt2">${chev}</span>`:''}</button>`;
+ const fi=lastCons(C.cons,p.id,'foto_int'),fp=lastCons(C.cons,p.id,'foto_pub'),vt=D.filter(x=>x.kind==='vertrag');
+ const due=r&&!r.reported_at?dLong(addD(dk(new Date(r.requested_at)),42)):'';
+ return `<div class="grp"><span>Unterlagen</span><span>${esc(art||'Beschäftigung offen')}</span></div>
+ <div class="acts">
+  ${ck(f&&f.status==='abgegeben','Personalfragebogen',f?f.status==='abgegeben'?'abgegeben '+dShortTs(f.submitted_at):'angefangen':'noch nicht ausgefüllt','hrcform')}
+  ${ck(consOk(C.cons,p.id,'ds')&&consOk(C.cons,p.id,'regeln'),'Datenschutz und App-Regeln',[consOk(C.cons,p.id,'ds')?'Datenschutz gelesen':'Datenschutz offen',consOk(C.cons,p.id,'regeln')?'Regeln bestätigt':'Regeln offen'].join(' · '))}
+  ${ck(!!(fi&&fp),'Fotos (freiwillig)',fi||fp?`intern ${fi&&fi.given?'ja':'nein'} · öffentlich ${fp&&fp.given?'ja':'nein'}`:'noch nicht entschieden')}
+  ${isMini(art)||r?ck(!!r,'RV-Befreiung (Minijob)',r?(r.revoked_at?'zurückgenommen '+dShortTs(r.revoked_at)+(r.revoke_reported_at?' · gemeldet':' · <b style="color:var(--red)">bitte melden</b>'):'beantragt '+dShortTs(r.requested_at)+(r.reported_at?' · gemeldet '+dShortTs(r.reported_at):` · <b style="color:var(--red)">melden bis ${due}</b>`)):'keine Befreiung – rentenversicherungspflichtig'):''}
+  ${ck(vt.length>0,'Arbeitsvertrag',vt.length?'unterschrieben hochgeladen '+dShortTs(vt[0].created_at):e.von?'vorbereitet für '+dLong(e.von)+(e.bis?' – '+dLong(e.bis):''):'noch nicht vorbereitet','hrcvertrag')}
+ </div>
+ ${r&&((!r.reported_at&&!r.revoked_at)||(r.revoked_at&&!r.revoke_reported_at))?`<button class="btn ghost" style="margin-top:8px" data-act="hrrvrep" data-v="${esc(p.id)}">RV ${r.revoked_at?'Rücknahme':'Befreiung'} an Steuerberater gemeldet</button>`:''}
+ <div class="grp"><span>Dokumente</span><span>${D.length}</span></div>
+ <div class="acts">${D.map(d=>`<button class="act" data-act="hrcdoc" data-v="${d.id}">${icon(d.kind==='lohn'?'note':'list',28)}<span class="at"><b>${esc(d.title||d.kind)}</b><span>${esc({vertrag:'Vertrag',lohn:'Lohnabrechnung',beleg:'Nachweis von '+String(n).split(' ')[0],sonst:'Sonstiges'}[d.kind])} · ${esc(d.month?d.month.slice(5)+'/'+d.month.slice(0,4):dShortTs(d.created_at))}${d.kind==='lohn'?d.seen_at?' · angesehen':' · noch nicht angesehen':''}</span></span><span class="rt2">${chev}</span></button>`).join('')||'<p class="meta" style="padding:14px;margin:0">Noch keine Dokumente.</p>'}</div>
+ <div class="chips" style="margin:10px 0 0">${[['vertrag','Unterschriebenen Vertrag'],['lohn','Lohnabrechnung'],['sonst','Sonstiges']].map(([k,l])=>`<label class="chip" style="cursor:pointer">+ ${l}<input type="file" accept="image/*,application/pdf" data-hrup="${esc(p.id)}|${k}" hidden></label>`).join('')}</div>
+ <label class="fld" style="margin-top:10px"><span>Monat für Lohnabrechnungen</span><input type="month" data-hrmon="1" value="${esc(S.hrmon||hrPrevMonth())}"></label>`;
+}
+const hrPrevMonth=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+p2(d.getMonth()+1)};
+function hrBulkBox(){
+ if(!hrChef())return'';
+ return `<div class="grp"><span>Lohnabrechnungen</span><span>für alle auf einmal</span></div>
+ <div class="box" style="padding:12px 14px"><label class="fld" style="margin:0 0 10px"><span>Monat</span><input type="month" data-hrmon="1" value="${esc(S.hrmon||hrPrevMonth())}"></label>
+ <label class="btn ghost upl">PDFs auswählen<input type="file" accept="application/pdf" multiple data-hrbulk="1" hidden></label>
+ <p class="meta" style="margin:8px 0 0">Die App ordnet jede Datei über den Namen im Dateinamen zu (z. B. „Lohn_Max_Muster.pdf“). Was nicht passt, zeigt sie an.</p></div>`;
+}
+function vHrChef(){
+ const H=S.hrc,p=(S.people||[]).find(x=>x.id===H.uid)||{name:'Person'};
+ const back=`<button class="ib" data-act="hrcclose" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">Team</span></button>`;
+ if(H.view==='form'){const F=HR.form[H.uid];if(!F){hrFormLoad(H.uid);return top('Personalfragebogen',p.name,back)+'<main><div class="wrap"><p class="meta">wird geladen …</p></div></main>'}
+  const d=F.data||{},hist=HR.hist[H.uid]||[];
+  return top('Personalfragebogen',p.name,back)+`<main><div class="wrap"><div class="hero"><h2>${esc(p.name)}</h2><p>${F.status==='abgegeben'?'Abgegeben am '+dShortTs(F.submitted_at):F.status==='entwurf'?'Noch nicht abgegeben (Entwurf)':'Noch nicht ausgefüllt'}${hist.length?' · '+hist.length+' frühere Fassung'+(hist.length>1?'en':''):''}</p></div>
+  ${F.status==='neu'?'<p class="meta">Die Person hat den Fragebogen noch nicht geöffnet.</p>':hrFieldsHTML(d,true)+`<p class="meta">${d.ok?'✓ Erklärung bestätigt':'Erklärung noch nicht bestätigt'}</p>
+  <button class="btn" data-act="hrprint" data-v="form">Drucken / als PDF für den Steuerberater</button>`}</div></main>`}
+ // Vertrag vorbereiten
+ const e=HR.emp[H.uid]||(HR.emp[H.uid]=Object.assign({art:'kurzfristig',taet:'Mitarbeit am mobilen Verkaufsstand: Zubereitung und Verkauf von Speisen, Kasse, Reinigung sowie Auf- und Abbau',ort:'wechselnde Veranstaltungsorte in Deutschland (Märkte, Festivals, Stadtfeste)',kuend:'14'},(HR.c&&HR.c.emp[H.uid])||{}));
+ const y=+(e.von||todayK()).slice(0,4),mw=MILO[y]||MILO[2027],lohn=parseFloat(String(e.lohn||'').replace(',','.'));
+ const inp=(k,l,t,ph)=>`<label class="fld"><span>${l}</span><input ${t==='date'?'type="date"':`type="text" inputmode="${t||'text'}"`} data-hre="${k}" value="${esc(e[k]||'')}" placeholder="${esc(ph||'')}" autocomplete="off"></label>`;
+ return top('Arbeitsvertrag',p.name,back)+`<main><div class="wrap"><div class="hero"><h2>Vertrag vorbereiten</h2><p>${esc(p.name)} · wird gedruckt und von beiden unterschrieben</p></div>
+ <div class="box mz" style="padding:12px 14px">
+  <div class="fld"><span>Beschäftigung</span><div class="chips">${[['kurzfristig','Kurzfristig (befristet)'],['Minijob','Minijob']].map(([k,l])=>`<button class="chip ${e.art===k?'on':''}" data-act="hreart" data-v="${k}">${l}</button>`).join('')}</div></div>
+  <div class="times"><label>Von<input type="date" data-hre="von" value="${esc(e.von||'')}"></label><label>Bis${e.art==='Minijob'?' (leer = unbefristet)':''}<input type="date" data-hre="bis" value="${esc(e.bis||'')}"></label></div>
+  ${inp('zweck','Grund der Befristung (Event/Saison)','text','z. B. Festivalsaison 2027 (Festival ohne Bands, Southside)')}
+  ${inp('taet','Tätigkeit')}${inp('ort','Arbeitsort')}
+  ${inp('lohn','Stundenlohn brutto (€)','decimal',String(mw).replace('.',','))}
+  ${lohn&&lohn<mw?`<p class="meta" style="color:var(--red);margin-top:-6px">Unter dem Mindestlohn ${y} (${String(mw).replace('.',',')} €)!</p>`:''}
+  ${e.art==='Minijob'?inp('std','Stunden pro Woche (fest vereinbart)','decimal','z. B. 9')+`<p class="meta" style="margin-top:-6px">Höchstens ca. ${fmt(Math.floor((MINIG[y]||633)/(lohn||mw)/4.33*10)/10,1)} Std./Woche, sonst wird die Minijob-Grenze (${MINIG[y]||633} €/Monat) überschritten. Ohne feste Stundenzahl gelten 20 Std./Woche als vereinbart.</p>`:''}
+  ${inp('kuend','Kündigungsfrist (Tage)','numeric','14')}
+  ${inp('pnr','Personalnummer (optional)')}
+  <button class="btn" data-act="hresave">Speichern</button>
+  <button class="btn ghost" style="margin-top:8px" data-act="hrprint" data-v="vertrag">Vertrag anzeigen und drucken</button>
+ </div>
+ <p class="meta">Ablauf: drucken → beide unterschreiben (bei Minderjährigen zusätzlich die Eltern) → Foto oder Scan unter „Unterschriebenen Vertrag“ hochladen. In der Gastronomie und bei Befristung muss der Vertrag auf Papier unterschrieben sein.</p>
+ <p class="meta"><b>Entwurf:</b> Die Vertragsvorlage ist neu formuliert und muss vor dem ersten Einsatz von eurem Steuerberater oder einer Anwältin geprüft werden.</p></div></main>`;
+}
+
+/* ---------- Druckansicht ---------- */
+function hrPrintEl(){let o=document.getElementById('hrprint');if(!o){o=document.createElement('div');o.id='hrprint';document.body.appendChild(o);
+ o.addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(!b)return;if(b.dataset.p==='print')window.print();else{o.className='';o.innerHTML=''}})}return o}
+const eurH=x=>Number(x).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+function hrContractHTML(p,d,e){
+ const nm=[d.vor,d.fam].filter(Boolean).join(' ')||p.name,adr=[d.str,[d.plz,d.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'________________________';
+ const y=+(e.von||todayK()).slice(0,4),lohn=parseFloat(String(e.lohn||MILO[y]||MILO[2027]).replace(',','.')),mini=e.art==='Minijob',bef=!!e.bis,kd=+e.kuend||14;
+ const minor=d.gebdat&&e.von&&(+e.von.slice(0,4)-+d.gebdat.slice(0,4)-((e.von.slice(5)<d.gebdat.slice(5))?1:0))<18;
+ let n=0;const H=t=>`<h2>§ ${++n} ${t}</h2>`;
+ return `<div class="warn">Entwurf, erstellt von der App – vor der ersten Verwendung vom Steuerberater oder einer Anwältin prüfen lassen. Zwei Exemplare drucken, beide unterschreiben.</div>
+ <h1>Arbeitsvertrag${mini?' für eine geringfügig entlohnte Beschäftigung (Minijob)':' für eine kurzfristige, befristete Beschäftigung'}</h1>
+ <p style="text-align:center">zwischen</p><p style="text-align:center"><b>${esc(FIRMA.n)}</b>, ${esc(FIRMA.a)}, vertreten durch die Gesellschafter ${esc(FIRMA.v)} – Arbeitgeber –</p>
+ <p style="text-align:center">und</p><p style="text-align:center"><b>${esc(nm)}</b>, ${esc(adr)}${d.gebdat?', geboren am '+esc(dLong(d.gebdat)):''} – Arbeitnehmer/in –</p>
+ ${H('Beginn'+(bef?' und Befristung':''))}<p>Das Arbeitsverhältnis beginnt am <b>${e.von?esc(dLong(e.von)):'__________'}</b>${bef?` und endet am <b>${esc(dLong(e.bis))}</b>, ohne dass es einer Kündigung bedarf`:' und wird auf unbestimmte Zeit geschlossen'}.</p>
+ ${bef?`<p>Die Befristung erfolgt, weil der Bedarf an der Arbeitsleistung nur vorübergehend besteht (§ 14 Abs. 1 Satz 2 Nr. 1 TzBfG): ${esc(e.zweck||'Saison- und Veranstaltungsgeschäft')}.</p>`:''}
+ ${H('Tätigkeit und Arbeitsort')}<p>Die Arbeitnehmerin/der Arbeitnehmer wird beschäftigt für: ${esc(e.taet||'Mitarbeit am mobilen Verkaufsstand')}. Arbeitsort: ${esc(e.ort||'wechselnde Veranstaltungsorte')}. Der jeweilige Einsatzort ergibt sich aus dem Schichtplan.</p>
+ ${H('Arbeitszeit')}<p>${mini&&e.std?`Die regelmäßige Arbeitszeit beträgt <b>${esc(String(e.std).replace('.',','))} Stunden pro Woche</b>. Lage und Verteilung richten sich nach dem Schichtplan, der mindestens vier Tage im Voraus bekannt gegeben wird.`:'Lage und Dauer der Arbeitszeit richten sich nach dem Schichtplan der jeweiligen Veranstaltung.'} Es gelten die Grenzen des Arbeitszeitgesetzes; Ruhepausen: mindestens 30 Minuten bei mehr als 6 Stunden, 45 Minuten bei mehr als 9 Stunden Arbeit. Überstunden werden nur auf Anordnung geleistet und mit dem Stundenlohn vergütet.</p>
+ ${H('Vergütung')}<p>Der Stundenlohn beträgt <b>${eurH(lohn)} brutto</b>. Weitere Vergütungsbestandteile werden nicht vereinbart. Die Vergütung wird monatlich abgerechnet und spätestens am letzten Bankarbeitstag des Folgemonats auf das angegebene Konto überwiesen.</p>
+ ${mini?`${H('Geringfügige Beschäftigung')}<p>Die Beschäftigung ist als geringfügig entlohnte Beschäftigung (Minijob) vereinbart; das regelmäßige monatliche Entgelt soll die jeweils geltende Geringfügigkeitsgrenze (${y}: ${MINIG[y]||633} €) nicht übersteigen. Die Arbeitnehmerin/der Arbeitnehmer ist rentenversicherungspflichtig, kann sich aber auf Antrag befreien lassen. Weitere Beschäftigungen sind dem Arbeitgeber vor Aufnahme mitzuteilen.</p>`
+ :`${H('Kurzfristige Beschäftigung')}<p>Die Beschäftigung ist von vornherein auf höchstens drei Monate oder 70 Arbeitstage im Kalenderjahr begrenzt und wird nicht berufsmäßig ausgeübt. Die Arbeitnehmerin/der Arbeitnehmer versichert die Richtigkeit der Angaben im Personalfragebogen, insbesondere zu weiteren und früheren Beschäftigungen in diesem Kalenderjahr, und teilt Änderungen unverzüglich mit.</p>`}
+ ${H('Urlaub')}<p>Es gilt der gesetzliche Mindesturlaub nach dem Bundesurlaubsgesetz, bei kürzerer Beschäftigung anteilig. Urlaub, der bis zum Ende des Arbeitsverhältnisses nicht genommen werden kann, wird abgegolten.</p>
+ ${H('Arbeitsverhinderung und Krankheit')}<p>Jede Arbeitsverhinderung ist unverzüglich, möglichst vor Schichtbeginn, telefonisch oder per App mitzuteilen. Bei Arbeitsunfähigkeit von mehr als drei Kalendertagen ist spätestens am folgenden Arbeitstag eine ärztliche Bescheinigung vorzulegen bzw. die elektronische Arbeitsunfähigkeitsbescheinigung abrufbar zu machen. Im Übrigen gelten die gesetzlichen Bestimmungen (Entgeltfortzahlungsgesetz).</p>
+ ${H('Hygiene')}<p>Vor dem ersten Einsatz mit Lebensmitteln ist eine Bescheinigung über die Belehrung nach § 43 Infektionsschutzgesetz vorzulegen. Die Hygieneregeln am Stand sind einzuhalten.</p>
+ ${H('Kündigung')}<p>${bef?'Das befristete Arbeitsverhältnis kann vor Ablauf der Befristung von beiden Seiten ordentlich gekündigt werden (§ 15 Abs. 4 TzBfG). ':''}Die Kündigungsfrist beträgt ${kd} Tage${kd<28?' (vorübergehende Aushilfe, § 622 Abs. 5 Nr. 1 BGB, bzw. Probezeit, § 622 Abs. 3 BGB); dauert das Arbeitsverhältnis länger als drei Monate, gelten die gesetzlichen Fristen':''}. Das Recht zur fristlosen Kündigung bleibt unberührt. Jede Kündigung bedarf der Schriftform (§ 623 BGB). Will die Arbeitnehmerin/der Arbeitnehmer geltend machen, dass eine Kündigung unwirksam ist, muss sie/er innerhalb von drei Wochen nach Zugang der Kündigung Klage beim Arbeitsgericht erheben (§ 4 Kündigungsschutzgesetz).</p>
+ ${H('Verschwiegenheit')}<p>Über Betriebs- und Geschäftsgeheimnisse (insbesondere Umsätze, Preise, Rezepte, Kundendaten) ist während und nach dem Arbeitsverhältnis Stillschweigen zu bewahren. Interne Inhalte aus App und Chat dürfen nicht an Dritte weitergegeben werden.</p>
+ ${H('Ausschlussfrist')}<p>Ansprüche aus dem Arbeitsverhältnis verfallen, wenn sie nicht innerhalb von drei Monaten nach Fälligkeit in Textform gegenüber der anderen Vertragspartei geltend gemacht werden. Dies gilt nicht für Ansprüche auf den gesetzlichen Mindestlohn, für Ansprüche aus der Verletzung von Leben, Körper oder Gesundheit sowie aus vorsätzlichen oder grob fahrlässigen Pflichtverletzungen.</p>
+ ${H('Schlussbestimmungen')}<p>Ein Tarifvertrag findet keine Anwendung. Eine betriebliche Altersversorgung über einen Versorgungsträger besteht nicht; ein Anspruch auf vom Arbeitgeber bereitgestellte Fortbildung besteht nicht. Änderungen und Ergänzungen dieses Vertrages bedürfen der Schriftform; individuelle Vereinbarungen haben Vorrang. Sollte eine Bestimmung unwirksam sein, bleibt der übrige Vertrag wirksam.</p>
+ <p style="margin-top:22px">Herdwangen-Schönach, den ______________</p>
+ <div class="sig"><div>Arbeitgeber (${esc(FIRMA.n)})</div><div>Arbeitnehmer/in (${esc(nm)})</div></div>
+ ${minor?'<div class="sig"><div>Gesetzliche Vertreter (bei Minderjährigen)</div><div></div></div>':''}`;
+}
+function hrFormPrintHTML(p,F){
+ const d=F.data||{},rows=HRF_SEC.flatMap(([t,L])=>[[`<b>${t}</b>`,'']].concat(L.map(([k,l])=>[esc(l),esc(k==='gebdat'&&d[k]?dLong(d[k]):d[k]||'–')])));
+ return `<h1>Personalfragebogen – geringfügig oder kurzfristig Beschäftigte</h1><p style="text-align:center">${esc(FIRMA.n)} · ${esc(p.name)} · ${F.status==='abgegeben'?'in der App abgegeben am '+dShortTs(F.submitted_at):'nicht abgegeben'}</p>
+ <table>${rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}
+ ${(d.jobs||[]).map((j,i)=>`<tr><td>Weitere Beschäftigung ${i+1}</td><td>${esc([j.ag,j.art,j.von&&dLong(j.von),j.bis&&dLong(j.bis),j.std?j.std+' Std./Woche':'',j.tage?j.tage+' Arbeitstage':''].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table>
+ <p>${d.ok?'✓':'☐'} Die beschäftigte Person hat in der App versichert, dass die Angaben der Wahrheit entsprechen, und sich verpflichtet, Änderungen – insbesondere zu weiteren Beschäftigungen – unverzüglich mitzuteilen.</p>`;
+}
+async function hrPrint(kind){
+ const H=S.hrc;if(!H)return;const p=(S.people||[]).find(x=>x.id===H.uid)||{name:''};
+ if(!HR.form[H.uid])await hrFormLoad(H.uid);const F=HR.form[H.uid]||{data:{}};
+ const o=hrPrintEl();o.innerHTML=`<div class="hpbar"><button class="g" data-p="x">Schließen</button><button data-p="print">Drucken / PDF</button></div><div class="doc">${kind==='form'?hrFormPrintHTML(p,F):hrContractHTML(p,F.data||{},HR.emp[H.uid]||{})}</div>`;o.className='on';
+}
+
+/* ---------- Aktionen ---------- */
+function hrBind(){
+app.addEventListener('click',async ev=>{
+ const t=ev.target.closest('[data-act]');if(!t)return;const v=t.dataset.v;
+ switch(t.dataset.act){
+  case'hropen':S.hr=1;S.hrv='';render();window.scrollTo(0,0);hrLoadMe(true);break;
+  case'hrclose':S.hr=0;S.hrv='';render();window.scrollTo(0,0);break;
+  case'hrv':S.hrv=v;S.hrf=null;S.hrrv=0;render();window.scrollTo(0,0);break;
+  case'hrback':S.hrv='';render();window.scrollTo(0,0);break;
+  case'hrfo':{const[k,o]=String(v).split('|');const F=S.hrf;if(!F)break;F.d[k]=F.d[k]===o?'':o;if(k==='weitere'&&o==='ja'&&!F.d.jobs.length)F.d.jobs.push({});render();break}
+  case'hrfjo':{const[i,o]=String(v).split('|');const j=S.hrf&&S.hrf.d.jobs[+i];if(j){j.art=o;render()}break}
+  case'hrfjadd':if(S.hrf){S.hrf.d.jobs.push({});render()}break;
+  case'hrfjdel':if(S.hrf){S.hrf.d.jobs.splice(+v,1);render()}break;
+  case'hrfok':if(S.hrf){S.hrf.d.ok=!S.hrf.d.ok;render()}break;
+  case'hrfsave':case'hrfsend':{const F=S.hrf;if(!F)break;const send=t.dataset.act==='hrfsend',d=F.d;
+   if(d.weitere!=='ja')d.jobs=[];d.jobs=(d.jobs||[]).filter(j=>j.ag||j.von||j.art).slice(0,6);
+   if(d.iban)d.iban=String(d.iban).replace(/\s+/g,'').toUpperCase();if(d.steuerid)d.steuerid=String(d.steuerid).replace(/\s+/g,'');
+   if(send){const miss=HRF_REQ.filter(k=>!String(d[k]||'').trim());if(!d.rvnr&&!d.gebort)miss.push('rvnr');
+    if(miss.length){const names=HRF_SEC.flatMap(x=>x[1]).filter(x=>miss.includes(x[0])).map(x=>x[1].replace(/ \(.*\)$/,''));toast('Bitte noch ausfüllen: '+names.slice(0,4).join(', ')+(names.length>4?' …':''));break}
+    if(!ibanOk(d.iban)){toast('Die IBAN stimmt nicht – bitte prüfen');break}
+    if(!taxOk(d.steuerid)){toast('Die Steuer-ID hat 11 Ziffern – bitte prüfen');break}
+    if(!d.ok){toast('Bitte noch bestätigen, dass die Angaben stimmen');break}}
+   t.disabled=true;
+   try{await api('/rest/v1/hr_forms?on_conflict=uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({uid:AUTH.uid,data:d,status:send?'abgegeben':'entwurf'})});
+    toast(send?'Danke – abgegeben!':'Zwischengespeichert');S.hrf=null;await hrLoadMe(true);if(send){S.hrv='';window.scrollTo(0,0)}render()}catch(e){toast(!e.status?'Keine Verbindung':'Speichern ging nicht');t.disabled=false}break}
+  case'hrcons':{t.disabled=true;try{await api('/rest/v1/hr_consents',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind:v,version:HRV[v],given:true})});toast('Danke!');await hrLoadMe(true);S.hrv='';render();window.scrollTo(0,0)}catch(e){toast('Ging nicht');t.disabled=false}break}
+  case'hrfoto':{const[k,g]=String(v).split('|');const c=lastCons(HR.me.cons,AUTH.uid,k);if(c&&c.given===(g==='1'))break;
+   try{await api('/rest/v1/hr_consents',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind:k,version:HRV.foto,given:g==='1'})});toast('Gespeichert');await hrLoadMe(true)}catch(e){toast('Ging nicht')}break}
+  case'hrrvok':S.hrrv=!S.hrrv;render();break;
+  case'hrrv':{if(!S.hrrv){toast('Bitte erst bestätigen, dass du die Hinweise gelesen hast');break}t.disabled=true;
+   try{await api('/rest/v1/hr_rv',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({uid:AUTH.uid})});toast('Befreiung beantragt');await hrLoadMe(true)}catch(e){toast('Ging nicht');t.disabled=false}break}
+  case'hrrvback':{if(!S.hrrvb||Date.now()-S.hrrvb>3000){S.hrrvb=Date.now();toast('Wirklich zurücknehmen? Das geht nur einmal. Nochmal tippen');break}S.hrrvb=0;
+   try{await api('/rest/v1/hr_rv?uid=eq.'+enc(AUTH.uid),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({revoked_at:new Date().toISOString()})});toast('Zurückgenommen');await hrLoadMe(true)}catch(e){toast('Ging nicht')}break}
+  case'hrdoc':{const d=HR.me&&HR.me.docs.find(x=>x.id===+v);if(d){await hrOpenDoc(d);softRender()}break}
+  case'hrcdoc':{const d=HR.c&&HR.c.docs.find(x=>x.id===+v);if(d)hrOpenDoc(d);break}
+  case'hrcform':S.hrc={uid:v,view:'form'};delete HR.form[v];render();window.scrollTo(0,0);hrFormLoad(v);break;
+  case'hrcvertrag':S.hrc={uid:v,view:'vertrag'};delete HR.emp[v];render();window.scrollTo(0,0);hrFormLoad(v);break;
+  case'hrcclose':S.hrc=null;render();window.scrollTo(0,0);break;
+  case'hreart':if(S.hrc){HR.emp[S.hrc.uid].art=v;render()}break;
+  case'hresave':{const H=S.hrc;if(!H)break;const e=HR.emp[H.uid];if(!e.von){toast('Bitte „Von“ eintragen');break}if(e.art!=='Minijob'&&!e.bis){toast('Kurzfristig braucht ein Enddatum');break}if(e.bis&&e.bis<e.von){toast('„Bis“ liegt vor „Von“');break}
+   const y=+e.von.slice(0,4),l=parseFloat(String(e.lohn||'').replace(',','.'));if(l&&l<(MILO[y]||0)){toast('Stundenlohn unter dem Mindestlohn');break}
+   try{await api('/rest/v1/hr_emp?on_conflict=uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({uid:H.uid,data:e})});toast('Gespeichert');hrLoadChef(true)}catch(x){toast('Speichern ging nicht')}break}
+  case'hrprint':hrPrint(v);break;
+  case'hrrvrep':{const r=HR.c&&HR.c.rv.find(x=>x.uid===v);if(!r)break;const patch=r.revoked_at?{revoke_reported_at:new Date().toISOString()}:{reported_at:new Date().toISOString()};
+   try{await api('/rest/v1/hr_rv?uid=eq.'+enc(v),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(patch)});toast('Vermerkt');hrLoadChef(true)}catch(e){toast('Ging nicht')}break}
+ }
+});
+app.addEventListener('input',ev=>{
+ const t=ev.target;if(!t.dataset)return;
+ if(t.dataset.hrf&&S.hrf)S.hrf.d[t.dataset.hrf]=t.value;
+ if(t.dataset.hrj&&S.hrf){const[i,k]=t.dataset.hrj.split('|');const j=S.hrf.d.jobs[+i];if(j)j[k]=t.value}
+ if(t.dataset.hre&&S.hrc&&HR.emp[S.hrc.uid])HR.emp[S.hrc.uid][t.dataset.hre]=t.value;
+ if(t.dataset.hrmon)S.hrmon=t.value;
+});
+app.addEventListener('change',async ev=>{
+ const t=ev.target;if(!t.dataset||!t.files||!t.files.length)return;
+ if(t.dataset.hrbeleg){const f=t.files[0];t.value='';const title=(f.name||'Nachweis').replace(/\.[^.]+$/,'').slice(0,80);toast('Lädt hoch …');
+  try{await hrUpload(AUTH.uid,'beleg',f,title,null);toast('Hochgeladen');hrLoadMe(true)}catch(e){toast(e.message==='gross'?'Datei zu groß (max. 10 MB)':e.message==='typ'?'Nur PDF oder Foto':'Hochladen ging nicht')}}
+ if(t.dataset.hrup){const[uid,kind]=t.dataset.hrup.split('|'),f=t.files[0];t.value='';const mon=kind==='lohn'?(S.hrmon||hrPrevMonth()):null;
+  const p=(S.people||[]).find(x=>x.id===uid)||{name:''};const title=kind==='vertrag'?'Arbeitsvertrag (unterschrieben)':kind==='lohn'?'Lohnabrechnung '+mon.slice(5)+'/'+mon.slice(0,4):(f.name||'Dokument').replace(/\.[^.]+$/,'').slice(0,80);
+  toast('Lädt hoch …');try{await hrUpload(uid,kind,f,title,mon);toast('Hochgeladen'+(kind==='lohn'?' – '+p.name.split(' ')[0]+' bekommt eine Mitteilung':''));hrLoadChef(true)}catch(e){toast(e.message==='gross'?'Datei zu groß (max. 10 MB)':e.message==='typ'?'Nur PDF oder Foto':'Hochladen ging nicht')}}
+ if(t.dataset.hrbulk){const files=[...t.files];t.value='';const mon=S.hrmon||hrPrevMonth(),P=(S.people||[]).filter(p=>p.role!=='admin');
+  const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^a-z]+/g,' ');
+  let ok=0;const miss=[];
+  for(const f of files){const fn=' '+norm(f.name)+' ';const hit=P.filter(p=>{const parts=norm(p.name).trim().split(' ').filter(x=>x.length>1);return parts.length&&parts.every(x=>fn.includes(' '+x+' '))});
+   if(hit.length!==1){miss.push(f.name);continue}
+   try{await hrUpload(hit[0].id,'lohn',f,'Lohnabrechnung '+mon.slice(5)+'/'+mon.slice(0,4),mon);ok++}catch(e){miss.push(f.name)}}
+  hrLoadChef(true);toast(ok+' zugeordnet'+(miss.length?' – nicht zugeordnet: '+miss.slice(0,3).join(', ')+(miss.length>3?' …':''):''))}
+});
+setTimeout(function hrStart(){
+ if(!hrOk()||!S.role){setTimeout(hrStart,1500);return}
+ const q=new URLSearchParams(location.search);
+ if(q.get('hr')&&hrStaff()){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}S.hr=1;S.hrv='';hrLoadMe(true);render()}
+},1000);
+}
+setTimeout(hrBind,0);
 /* ================= Rechnen ================= */
 function rawStock(items,st){
  const r={},pn={};
@@ -2463,9 +2926,10 @@ function vTeam(){
  const rows=names.map(n=>{const m=tmByName(n);return{n,m,z:zertOf(n),hs:personHours(n,ym).reduce((a,x)=>a+x.h,0)}});
  return `<div class="wrap"><div class="hero"><h2>Team</h2><p>Mitarbeiter, Zugänge und Hygiene-Nachweise</p></div>
  <div class="grp"><span>Mitarbeiter</span><span>${rows.length}</span></div>
- <div class="acts">${rows.map(r=>`<button class="act" data-act="tmopen" data-v="${esc(r.n)}">${ini(r.n)}<span class="at"><b>${esc(r.n)}</b><span>${esc([(()=>{const p=personOf(r.n,r.m);return p?roleName(p.role)+(!p.active?' (gesperrt)':p.must_set_pw?' (noch nicht angemeldet)':''):''})(),r.m&&r.m.st?stName(r.m.st):'',r.m&&r.m.art?r.m.art:'',r.hs?fmt(r.hs,1)+' h im '+MONS[+ym.slice(5)-1]:''].filter(Boolean).join(' · ')||'Noch keine Angaben')}</span></span><span class="rt2"><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${typeof pdTag==='function'?pdTag(r.n,r.m):''}${r.z?'':'<span class="tag e">Hygiene fehlt</span>'}</span>${chev}</span></button>`).join('')||'<p class="meta" style="padding:14px;margin:0">Noch niemand angelegt.</p>'}</div>
+ <div class="acts">${rows.map(r=>`<button class="act" data-act="tmopen" data-v="${esc(r.n)}">${ini(r.n)}<span class="at"><b>${esc(r.n)}</b><span>${esc([(()=>{const p=personOf(r.n,r.m);return p?roleName(p.role)+(!p.active?' (gesperrt)':p.must_set_pw?' (noch nicht angemeldet)':''):''})(),r.m&&r.m.st?stName(r.m.st):'',r.m&&r.m.art?r.m.art:'',r.hs?fmt(r.hs,1)+' h im '+MONS[+ym.slice(5)-1]:''].filter(Boolean).join(' · ')||'Noch keine Angaben')}</span></span><span class="rt2"><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${typeof pdTag==='function'?pdTag(r.n,r.m):''}${typeof hrTag==='function'?hrTag(r.n,r.m):''}${r.z?'':'<span class="tag e">Hygiene fehlt</span>'}</span>${chev}</span></button>`).join('')||'<p class="meta" style="padding:14px;margin:0">Noch niemand angelegt.</p>'}</div>
  <button class="btn ghost" style="margin-top:10px" data-act="tmopen" data-v="">+ Mitarbeiter anlegen</button>
  ${typeof pdAllBtn==='function'?pdAllBtn():''}
+ ${typeof hrBulkBox==='function'?hrBulkBox():''}
  <div class="grp"><span>Hygiene-Kontrolle</span><span>Seite für Prüfer</span></div>
  <div class="acts">${actStands().map(s=>`<button class="act" data-act="hygopen" data-v="${s.id}">${icon(s.id,30)}<span class="at"><b>${esc(s.n)}</b><span>Temperaturen und Nachweise</span></span><span class="rt2">${chev}</span></button>`).join('')||'<p class="meta" style="padding:14px;margin:0">Gerade ist kein Stand aktiv.</p>'}</div>
  <p class="meta">Am Stand gibt es die Seite unter „Heute“ → „Hygiene-Kontrolle“.</p>
@@ -2493,6 +2957,7 @@ function vTm(){
   <label class="btn ghost upl">${ui.cam} ${z?'Neues Foto':'Foto aufnehmen oder wählen'}<input type="file" accept="image/*" data-zimg="${esc(n)}" hidden></label></div>
  ${vAcct(n,m,art)}
  ${typeof pdBox==='function'?pdBox(n,m):''}
+ ${typeof hrBox==='function'?hrBox(n,m):''}
  <div class="grp"><span>Stunden ${MONS[+ym.slice(5)-1]}</span><span>${fmt(sum,2)} h</span></div>
  <div class="chips" style="margin:0 0 8px"><button class="chip" data-act="tmym" data-v="-1">‹ Vormonat</button>${ym<todayK().slice(0,7)?'<button class="chip" data-act="tmym" data-v="1">Nächster Monat ›</button>':''}</div>
  ${ph.length?`<div class="box kz"><table class="stbl"><tr><th>Tag</th><th>Wo</th><th>Zeit</th><th>Std.</th></tr>${ph.map(x=>`<tr><td>${dkLabel(x.k)}</td><td>${esc(SHORT[x.st]||stName(x.st))}</td><td>${esc(x.b)}–${esc(x.e)}${x.self?' ✎':''}</td><td>${fmt(x.h,2)}</td></tr>`).join('')}</table></div>${ph.some(x=>x.self)?'<p class="meta">✎ = selbst eingetragen</p>':''}`:'<div class="box"><p class="meta" style="padding:12px 0;margin:0">Keine Stunden in diesem Monat.</p></div>'}
@@ -2586,6 +3051,8 @@ function render(){
  else if(S.chats&&typeof vChatScreen==='function'){h=vChatScreen()}
  else if(S.jobs&&typeof vJobsScreen==='function'){h=vJobsScreen()}
  else if(S.pdf&&typeof vPdScreen==='function'){h=vPdScreen()}
+ else if(S.hr&&typeof vHrScreen==='function'){h=vHrScreen()}
+ else if(S.hrc&&S.role==='chef'&&typeof vHrChef==='function'){h=vHrChef()}
  else if(S.role==='ma'){h=top('Event Kitchen',S.maName||'')+`<main>${vMa()}</main>`}
  else if(S.role==='stand'&&!SN[S.st]){h=top('Event Kitchen','')+`<main><div class="wrap"><div class="empty">${icon('alert',56)}<h3>${mgrEvs().length?'Event nicht gefunden':'Noch kein Event'}</h3><p>${mgrEvs().length?'Bitte kurz warten oder neu anmelden.':'Dir ist noch kein Markt und kein Event zugeordnet. Bitte Mathis oder Flo Bescheid geben.'}</p>${evSwitch()}</div></div></main>`}
  else if(S.role==='stand'){
