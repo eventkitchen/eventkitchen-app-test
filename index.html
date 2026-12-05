@@ -883,7 +883,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261205120100';
+const BUILD='20261205121642';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -1087,6 +1087,26 @@ async function snapOpen(id){
  }catch(e){CHT.view=null;paintOverlay();if(e.code==='gesehen'||e.code==='weg'){CHT.seen.add(+id);seenSave();toast('Der Snap ist schon weg')}else toast(!e.status?'Keine Verbindung':'Snap nicht verfügbar');chatPaint()}
 }
 
+/* ---------- Karte „Chat & Fotos“ auf der Startseite ---------- */
+function chatDefaultEv(){
+ if(!AUTH)return'';const tk=todayK();
+ if(AUTH.role==='manager'&&S.st)return'ev:'+S.st;
+ const evs=(AUTH.evs||[]).filter(id=>{const p=periodOf(id);return p&&p.from<=addD(tk,3)&&p.to>=tk});
+ if(evs.length)return'ev:'+evs[0];
+ if(AUTH.role==='admin'){const a=actStands().filter(s=>openToday(s.id));return a.length===1?'ev:'+a[0].id:''}
+ return(AUTH.evs||[]).length?'ev:'+AUTH.evs[0]:'';
+}
+function chatCard(){
+ if(!chatOk())return'';chatLoadList();const n=chatUnread(),ev=chatDefaultEv(),bid=typeof BUILD==='string'?BUILD:'';
+ return `<div class="grp"><span>Chat & Fotos</span>${n?`<span>${n} neu</span>`:''}</div>
+ <div class="box" style="padding:12px 14px"><div class="chips" style="margin:0">
+  <button class="chip on" data-act="chats">💬 Chats öffnen${n?' ('+n+')':''}</button>
+  ${ev?`<label class="chip" style="cursor:pointer">📷 Foto/Video<input type="file" accept="image/*,video/*" data-cqf="foto" hidden></label>
+  <label class="chip" style="cursor:pointer">⚡ Snap<input type="file" accept="image/*,video/*" capture="environment" data-cqf="snap" hidden></label>`:`<button class="chip" data-act="cquick" data-v="foto">📷 Foto/Video</button><button class="chip" data-act="cquick" data-v="snap">⚡ Snap</button>`}
+  <button class="chip" data-act="cquick" data-v="album">🖼 Fotoalbum</button></div>
+ <p class="meta" style="margin:8px 0 0">${ev?'Fotos, Videos und Snaps gehen in den Chat „'+esc(chatTitle(chatObj(ev)))+'“.':'Erst einen Chat wählen – dort unten: 📎 Foto/Video, ⚡ Snap, 🎤 Sprachnachricht.'}${bid?' · App-Stand '+bid.slice(6,8)+'.'+bid.slice(4,6)+'. '+bid.slice(8,10)+':'+bid.slice(10,12):''}</p></div>`;
+}
+
 /* ---------- Melden ---------- */
 async function reportMsg(id){
  try{await api('/rest/v1/msg_reports',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({msg_id:+id})});toast('Gemeldet – Mathis und Flo schauen es sich an')}
@@ -1228,6 +1248,9 @@ app.addEventListener('click',async ev=>{
   case'mplay':playAudio(v);break;
   case'snapopen':snapOpen(v);break;
   case'cmore':chatLoadMsgs(S.chat,true);break;
+  case'cquick':{const ev=chatDefaultEv();if(!ev){S.chats=1;S.chat=null;S.chatNew=0;render();window.scrollTo(0,0);chatLoadList(true);toast('Bitte erst einen Chat wählen');break}
+   openChat(ev);if(v==='album'){S.chatGal=true;render();break}
+   const inp=app.querySelector(v==='snap'?'[data-csnap]':'[data-cfile]');if(inp)inp.click();break}
   case'msgrep':S.msel=null;reportMsg(v);chatPaint();break;
   case'repview':{const r=(REP.list||[]).find(x=>x.id===+v),m=r&&r.messages;if(!m)break;CHT.view={loading:1};paintOverlay();
    try{if(m.kind==='snap'){const j=await fn('chat',{action:'snap',id:m.id},1);CHT.view={type:j.type==='video'?'video':'image',url:j.url}}else CHT.view={type:m.kind==='video'?'video':'image',url:await mediaURL(m.media)};paintOverlay()}
@@ -1248,6 +1271,7 @@ app.addEventListener('click',async ev=>{
 app.addEventListener('change',ev=>{
  const t=ev.target;if(!t.dataset)return;
  if((t.dataset.cfile||t.dataset.csnap)&&t.files&&t.files[0]){const f=t.files[0],snap=!!t.dataset.csnap;t.value='';sendFile(f,snap)}
+ if(t.dataset.cqf&&t.files&&t.files[0]){const f=t.files[0],snap=t.dataset.cqf==='snap',ev=chatDefaultEv();t.value='';if(!ev)return;openChat(ev);sendFile(f,snap)}
 });
 app.addEventListener('input',ev=>{
  const t=ev.target;if(!t.dataset)return;
@@ -1505,7 +1529,7 @@ function staffCards(){
  const J=JB.jobs||[];
  if(J.length){const mine=J.filter(j=>j.mine&&j.mine.status!=='zurueck'),acc=J.filter(j=>j.mine&&j.mine.status==='angenommen'),ys=[...new Set(J.map(j=>j.yr))].sort();
   h+=`<div class="grp"><span>Mitarbeiter gesucht</span><span>${ys.join(', ')}</span></div><div class="acts"><button class="act" data-act="jobsopen">${icon('cal',30)}<span class="at"><b>${J.length} ${J.length===1?'Event':'Events'} – jetzt bewerben</b><span>${acc.length?'Bei '+acc.length+' bist du dabei · ':''}${mine.length?'Beworben für '+mine.length:'Noch keine Bewerbung von dir'}</span></span><span class="rt2">${chev}</span></button></div>`}
- return h+(typeof wkCard==='function'?wkCard():'')+(typeof hrCard==='function'?hrCard():'');
+ return(typeof chatCard==='function'?chatCard():'')+h+(typeof wkCard==='function'?wkCard():'')+(typeof hrCard==='function'?hrCard():'');
 }
 
 /* ---------- Mitarbeiter: Events & Bewerbung ---------- */
@@ -2793,6 +2817,7 @@ function vOverview(){
  return `<div class="wrap"><div class="hero"><h2>Hallo ${esc(myFirst())}</h2><p>${WDL[now.getDay()]}, ${p2(now.getDate())}.${p2(now.getMonth()+1)}.</p></div>
  ${pushRow()}
  ${codeHint()}
+ ${typeof chatCard==='function'?chatCard():''}
  ${vTodayRev()}
  ${typeof wkChefCard==='function'?wkChefCard():''}
  <div class="widgets">${w('Umsatz gestern',yTot?eur(yTot):'–')}${w('Zu erledigen',String(todo.length),todo.length?'e':'ok')}${w('Verbrauch',warn.length?warn.length+' zu hoch':'im Soll',warn.length?'e':'ok')}</div>
