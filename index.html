@@ -883,7 +883,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261205094515';
+const BUILD='20261205101411';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -1106,7 +1106,7 @@ function vChatNew(){
  <div class="acts">${P.map(p=>`<button class="act" data-act="chatd" data-v="${esc(p.id)}">${ini(p.n)}<span class="at"><b>${esc(p.n)}</b><span>${esc(roleName(p.r))}</span></span><span class="rt2">${chev}</span></button>`).join('')||'<p class="meta" style="padding:10px 0">Noch niemand sonst mit Zugang.</p>'}</div>
  ${adm?`<div class="grp"><span>Gruppe anlegen</span><span>nur Admins</span></div><div class="box mz" style="padding:12px 14px">
   <label class="fld"><span>Name der Gruppe</span><input data-grp="t" value="${esc(g.t)}" maxlength="60" placeholder="z. B. Aufbau-Team Southside" autocomplete="off"></label>
-  <div class="fld"><span>Alle aus diesen Märkten und Events</span><div class="chips">${STANDS.map(s=>`<button class="chip ${g.evs.includes(s.id)?'on':''}" data-act="grpev" data-v="${s.id}">${esc(s.n)}</button>`).join('')}</div></div>
+  <div class="fld"><span>Alle aus diesen Märkten und Events</span><div class="chips">${evChoices(g.evs).map(s=>`<button class="chip ${g.evs.includes(s.id)?'on':''}" data-act="grpev" data-v="${s.id}">${esc(s.n)}</button>`).join('')}</div></div>
   <div class="fld"><span>Und diese Personen</span><div class="chips">${P.map(p=>`<button class="chip ${g.mem.includes(p.id)?'on':''}" data-act="grpm" data-v="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div></div>
   <button class="btn" data-act="grpsave">Gruppe anlegen</button></div>`:''}</div>`;
 }
@@ -1242,6 +1242,322 @@ setTimeout(function chatStart(){
 },800);
 }
 setTimeout(chatBind,0);
+
+/* ================= Jahresplanung, Bewerbungen auf Events, Personaldaten (Version 2) =================
+   Chef: Jahresübersicht (Status, Personalbedarf, Bewerbungen), Ausschreiben, Annehmen/Absagen, Personaldaten abfragen.
+   Mitarbeiter und Manager: ausgeschriebene Events sehen (ohne Umsätze, ohne Namen anderer), sich bewerben,
+   Personaldaten bestätigen. Rechte prüft die Datenbank (event_apps, pd_checks, ek_jobs, ek_app_decide). */
+const JB={jobs:null,jobsAt:0,apps:null,appsAt:0,pd:null,pdAt:0,mypd:undefined,mypdAt:0,busy:0};
+const STAT=[['idee','Noch nicht beworben','n'],['beworben','Beworben','s'],['zugesagt','Zugesagt','ok'],['abgesagt','Abgesagt','e']];
+const statOf=e=>!e?'':e.stat||'zugesagt'; // Events ohne Status stammen aus der Zeit vor der Jahresplanung = feste Events
+const statTag=s=>{const x=STAT.find(y=>y[0]===s)||STAT[0];return `<span class="tag ${x[2]}">${x[1]==='Noch nicht beworben'?'Offen':x[1]}</span>`};
+const evYearOf=e=>e&&/^\d{4}-\d\d-\d\d$/.test(e.from||'')?+e.from.slice(0,4):e&&+e.yr||null;
+const evNod=E=>E.nod===undefined?!!(E.id&&!E.from&&!isBase(E.id)):!!E.nod;
+const jbOk=()=>LIVE&&AUTH&&isReady();
+const jbChef=()=>jbOk()&&S.role==='chef';
+const jbStaff=()=>jbOk()&&(AUTH.role==='ma'||AUTH.role==='manager');
+const MONK=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const rngShort=(f,t)=>f?dShort(f)+(t&&t!==f?'–'+dShort(t):''):'Termin offen';
+const pplName=id=>{const p=(S.people||[]).find(x=>x.id===id);return p?p.name:'Ehemalige Person'};
+const dbErr=e=>{const b=String(e&&e.body||'');return/schon entschieden/.test(b)?'Schon entschieden – bitte im Chat melden':/zurueckgezogen/.test(b)?'Wurde zurückgezogen':/duplicate|unique|23505/.test(b)?'Gibt es schon':/row-level|42501/.test(b)?'Nicht mehr möglich':!e||!e.status?'Keine Verbindung':'Fehler '+e.status};
+try{document.head.insertAdjacentHTML('beforeend',`<style>
+.ydate{width:42px;height:42px;border-radius:10px;background:var(--soft);display:grid;place-items:center;align-content:center;flex:none;line-height:1}
+.ydate b{font-size:17px;font-weight:700}.ydate small{font-size:10.5px;color:var(--mute);margin-top:2px;text-transform:uppercase;letter-spacing:.03em}
+.ydate.est b{color:var(--mute)}
+.ysum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:12px 0}
+.ysum div{text-align:center}.ysum b{display:block;font-size:20px;font-weight:700}.ysum span{font-size:11.5px;color:var(--mute)}
+.ywarn{display:flex;gap:10px;align-items:flex-start;padding:12px 0;font-size:14px;line-height:1.35}
+.pdq{padding:12px 0;border-bottom:.5px solid var(--line)}.pdq:last-child{border-bottom:0}
+.pdq>b{display:block;font-size:15px;font-weight:600}.pdq>small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.pdq .chips{margin:8px 0 0}
+.jinfo{white-space:pre-wrap;font-size:15px;line-height:1.4;padding:12px 0;margin:0}
+.chips .chip.on.neu{background:var(--em);border-color:var(--em);color:#fff}
+textarea.jta{width:100%;min-height:76px;resize:vertical;font:inherit;font-size:16px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);padding:10px 12px}
+</style>`)}catch(e){}
+
+/* ---------- Daten laden ---------- */
+async function jobsChefLoad(force){
+ if(!jbChef()||JB.busy&1)return;if(!force&&Date.now()-JB.appsAt<30000)return;
+ JB.busy|=1;JB.appsAt=Date.now();
+ try{const L=await api('/rest/v1/event_apps?select=id,ev,yr,uid,days,note,status,created_at,decided_at&order=created_at.asc&limit=2000');if(Array.isArray(L)){JB.apps=L;softRender()}}catch(e){}
+ JB.busy&=~1;
+}
+async function pdChefLoad(force){
+ if(!jbChef()||JB.busy&2)return;if(!force&&Date.now()-JB.pdAt<30000)return;
+ JB.busy|=2;JB.pdAt=Date.now();
+ try{const L=await api('/rest/v1/pd_checks?select=id,uid,ctx,asked_at,answered_at,answers,note,status,done_at&order=asked_at.desc&limit=1000');if(Array.isArray(L)){JB.pd=L;softRender()}}catch(e){}
+ JB.busy&=~2;
+}
+async function jobsLoad(force){
+ if(!jbStaff()||JB.busy&4)return;if(!force&&Date.now()-JB.jobsAt<60000)return;
+ JB.busy|=4;JB.jobsAt=Date.now();
+ try{const L=await api('/rest/v1/rpc/ek_jobs',{method:'POST',body:'{}'});if(Array.isArray(L)){JB.jobs=L;softRender()}}catch(e){}
+ JB.busy&=~4;
+}
+async function myPdLoad(force){
+ if(!jbStaff()||JB.busy&8)return;if(!force&&Date.now()-JB.mypdAt<60000)return;
+ JB.busy|=8;JB.mypdAt=Date.now();
+ try{const L=await api('/rest/v1/pd_checks?select=id,ctx,asked_at,status&uid=eq.'+AUTH.uid+'&status=eq.offen&order=asked_at.desc&limit=1');if(Array.isArray(L)){const n=L[0]||null;if(JSON.stringify(n)!==JSON.stringify(JB.mypd)){JB.mypd=n;softRender()}}}catch(e){}
+ JB.busy&=~8;
+}
+const pdLast=uid=>(JB.pd||[]).find(x=>x.uid===uid)||null;
+
+/* ---------- Chef: Jahresübersicht ---------- */
+function yearsAvail(){const ty=+todayK().slice(0,4),s=new Set([ty,ty+1]);evList().forEach(e=>{const y=evYearOf(e);if(y&&y>=ty)s.add(y)});return[...s].sort()}
+function evSeg(){return `<div class="seg" style="margin:14px 0 2px">${[['','Aktuell'],...yearsAvail().map(y=>[String(y),String(y)])].map(([k,l])=>`<button class="${String(S.evy||'')===k?'on':''}" data-act="evy" data-v="${k}">${l}</button>`).join('')}</div>`}
+function evPeak(list){const m={};list.forEach(e=>{if(!e.from)return;for(let d=e.from,i=0;d<=(e.to||e.from)&&i<120;d=addD(d,1),i++)m[d]=(m[d]||0)+1});let b={n:0,d:null};for(const d in m)if(m[d]>b.n||(m[d]===b.n&&d<b.d))b={n:m[d],d};return b}
+function vYear(y){
+ jobsChefLoad();acctLoad();
+ const f=S.evf||'alle',A=(JB.apps||[]).filter(a=>a.yr===y);
+ const L=evList().filter(e=>e&&evYearOf(e)===y);
+ const cnt={idee:0,beworben:0,zugesagt:0,abgesagt:0};L.forEach(e=>cnt[statOf(e)]=(cnt[statOf(e)]||0)+1);
+ const live=L.filter(e=>statOf(e)!=='abgesagt'),need=live.reduce((a,e)=>a+(+e.need||0),0);
+ const acc=A.filter(a=>a.status==='angenommen').length,neu=A.filter(a=>a.status==='offen').length;
+ const pz=evPeak(L.filter(e=>statOf(e)==='zugesagt')),pb=evPeak(L.filter(e=>['zugesagt','beworben'].includes(statOf(e))));
+ const vis=L.filter(e=>f==='alle'?statOf(e)!=='abgesagt':statOf(e)===f);
+ const dated=vis.filter(e=>e.from).sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:String(a.n).localeCompare(b.n,'de')),und=vis.filter(e=>!e.from).sort((a,b)=>String(a.n).localeCompare(b.n,'de'));
+ const pubOpen=live.some(e=>e.pub);
+ const row=e=>{const ap=A.filter(a=>a.ev===e.id),o=ap.filter(a=>a.status==='offen').length,ok=ap.filter(a=>a.status==='angenommen').length,n=+e.need||0;
+  const d=e.from?new Date(+e.from.slice(0,4),+e.from.slice(5,7)-1,+e.from.slice(8,10)):null;
+  const staff=o?`<span class="tag w">${o} neu</span>`:e.pub&&n?`<span class="tag ${ok>=n?'ok':'n'}">${ok}/${n} MA</span>`:'';
+  return `<button class="act" data-act="evopen" data-v="${esc(e.id)}">${d?`<span class="ydate${e.est?' est':''}"><b>${d.getDate()}</b><small>${WD[d.getDay()]}</small></span>`:`<span class="ydate"><b>?</b></span>`}<span class="at"><b>${esc(e.n||'Event')}</b><span>${esc([e.ort,e.from?(e.est?'ca. ':'')+rngShort(e.from,e.to):'',e.pub?'ausgeschrieben':''].filter(Boolean).join(' · '))}</span></span><span class="rt2">${statTag(statOf(e))}${staff}${chev}</span></button>`};
+ const months={};dated.forEach(e=>{const m=+e.from.slice(5,7);(months[m]=months[m]||[]).push(e)});
+ const ty=+todayK().slice(0,4);
+ return `<div class="wrap"><div class="hero"><h2>Jahresplanung ${y}</h2><p>Status, Personal und Bewerbungen</p></div>
+ ${evSeg()}
+ <div class="box"><div class="ysum"><div><b>${cnt.zugesagt}</b><span>zugesagt</span></div><div><b>${cnt.beworben}</b><span>beworben</span></div><div><b>${cnt.idee}</b><span>noch offen</span></div><div><b>${cnt.abgesagt}</b><span>abgesagt</span></div></div></div>
+ <div class="box"><div class="ysum" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>${need||'–'}</b><span>MA gesucht</span></div><div><b>${acc}</b><span>angenommen</span></div><div><b>${neu}</b><span>neue Bewerbungen</span></div></div></div>
+ ${pz.n>3?`<div class="box"><div class="ywarn">${icon('alert',26)}<span>Am ${dLong(pz.d)} sind <b>${pz.n} Events zugesagt</b> – ihr habt nur 3 Stände.</span></div></div>`:pb.n>3?`<div class="box"><div class="ywarn">${icon('alert',26)}<span>Wenn alle Bewerbungen klappen, laufen bis zu <b>${pb.n} Events gleichzeitig</b> (z. B. ${dLong(pb.d)}) – ihr habt 3 Stände.</span></div></div>`:''}
+ <div class="chips" style="margin:14px 0 4px">${[['alle','Alle'],['zugesagt','Zugesagt'],['beworben','Beworben'],['idee','Offen'],['abgesagt','Abgesagt']].map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-act="evf" data-v="${k}">${l}</button>`).join('')}</div>
+ ${Object.keys(months).map(Number).sort((a,b)=>a-b).map(m=>`<div class="grp"><span>${MONS[m-1]}</span><span>${months[m].length}</span></div><div class="acts">${months[m].map(row).join('')}</div>`).join('')}
+ ${und.length?`<div class="grp"><span>Termin noch offen</span><span>${und.length}</span></div><div class="acts">${und.map(row).join('')}</div>`:''}
+ ${!dated.length&&!und.length?`<div class="box"><p class="meta" style="padding:12px 0;margin:0">Keine Events in dieser Auswahl.</p></div>`:''}
+ <button class="btn" style="margin-top:16px" data-act="evopen" data-v="">+ Event für ${y} hinzufügen</button>
+ ${pubOpen?`<button class="btn ghost" style="margin-top:8px" data-act="jobsnotify">Mitarbeiter über Ausschreibungen informieren</button>`:''}
+ ${y>ty&&!L.some(e=>e.base)?`<p class="meta">Weihnachtsmärkte Leverkusen, Mannheim und Lindau: die Termine für ${y} tragt ihr nach der laufenden Saison unter „Aktuell“ ein – dann erscheinen sie hier.</p>`:''}
+ <p class="meta">„ca.“ = Termin geschätzt (Vorjahr). Mitarbeiter sehen nur ausgeschriebene Events – ohne Umsätze, Notizen und ohne Namen der anderen.</p></div>`;
+}
+
+/* ---------- Chef: Felder im Event-Formular ---------- */
+function evPlanBox(E){
+ if(!E.id&&E.stat===undefined){E.stat=S.evy?'idee':'zugesagt';if(S.evy)E.yr=+S.evy}
+ const st=E.stat||statOf(E),nod=evNod(E),ty=+todayK().slice(0,4),base=isBase(E.id||'');
+ return `<div class="fld"><span>Status</span><div class="chips">${STAT.map(([k,l])=>`<button class="chip ${st===k?'on':''}" data-act="efstat" data-v="${k}">${k==='idee'?'Offen':l}</button>`).join('')}</div></div>
+ ${base?'':`<div class="fld"><span>Termin</span><div class="chips"><button class="chip ${!nod&&!E.est?'on':''}" data-act="efterm" data-v="fix">Steht fest</button><button class="chip ${!nod&&E.est?'on':''}" data-act="efterm" data-v="est">Geschätzt</button><button class="chip ${nod?'on':''}" data-act="efterm" data-v="nod">Noch offen</button></div>
+  ${nod?`<div class="chips" style="margin-top:8px">${[ty,ty+1,ty+2].map(y=>`<button class="chip ${+E.yr===y?'on':''}" data-act="efyr" data-v="${y}">${y}</button>`).join('')}</div>`:''}</div>`}
+ <label class="fld"><span>Mitarbeiter gesucht (ohne euch beide)</span><input type="text" inputmode="numeric" data-ef="need" value="${esc(E.need||'')}" placeholder="z. B. 4" autocomplete="off"></label>
+ <label class="fld"><span>Info für Mitarbeiter</span><textarea class="jta" data-ef="info" maxlength="300" placeholder="z. B. Schichten 11–17 und 17–23 Uhr, Anreise im Bus, Übernachtung im Zelt">${esc(E.info||'')}</textarea></label>
+ <button class="act" data-act="efpub" style="padding:0;min-height:44px;margin:-4px 0 12px"><span class="ck ${E.pub?'on':''}">${ui.check}</span><span class="at"><b>Für Mitarbeiter ausschreiben</b><span>Sie sehen Termin, Ort, Bedarf und Info und können sich bewerben</span></span></button>
+ <label class="fld"><span>Notiz (nicht für Mitarbeiter)</span><textarea class="jta" data-ef="memo" maxlength="300" placeholder="z. B. Frist, Ansprechpartner, Rückmeldung">${esc(E.memo||'')}</textarea></label>`;
+}
+// wird beim Speichern aufgerufen (efsave in index.html)
+function evPlanApply(E,rec){
+ const nod=evNod(E);
+ if(nod){if(!(+E.yr>2000)){toast('Bitte das Jahr wählen');return false}delete rec.from;delete rec.to;rec.yr=+E.yr;delete rec.est}
+ else{rec.yr=+String(rec.from).slice(0,4);if(E.est&&!isBase(rec.id))rec.est=true;else delete rec.est}
+ const st=E.stat||statOf(E);if(STAT.some(x=>x[0]===st))rec.stat=st;
+ const n=parseInt(String(E.need||'').replace(/\D/g,''),10);if(n>0&&n<100)rec.need=n;else delete rec.need;
+ const info=String(E.info||'').trim().slice(0,300);if(info)rec.info=info;else delete rec.info;
+ const memo=String(E.memo||'').trim().slice(0,300);if(memo)rec.memo=memo;else delete rec.memo;
+ if(E.pub)rec.pub=true;else delete rec.pub;
+ if(rec.pub&&rec.stat==='abgesagt'){delete rec.pub;toast('Abgesagte Events werden nicht ausgeschrieben')}
+ return true;
+}
+
+/* ---------- Chef: Bewerbungen im Event ---------- */
+function evAppsBox(E){
+ if(!jbChef()||!E.id)return'';
+ jobsChefLoad();acctLoad();
+ const y=evYearOf(E),A=(JB.apps||[]).filter(a=>a.ev===E.id&&a.yr===y),rank={offen:0,angenommen:1,abgelehnt:2,zurueck:3};
+ A.sort((a,b)=>rank[a.status]-rank[b.status]||(a.created_at<b.created_at?-1:1));
+ const acc=A.filter(a=>a.status==='angenommen'),n=+E.need||0,pubSaved=!!(evOf(E.id)||{}).pub;
+ const days=a=>!a.days||!a.days.length?'alle Tage':a.days.map(d=>dShort(d)).join(', ');
+ const row=a=>`<div class="wl" style="align-items:flex-start;padding:12px 0">${ini(pplName(a.uid))}<span class="t">${esc(pplName(a.uid))}<span>${esc(days(a))}${a.note?' · „'+esc(a.note)+'“':''}</span>
+  ${a.status==='offen'?`<span class="chips" style="margin:8px 0 0"><button class="chip on" data-act="appdec" data-v="${a.id}:angenommen">Annehmen</button><button class="chip" data-act="appdec" data-v="${a.id}:abgelehnt">Absagen</button></span>`:a.status==='zurueck'?'':`<span class="chips" style="margin:8px 0 0"><button class="chip" data-act="appdec" data-v="${a.id}:offen">Zurücksetzen</button></span>`}</span>
+  <span class="tag ${a.status==='angenommen'?'ok':a.status==='offen'?'w':'n'}">${{offen:'Neu',angenommen:'Angenommen',abgelehnt:'Abgesagt',zurueck:'Zurückgezogen'}[a.status]}</span></div>`;
+ return `<div class="grp"><span>Bewerbungen</span><span>${pubSaved?(n?acc.length+' von '+n+' angenommen':acc.length+' angenommen'):'nicht ausgeschrieben'}</span></div>
+ <div class="box">${JB.apps?A.map(row).join('')||`<p class="meta" style="padding:12px 0;margin:0">${pubSaved?'Noch keine Bewerbungen.':'Oben „Für Mitarbeiter ausschreiben“ wählen und speichern – dann können sich Mitarbeiter bewerben.'}</p>`:'<p class="meta" style="padding:12px 0;margin:0">wird geladen …</p>'}</div>
+ ${acc.length?`<button class="btn ghost" style="margin-top:8px" data-act="pdask" data-v="${esc(acc.map(a=>a.uid).join(','))}" data-c="${esc(E.n||'')}">Personaldaten der Angenommenen abfragen</button>`:''}
+ <p class="meta">Annehmen ordnet das Event automatisch zu (Chat, Schichtplan, Einsätze) und schickt eine Mitteilung.</p>`;
+}
+
+/* ---------- Chef: Personaldaten im Team ---------- */
+const PD_ITEMS=[['adr','Anschrift',''],['bank','Bankverbindung',''],['kk','Krankenkasse',''],['st','Steuer','Steuer-ID, Steuerklasse, Familienstand, Kinder'],['lage','Deine Situation','Schule, Studium, Ausbildung, anderer Hauptjob, Rente, arbeitssuchend'],['rv','Rentenversicherung','nur beim Minijob: Befreiung ja oder nein']];
+function pdTag(n,m){
+ if(!jbChef())return'';pdChefLoad();const p=personOf(n,m);if(!p)return'';const c=pdLast(p.id);if(!c)return'';
+ return c.status==='offen'?'<span class="tag w">Daten offen</span>':c.status==='geaendert'?'<span class="tag e">Daten geändert</span>':'';
+}
+function pdSummary(c){
+ const a=c.answers||{},ch=PD_ITEMS.filter(([k])=>a[k]==='neu').map(x=>x[1]);
+ if(a.jobs==='ja')ch.push('andere Jobs dieses Jahr'+(a.tage!=null&&a.tage!==''?' (ca. '+(+a.tage)+' Arbeitstage)':''));
+ return ch;
+}
+function pdBox(n,m){
+ if(!jbChef())return'';pdChefLoad();const p=personOf(n,m);if(!p||p.role==='admin')return'';
+ const L=(JB.pd||[]).filter(x=>x.uid===p.id),c=L[0],first=esc(String(n).split(' ')[0]);
+ let body;
+ if(!JB.pd)body='<p class="meta" style="padding:12px 0;margin:0">wird geladen …</p>';
+ else if(!c)body='<p class="meta" style="padding:12px 0;margin:0">Noch nie abgefragt.</p>';
+ else if(c.status==='offen')body=`<div class="wl">${icon('clock',28)}<span class="t">Abfrage läuft${c.ctx?' – '+esc(c.ctx):''}<span>seit ${dLong(dk(new Date(c.asked_at)))} · noch keine Antwort</span></span></div>`;
+ else{const ch=pdSummary(c);body=`<div class="wl" style="align-items:flex-start;padding:12px 0">${icon(c.status==='ok'?'check':'alert',28)}<span class="t">${c.status==='ok'?'Alles noch aktuell':c.status==='erledigt'?'Änderungen erledigt':'Änderungen gemeldet'}${c.ctx?' – '+esc(c.ctx):''}<span>bestätigt am ${dLong(dk(new Date(c.answered_at)))}${c.done_at?' · erledigt am '+dLong(dk(new Date(c.done_at))):''}</span>
+  ${ch.length?`<span style="color:var(--ink);margin-top:4px">Geändert: ${esc(ch.join(', '))}</span>`:''}${c.note?`<span style="color:var(--ink);margin-top:4px">„${esc(c.note)}“</span>`:''}
+  ${c.answers&&c.answers.jobs==='nein'?'<span>Keine anderen Jobs dieses Jahr</span>':''}</span></div>
+  ${c.status==='geaendert'?`<button class="btn ghost" style="margin:0 0 12px" data-act="pddone" data-v="${c.id}">Erledigt – neuer Fragebogen liegt vor</button>`:''}`}
+ const can=JB.pd&&(!c||c.status!=='offen')&&p.active&&!p.must_set_pw;
+ return `<div class="grp"><span>Personaldaten</span><span>für die Anmeldung</span></div>
+ <div class="box">${body}</div>
+ ${can?`<label class="fld" style="margin-top:8px"><span>Anlass (optional)</span><input data-pdctx="1" value="${esc(S.pdctx||'')}" placeholder="z. B. Anmeldung Sommer ${+todayK().slice(0,4)+1}" maxlength="80" autocomplete="off"></label>
+  <button class="btn ghost" data-act="pdask" data-v="${esc(p.id)}">Personaldaten abfragen</button>
+  <p class="meta">${first} bekommt eine Mitteilung und bestätigt in der App, ob Anschrift, Bank, Krankenkasse, Steuer, Situation und andere Jobs noch stimmen. Bei Änderungen braucht ihr trotzdem einen neuen Personalfragebogen.</p>`:p.must_set_pw?`<p class="meta">Abfrage geht, sobald ${first} sich zum ersten Mal angemeldet hat.</p>`:''}`;
+}
+function pdAllBtn(){
+ if(!jbChef())return'';pdChefLoad();acctLoad();
+ const P=(S.people||[]).filter(p=>p.active&&!p.must_set_pw&&p.role!=='admin'),todo=P.filter(p=>{const c=pdLast(p.id);return!c||c.status!=='offen'});
+ if(!P.length||!JB.pd)return'';
+ return `<button class="btn ghost" style="margin-top:8px" data-act="pdask" data-v="${esc(todo.map(p=>p.id).join(','))}" data-all="1"${todo.length?'':' disabled'}>Personaldaten bei allen abfragen (${todo.length})</button>`;
+}
+
+/* ---------- Mitarbeiter: Karten auf der Startseite ---------- */
+function staffCards(){
+ if(!jbStaff())return'';jobsLoad();myPdLoad();
+ let h='';
+ if(JB.mypd)h+=`<div class="box" style="padding:12px 14px;margin-top:14px"><div class="wl" style="padding:0 0 10px">${icon('alert',28)}<span class="t">Sind deine Angaben noch aktuell?<span>Mathis und Flo möchten dich ${JB.mypd.ctx?esc(JB.mypd.ctx.replace(/^Anmeldung\s+/i,'für '))+' ':''}anmelden – bitte kurz bestätigen.</span></span></div><button class="btn" data-act="pdopen">Jetzt prüfen</button></div>`;
+ const J=JB.jobs||[];
+ if(J.length){const mine=J.filter(j=>j.mine&&j.mine.status!=='zurueck'),acc=J.filter(j=>j.mine&&j.mine.status==='angenommen'),ys=[...new Set(J.map(j=>j.yr))].sort();
+  h+=`<div class="grp"><span>Mitarbeiter gesucht</span><span>${ys.join(', ')}</span></div><div class="acts"><button class="act" data-act="jobsopen">${icon('cal',30)}<span class="at"><b>${J.length} ${J.length===1?'Event':'Events'} – jetzt bewerben</b><span>${acc.length?'Bei '+acc.length+' bist du dabei · ':''}${mine.length?'Beworben für '+mine.length:'Noch keine Bewerbung von dir'}</span></span><span class="rt2">${chev}</span></button></div>`}
+ return h;
+}
+
+/* ---------- Mitarbeiter: Events & Bewerbung ---------- */
+function jobDays(j){
+ if(!j.from)return[];const out=[],cl=j.closed||[],off=j.off||[];
+ for(let d=j.from,i=0;d<=(j.to||j.from)&&i<62;d=addD(d,1),i++){const w=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).getDay();if(!cl.includes(w)&&!off.includes(d))out.push(d)}
+ return out;
+}
+const jobMineTag=m=>!m?'':m.status==='angenommen'?'<span class="tag ok">Du bist dabei</span>':m.status==='offen'?'<span class="tag s">Beworben</span>':m.status==='abgelehnt'?'<span class="tag n">Leider nicht</span>':'';
+function vJobsScreen(){
+ const back=`<button class="ib" data-act="${S.job?'jobback':'jobsclose'}" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">${S.job?'Events':'Zurück'}</span></button>`;
+ jobsLoad();
+ const J=JB.jobs,j=S.job&&J?J.find(x=>x.id===S.job):null;
+ return top(j?j.n||'Event':'Mitarbeiter gesucht','',back)+`<main>${j?vJob(j):vJobs(J)}</main>`;
+}
+function vJobs(J){
+ if(!J)return `<div class="wrap"><div class="empty"><p>wird geladen …</p></div></div>`;
+ if(!J.length)return `<div class="wrap"><div class="empty">${icon('cal',56)}<h3>Gerade nichts ausgeschrieben</h3><p>Sobald wir Mitarbeiter für ein Event suchen, siehst du es hier und bekommst eine Mitteilung.</p></div></div>`;
+ const months={},und=[];J.forEach(j=>{if(j.from){const k=j.from.slice(0,7);(months[k]=months[k]||[]).push(j)}else und.push(j)});
+ const row=j=>{const d=j.from?new Date(+j.from.slice(0,4),+j.from.slice(5,7)-1,+j.from.slice(8,10)):null,n=+j.need||0,free=n?Math.max(0,n-(+j.taken||0)):null;
+  return `<button class="act" data-act="jobopen" data-v="${esc(j.id)}">${d?`<span class="ydate${j.est?' est':''}"><b>${d.getDate()}</b><small>${WD[d.getDay()]}</small></span>`:'<span class="ydate"><b>?</b></span>'}<span class="at"><b>${esc(j.n||'Event')}</b><span>${esc([j.ort,j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt',j.conf?'':'Zusage steht noch aus'].filter(Boolean).join(' · '))}</span></span><span class="rt2">${jobMineTag(j.mine)||(free!==null?`<span class="tag ${free?'w':'n'}">${free?'noch '+free+' frei':'voll'}</span>`:'')}${chev}</span></button>`};
+ return `<div class="wrap"><div class="hero"><h2>Events & Bewerbung</h2><p>Sag uns, wo du dabei sein möchtest</p></div>
+ ${Object.keys(months).sort().map(k=>`<div class="grp"><span>${MONS[+k.slice(5)-1]} ${k.slice(0,4)}</span></div><div class="acts">${months[k].map(row).join('')}</div>`).join('')}
+ ${und.length?`<div class="grp"><span>Termin folgt</span></div><div class="acts">${und.map(row).join('')}</div>`:''}
+ <p class="meta">„ca.“ = Termin noch nicht bestätigt. Bei „Zusage steht noch aus“ wissen wir selbst noch nicht, ob wir dabei sind – du bekommst Bescheid.</p></div>`;
+}
+function vJob(j){
+ const m=j.mine,n=+j.need||0,free=n?Math.max(0,n-(+j.taken||0)):null,D=jobDays(j);
+ const F=S.jd&&S.jd.id===j.id?S.jd:(S.jd={id:j.id,days:m&&m.status!=='zurueck'?(m.days||[]).slice():[],note:m?m.note||'':''});
+ const facts=[[icon('cal',28),j.from?(j.est?'ca. ':'')+(j.from===j.to||!j.to?dLong(j.from):dLong(j.from)+' – '+dLong(j.to)):'Termin folgt',j.est?'Termin noch nicht bestätigt':''],
+  [icon('check',28),j.conf?'Zusage vom Veranstalter':'Zusage steht noch aus',j.conf?'':'Wir sagen dir Bescheid, sobald wir mehr wissen'],
+  [icon('user',28),n?n+' Mitarbeiter gesucht':'Mitarbeiter gesucht',free!==null?(free?'noch '+free+' frei':'Alle Plätze vergeben – du kannst dich trotzdem bewerben'):'']];
+ const form=!m||m.status==='offen'||m.status==='zurueck';
+ return `<div class="wrap"><div class="hero"><h2>${esc(j.n||'Event')}</h2>${j.ort?`<p>${esc(j.ort)}</p>`:''}</div>
+ <div class="box">${facts.map(([i,t,s])=>`<div class="wl">${i}<span class="t">${esc(t)}${s?`<span>${esc(s)}</span>`:''}</span></div>`).join('')}</div>
+ ${j.info?`<div class="grp"><span>Infos</span></div><div class="box"><p class="jinfo">${esc(j.info)}</p></div>`:''}
+ ${m&&m.status==='angenommen'?`<div class="box" style="padding:14px"><div class="wl" style="padding:0">${icon('check',30)}<span class="t">Du bist dabei!<span>Event-Chat und Schichtplan findest du jetzt in der App. Wenn du doch nicht kannst, schreib Mathis oder Flo im Chat.</span></span></div></div>`:''}
+ ${m&&m.status==='abgelehnt'?`<div class="box"><p class="meta" style="padding:12px 0;margin:0">Diesmal hat es leider nicht gepasst. Danke für deine Bewerbung!</p></div>`:''}
+ ${form?`<div class="grp"><span>${m&&m.status==='offen'?'Deine Bewerbung':'Bewerben'}</span>${m&&m.status==='offen'?'<span>wartet auf Antwort</span>':''}</div>
+ <div class="box mz" style="padding:12px 14px">
+  ${D.length>1&&D.length<=31?`<div class="fld"><span>An welchen Tagen kannst du?</span><div class="chips"><button class="chip ${!F.days.length?'on':''}" data-act="jday" data-v="all">Alle Tage</button>${D.map(d=>`<button class="chip ${F.days.includes(d)?'on':''}" data-act="jday" data-v="${d}">${dkLabel(d)}</button>`).join('')}</div></div>`:''}
+  <label class="fld"><span>Nachricht an uns (optional)</span><textarea class="jta" data-jnote="1" maxlength="500" placeholder="z. B. nur ab Freitagabend, komme mit dem Zug">${esc(F.note)}</textarea></label>
+  <button class="btn" data-act="jobsend">${m&&m.status==='offen'?'Änderung speichern':'Jetzt bewerben'}</button>
+  ${m&&m.status==='offen'?`<button class="tx" style="display:block;margin:14px auto 0;color:var(--red);font-size:15px" data-act="jobwd">Bewerbung zurückziehen</button>`:''}
+ </div>`:''}
+ </div>`;
+}
+
+/* ---------- Mitarbeiter: Personaldaten bestätigen ---------- */
+function vPdScreen(){
+ const back=`<button class="ib" data-act="pdclose" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">Zurück</span></button>`;
+ const c=JB.mypd;
+ if(!c)return top('Personaldaten','',back)+`<main><div class="wrap"><div class="empty">${icon('check',56)}<h3>Nichts zu tun</h3><p>Gerade gibt es keine offene Abfrage.</p></div></div></main>`;
+ const F=S.pdd&&S.pdd.id===c.id?S.pdd:(S.pdd={id:c.id,a:{},tage:'',note:'',ok:false}),a=F.a;
+ const q=([k,l,s])=>`<div class="pdq"><b>${l}</b>${s?`<small>${s}</small>`:''}<div class="chips"><button class="chip ${a[k]==='ok'?'on':''}" data-act="pda" data-v="${k}:ok">Stimmt noch</button><button class="chip ${a[k]==='neu'?'on neu':''}" data-act="pda" data-v="${k}:neu">Hat sich geändert</button>${k==='rv'?`<button class="chip ${a[k]==='na'?'on':''}" data-act="pda" data-v="rv:na">Kein Minijob / weiß nicht</button>`:''}</div></div>`;
+ const chg=PD_ITEMS.some(([k])=>a[k]==='neu')||a.jobs==='ja';
+ return top('Personaldaten','',back)+`<main><div class="wrap"><div class="hero"><h2>Noch alles aktuell?</h2><p>${c.ctx?esc(c.ctx)+' · ':''}Abfrage vom ${dLong(dk(new Date(c.asked_at)))}</p></div>
+ <p class="meta" style="margin-top:12px">Damit wir dich richtig anmelden können: Hat sich seit deinem letzten Personalfragebogen etwas geändert?</p>
+ <div class="box">${PD_ITEMS.map(q).join('')}
+  <div class="pdq"><b>Andere Jobs in diesem Jahr</b><small>Minijob, Aushilfe, Ferien- oder Saisonjob – auch wenn er schon vorbei ist</small><div class="chips"><button class="chip ${a.jobs==='nein'?'on':''}" data-act="pda" data-v="jobs:nein">Nein</button><button class="chip ${a.jobs==='ja'?'on neu':''}" data-act="pda" data-v="jobs:ja">Ja</button></div>
+  ${a.jobs==='ja'?`<label class="fld" style="margin:10px 0 0"><span>Wie viele Arbeitstage ungefähr?</span><input type="text" inputmode="numeric" maxlength="3" data-pdt="1" value="${esc(F.tage)}" placeholder="z. B. 12" autocomplete="off"></label>`:''}</div></div>
+ ${chg?`<label class="fld" style="margin-top:12px"><span>Was hat sich geändert?</span><textarea class="jta" data-pdn="1" maxlength="500" placeholder="z. B. neue Adresse ab März, Studium beendet">${esc(F.note)}</textarea></label>
+ <p class="meta" style="margin-top:0">Bitte keine Bankdaten oder Steuer-ID hier eintippen – dafür bekommst du von uns einen neuen Fragebogen.</p>`:''}
+ <button class="act" data-act="pdokay" style="padding:0;min-height:48px;margin:10px 0 6px"><span class="ck ${F.ok?'on':''}">${ui.check}</span><span class="at"><b>Meine Angaben sind richtig</b><span>Ich melde mich, wenn sich vor dem Einsatz noch etwas ändert.</span></span></button>
+ <button class="btn" data-act="pdsend">Absenden</button>
+ <p class="meta">Deine Antwort sehen nur Mathis und Flo.</p></div></main>`;
+}
+
+/* ---------- Aktionen ---------- */
+function jobsBind(){
+app.addEventListener('click',async ev=>{
+ const t=ev.target.closest('[data-act]');if(!t)return;const v=t.dataset.v;
+ switch(t.dataset.act){
+  case'evy':S.evy=v?+v:0;S.evf=null;render();window.scrollTo(0,0);if(v)jobsChefLoad(true);break;
+  case'evf':S.evf=v;render();break;
+  case'efstat':S.ev.stat=v;if(v==='abgesagt')S.ev.pub=false;render();break;
+  case'efterm':if(v==='nod'){S.ev.nod=true;if(!(+S.ev.yr>2000))S.ev.yr=+(S.ev.from||'').slice(0,4)||+S.evy||+todayK().slice(0,4)+1}else{S.ev.nod=false;S.ev.est=v==='est'}render();break;
+  case'efyr':S.ev.yr=+v;render();break;
+  case'efpub':S.ev.pub=!S.ev.pub;if(S.ev.pub&&(S.ev.stat||statOf(S.ev))==='abgesagt'){S.ev.pub=false;toast('Abgesagte Events werden nicht ausgeschrieben')}render();break;
+  case'jobsnotify':{if(!S.jnot||Date.now()-S.jnot>3000){S.jnot=Date.now();toast('Allen Mitarbeitern eine Mitteilung schicken? Nochmal tippen');break}S.jnot=0;
+   try{await api('/rest/v1/rpc/ek_jobs_notify',{method:'POST',body:'{}'});toast('Mitteilung ist raus')}catch(e){toast(dbErr(e))}break}
+  case'appdec':{const[id,st]=String(v).split(':');t.disabled=true;
+   try{const r=await api('/rest/v1/rpc/ek_app_decide',{method:'POST',body:JSON.stringify({p_id:+id,p_status:st})});const a=(JB.apps||[]).find(x=>x.id===+id);if(a&&r)a.status=r.status;
+    toast(st==='angenommen'?'Angenommen – Event ist zugeordnet':st==='abgelehnt'?'Abgesagt':'Zurückgesetzt');acctLoad2(true);render()}catch(e){toast(dbErr(e));jobsChefLoad(true)}break}
+  case'pdask':{const ids=String(v||'').split(',').filter(x=>/^[0-9a-z-]{3,40}$/i.test(x));if(!ids.length){toast('Bei allen läuft schon eine Abfrage');break}
+   if(ids.length>1||t.dataset.all){if(!S.pdconf||Date.now()-S.pdconf>3000){S.pdconf=Date.now();toast(ids.length+' Personen fragen? Nochmal tippen');break}S.pdconf=0}
+   const open=new Set((JB.pd||[]).filter(x=>x.status==='offen').map(x=>x.uid)),todo=ids.filter(x=>!open.has(x));if(!todo.length){toast('Abfrage läuft schon');break}
+   const ctx=String(t.dataset.c||S.pdctx||'').trim().slice(0,80);t.disabled=true;
+   try{await api('/rest/v1/pd_checks',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(todo.map(uid=>({uid,ctx})))});toast(todo.length===1?'Abfrage verschickt':todo.length+' Abfragen verschickt');S.pdctx='';pdChefLoad(true)}catch(e){toast(dbErr(e));pdChefLoad(true)}break}
+  case'pddone':{t.disabled=true;try{await api('/rest/v1/pd_checks?id=eq.'+(+v),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'erledigt'})});toast('Als erledigt markiert');pdChefLoad(true)}catch(e){toast(dbErr(e))}break}
+  case'jobsopen':S.jobs=1;S.job=null;render();window.scrollTo(0,0);jobsLoad(true);break;
+  case'jobsclose':S.jobs=0;S.job=null;render();window.scrollTo(0,0);break;
+  case'jobopen':S.job=v;S.jd=null;render();window.scrollTo(0,0);break;
+  case'jobback':S.job=null;render();window.scrollTo(0,0);break;
+  case'jday':{const F=S.jd;if(!F)break;if(v==='all')F.days=[];else{const i=F.days.indexOf(v);if(i>=0)F.days.splice(i,1);else F.days.push(v);F.days.sort()}render();break}
+  case'jobsend':{const j=(JB.jobs||[]).find(x=>x.id===S.job),F=S.jd;if(!j||!F)break;const m=j.mine,body={days:F.days,note:String(F.note||'').trim().slice(0,500)};t.disabled=true;
+   try{if(m&&(m.status==='offen'||m.status==='zurueck'))await api('/rest/v1/event_apps?id=eq.'+m.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({...body,status:'offen'})});
+    else await api('/rest/v1/event_apps',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({...body,ev:j.id,yr:j.yr})});
+    toast(m&&m.status==='offen'?'Gespeichert':'Bewerbung ist raus – du bekommst Bescheid');await jobsLoad(true);S.jd=null;render()}catch(e){toast(dbErr(e));t.disabled=false}break}
+  case'jobwd':{const j=(JB.jobs||[]).find(x=>x.id===S.job);if(!j||!j.mine)break;if(!S.jwd||Date.now()-S.jwd>3000){S.jwd=Date.now();toast('Zum Zurückziehen nochmal tippen');break}S.jwd=0;
+   try{await api('/rest/v1/event_apps?id=eq.'+j.mine.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'zurueck'})});toast('Zurückgezogen');await jobsLoad(true);S.jd=null;render()}catch(e){toast(dbErr(e))}break}
+  case'pdopen':S.pdf=1;S.pdd=null;render();window.scrollTo(0,0);myPdLoad(true);break;
+  case'pdclose':S.pdf=0;render();window.scrollTo(0,0);break;
+  case'pda':{const F=S.pdd;if(!F)break;const[k,val]=String(v).split(':');F.a[k]=val;render();break}
+  case'pdokay':if(S.pdd){S.pdd.ok=!S.pdd.ok;render()}break;
+  case'pdsend':{const F=S.pdd,c=JB.mypd;if(!F||!c)break;const a=Object.assign({},F.a);
+   const miss=PD_ITEMS.filter(([k])=>!a[k]).map(x=>x[1]);if(!a.jobs)miss.push('Andere Jobs');if(miss.length){toast('Bitte noch beantworten: '+miss.join(', '));break}
+   if(!F.ok){toast('Bitte noch bestätigen, dass deine Angaben richtig sind');break}
+   if(a.jobs==='ja'){const n=parseInt(String(F.tage||'').replace(/\D/g,''),10);if(n>=0&&n<=366)a.tage=n}
+   const chg=PD_ITEMS.some(([k])=>a[k]==='neu')||a.jobs==='ja';t.disabled=true;
+   try{await api('/rest/v1/pd_checks?id=eq.'+c.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({answers:a,note:chg?String(F.note||'').trim().slice(0,500):''})});
+    JB.mypd=null;S.pdf=0;S.pdd=null;toast(chg?'Danke! Wir melden uns wegen der Änderung.':'Danke – alles erledigt!');render();window.scrollTo(0,0)}catch(e){toast(dbErr(e));t.disabled=false}break}
+ }
+});
+app.addEventListener('input',ev=>{
+ const t=ev.target;if(!t.dataset)return;
+ if(t.dataset.jnote&&S.jd)S.jd.note=t.value;
+ if(t.dataset.pdt&&S.pdd)S.pdd.tage=t.value;
+ if(t.dataset.pdn&&S.pdd)S.pdd.note=t.value;
+ if(t.dataset.pdctx)S.pdctx=t.value;
+});
+// Links aus Mitteilungen: ?jobs=1, ?pd=1 (Mitarbeiter) · ?tab=events&ev=<id>, ?tab=team (Chef)
+setTimeout(function jobsStart(){
+ if(!jbOk()||!S.role){setTimeout(jobsStart,1500);return}
+ const q=new URLSearchParams(location.search),clean=()=>{try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}};
+ if(q.get('jobs')&&jbStaff()){clean();S.jobs=1;S.job=null;jobsLoad(true);render()}
+ else if(q.get('pd')&&jbStaff()){clean();S.pdf=1;S.pdd=null;myPdLoad(true);render()}
+ else if(S.role==='chef'&&['events','team'].includes(q.get('tab'))){const ev=q.get('ev');clean();S.tab=q.get('tab');if(ev&&/^(lev|man|lin|ev\d{4})$/.test(ev)){const e=evOf(ev);if(e){S.ev=evDraft(e);S.evy=0}}render();window.scrollTo(0,0)}
+},900);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&jbStaff()){jobsLoad(true);myPdLoad(true)}});
+}
+setTimeout(jobsBind,0);
 /* ================= Rechnen ================= */
 function rawStock(items,st){
  const r={},pn={};
@@ -1508,7 +1824,7 @@ function evSwitch(){const L=mgrEvs().filter(id=>SN[id]);if(L.length<2||S.asChef)
 /* Zugang einer Person (Chef → Team) */
 const ROLLEN=[['ma','Mitarbeiter','sieht nur eigene Stunden, Mitteilungen und Wetter'],['manager','Manager','führt den Stand: Zählen, Einkauf, Abendabschluss'],['admin','Admin','alles wie ihr – mit 2-Faktor-Schutz']];
 const roleName=r=>(ROLLEN.find(x=>x[0]===r)||[0,r])[1];
-function evChoices(cur){const tk=todayK();return STANDS.filter(s=>{const p=periodOf(s.id);return(cur||[]).includes(s.id)||!p||p.to>=addD(tk,-3)})}
+function evChoices(cur){const tk=todayK();return STANDS.filter(s=>{const p=periodOf(s.id),e=evOf(s.id);if((cur||[]).includes(s.id))return true;if(e&&e.stat==='abgesagt')return false;if(!p)return isBase(s.id)||!(e&&e.stat);return p.to>=addD(tk,-3)&&(isBase(s.id)||!e||!e.stat||e.stat==='zugesagt'||p.from<=addD(tk,56))})}
 function personOf(n,m){const P=S.people;if(!P)return null;return P.find(p=>m&&p.tm===m.id)||P.find(p=>p.name===n)||null}
 function vAcct(n,m,art){
  acctLoad();
@@ -1660,6 +1976,7 @@ function vHeute(){
  const chk=(g)=>CHECK[g].items.map((t,i)=>{const on=!!(g==='woche'?wck:ck)[g+i];return `<button class="act ${on?'done':''}" data-act="chk" data-v="${g}${i}"><span class="ck ${on?'on':''}">${ui.check}</span><span class="at"><b>${esc(t)}</b></span></button>`}).join('');
  const order=h<15?['auf','zu']:['zu','auf'];
  return `<div class="wrap"><div class="hero"><h2>Heute</h2><p>${WDL[now.getDay()]}, ${now.getDate()}. ${MON[now.getMonth()]}${open?'':' · geschlossen'}</p>${evSwitch()}</div>
+ ${typeof staffCards==='function'&&!S.asChef?staffCards():''}
  <div class="widgets">${w('Abschluss',ab?'Erledigt':open?'Offen':'–',ab?'ok':open&&late?'e':'')}${w('Tagesablauf',ckDone+' / '+ckAll,ckDone===ckAll?'ok':'')}${w('Ziel heute',goal?eur(goal):'–')}</div>
  ${open&&!ab&&late?`<button class="banner ${h>=22?'red':''}" data-act="tab" data-v="abend">${icon('moon',30)}<span style="flex:1"><b>Abendabschluss fehlt</b>Umsatz und Stunden bis 23 Uhr eintragen</span>${chev}</button>`:''}
  ${(()=>{const it=hintItems(st);if(!it.length)return'';return`<div class="alert" style="margin-top:14px">${icon('note',30)}<div><b>Kurzer Hinweis zum Verbrauch</b>${it.map(x=>`<span>${esc(hintLine(x))}</span>`).join('')}</div></div>`})()}
@@ -2111,6 +2428,7 @@ function vMa(){
  const zk=myZk(),zz=(DB.zert||{})[zk];
  return `<div class="wrap"><div class="hero"><h2>Hallo ${esc(String(S.maName||'').split(' ')[0])}</h2><p>Hier trägst du deine Arbeitszeit ein.</p></div>
  ${typeof pushRow==='function'?pushRow():''}
+ ${typeof staffCards==='function'?staffCards():''}
  ${board.length?`<div class="grp"><span>Mitteilungen</span></div><div class="acts">${boardHTML(board,mseen,'mseen')}</div>`:''}
  ${wxEv?wxBox(wxEv):''}
  ${(()=>{const L=myShifts().filter(x=>x.d>=addD(tk,-7)&&x.d<=addD(tk,21));if(!L.length)return'';return `<div class="grp"><span>Deine Schichten</span><span>antippen zum Eintragen</span></div><div class="acts">${L.map(x=>{const ist=x.d<=tk?shiftIst(x):null;return`<button class="act" data-act="mfshift" data-v="${esc(x.d)}">${icon('cal',30)}<span class="at"><b>${dkLabel(x.d)} · ${esc(x.b)}–${esc(x.e)}</b><span>${esc(stName(x.ev))}${x.t?' · '+esc(x.t):''}${ist?' · eingetragen '+fmt(ist.h,2)+' h':''}</span></span><span class="rt2">${x.d<tk&&!ist?'<span class="tag e">Stunden fehlen</span>':x.d===tk?'<span class="tag w">heute</span>':''}${chev}</span></button>`}).join('')}</div>`})()}
@@ -2145,8 +2463,9 @@ function vTeam(){
  const rows=names.map(n=>{const m=tmByName(n);return{n,m,z:zertOf(n),hs:personHours(n,ym).reduce((a,x)=>a+x.h,0)}});
  return `<div class="wrap"><div class="hero"><h2>Team</h2><p>Mitarbeiter, Zugänge und Hygiene-Nachweise</p></div>
  <div class="grp"><span>Mitarbeiter</span><span>${rows.length}</span></div>
- <div class="acts">${rows.map(r=>`<button class="act" data-act="tmopen" data-v="${esc(r.n)}">${ini(r.n)}<span class="at"><b>${esc(r.n)}</b><span>${esc([(()=>{const p=personOf(r.n,r.m);return p?roleName(p.role)+(!p.active?' (gesperrt)':p.must_set_pw?' (noch nicht angemeldet)':''):''})(),r.m&&r.m.st?stName(r.m.st):'',r.m&&r.m.art?r.m.art:'',r.hs?fmt(r.hs,1)+' h im '+MONS[+ym.slice(5)-1]:''].filter(Boolean).join(' · ')||'Noch keine Angaben')}</span></span><span class="rt2">${r.z?'':'<span class="tag e">Hygiene fehlt</span>'}${chev}</span></button>`).join('')||'<p class="meta" style="padding:14px;margin:0">Noch niemand angelegt.</p>'}</div>
+ <div class="acts">${rows.map(r=>`<button class="act" data-act="tmopen" data-v="${esc(r.n)}">${ini(r.n)}<span class="at"><b>${esc(r.n)}</b><span>${esc([(()=>{const p=personOf(r.n,r.m);return p?roleName(p.role)+(!p.active?' (gesperrt)':p.must_set_pw?' (noch nicht angemeldet)':''):''})(),r.m&&r.m.st?stName(r.m.st):'',r.m&&r.m.art?r.m.art:'',r.hs?fmt(r.hs,1)+' h im '+MONS[+ym.slice(5)-1]:''].filter(Boolean).join(' · ')||'Noch keine Angaben')}</span></span><span class="rt2"><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${typeof pdTag==='function'?pdTag(r.n,r.m):''}${r.z?'':'<span class="tag e">Hygiene fehlt</span>'}</span>${chev}</span></button>`).join('')||'<p class="meta" style="padding:14px;margin:0">Noch niemand angelegt.</p>'}</div>
  <button class="btn ghost" style="margin-top:10px" data-act="tmopen" data-v="">+ Mitarbeiter anlegen</button>
+ ${typeof pdAllBtn==='function'?pdAllBtn():''}
  <div class="grp"><span>Hygiene-Kontrolle</span><span>Seite für Prüfer</span></div>
  <div class="acts">${actStands().map(s=>`<button class="act" data-act="hygopen" data-v="${s.id}">${icon(s.id,30)}<span class="at"><b>${esc(s.n)}</b><span>Temperaturen und Nachweise</span></span><span class="rt2">${chev}</span></button>`).join('')||'<p class="meta" style="padding:14px;margin:0">Gerade ist kein Stand aktiv.</p>'}</div>
  <p class="meta">Am Stand gibt es die Seite unter „Heute“ → „Hygiene-Kontrolle“.</p>
@@ -2173,6 +2492,7 @@ function vTm(){
   <label class="fld" style="margin:0 0 10px"><span style="margin:0 2px 7px">Datum der Belehrung</span><input type="date" data-zd="${esc(n)}" value="${esc(z.d||'')}" max="${todayK()}" style="background:var(--soft)"></label>`:'<p class="meta" style="margin:0 0 10px"><em class="miss">Noch kein Nachweis</em></p>'}
   <label class="btn ghost upl">${ui.cam} ${z?'Neues Foto':'Foto aufnehmen oder wählen'}<input type="file" accept="image/*" data-zimg="${esc(n)}" hidden></label></div>
  ${vAcct(n,m,art)}
+ ${typeof pdBox==='function'?pdBox(n,m):''}
  <div class="grp"><span>Stunden ${MONS[+ym.slice(5)-1]}</span><span>${fmt(sum,2)} h</span></div>
  <div class="chips" style="margin:0 0 8px"><button class="chip" data-act="tmym" data-v="-1">‹ Vormonat</button>${ym<todayK().slice(0,7)?'<button class="chip" data-act="tmym" data-v="1">Nächster Monat ›</button>':''}</div>
  ${ph.length?`<div class="box kz"><table class="stbl"><tr><th>Tag</th><th>Wo</th><th>Zeit</th><th>Std.</th></tr>${ph.map(x=>`<tr><td>${dkLabel(x.k)}</td><td>${esc(SHORT[x.st]||stName(x.st))}</td><td>${esc(x.b)}–${esc(x.e)}${x.self?' ✎':''}</td><td>${fmt(x.h,2)}</td></tr>`).join('')}</table></div>${ph.some(x=>x.self)?'<p class="meta">✎ = selbst eingetragen</p>':''}`:'<div class="box"><p class="meta" style="padding:12px 0;margin:0">Keine Stunden in diesem Monat.</p></div>'}
@@ -2184,14 +2504,17 @@ function vTm(){
 function evDraft(e){return e?{...e,closed:(e.closed||[]).slice(),day:e.day||''}:{id:null,n:'',ort:'',from:'',to:'',closed:[],slot:1,store:'metro',day:''}}
 function vEvents(){
  if(S.ev)return vEvEdit();
+ if(S.evy&&typeof vYear==='function')return vYear(S.evy);
  acctLoad();
  const tk=todayK(),L=STANDS.map(s=>({s,p:periodOf(s.id),e:evOf(s.id)})),PP=S.people;
- const run=L.filter(x=>x.p&&x.p.from<=tk&&tk<=x.p.to),fut=L.filter(x=>x.p&&x.p.from>tk).sort((a,b)=>a.p.from<b.p.from?-1:1),past=L.filter(x=>!x.p||x.p.to<tk).sort((a,b)=>(a.p?a.p.to:'')<(b.p?b.p.to:'')?1:-1);
+ const live=x=>!x.e||!x.e.stat||x.e.stat!=='abgesagt',run=L.filter(x=>live(x)&&x.p&&x.p.from<=tk&&tk<=x.p.to),fut0=L.filter(x=>live(x)&&x.p&&x.p.from>tk).sort((a,b)=>a.p.from<b.p.from?-1:1),fut=fut0.filter(x=>x.p.from<=addD(tk,56)),past=L.filter(x=>x.p&&x.p.to<tk&&(!x.e||!x.e.stat||x.e.stat==='zugesagt')).sort((a,b)=>(a.p?a.p.to:'')<(b.p?b.p.to:'')?1:-1);
  const row=x=>`<button class="act" data-act="evopen" data-v="${x.s.id}">${icon(x.s.id,30)}<span class="at"><b>${esc(x.s.n)}</b><span>${esc([x.e&&x.e.ort,x.p?rangeTxt(x.p):'ohne Datum'].filter(Boolean).join(' · '))}</span></span><span class="rt2">${PP&&(!x.p||x.p.to>=tk)?(evTeam(x.s.id).length?`<span class="tag n">${evTeam(x.s.id).length} im Team</span>`:'<span class="tag e">Kein Team</span>'):''}${chev}</span></button>`;
  return `<div class="wrap"><div class="hero"><h2>Märkte &amp; Events</h2><p>Anlegen und ändern könnt nur ihr beide</p></div>
+ ${typeof evSeg==='function'?evSeg():''}
  <button class="btn" style="margin-top:14px" data-act="evopen" data-v="">+ Event hinzufügen</button>
  ${run.length?`<div class="grp"><span>Läuft gerade</span></div><div class="acts">${run.map(row).join('')}</div>`:''}
- ${fut.length?`<div class="grp"><span>Kommend</span></div><div class="acts">${fut.map(row).join('')}</div>`:''}
+ ${fut.length?`<div class="grp"><span>Kommend</span><span>nächste 8 Wochen</span></div><div class="acts">${fut.map(row).join('')}</div>`:''}
+ ${fut0.length>fut.length?`<p class="meta">${fut0.length-fut.length} weitere Events später – oben in der Jahresplanung.</p>`:''}
  ${past.length?`<details style="margin-top:6px"><summary class="grp" style="cursor:pointer">Vorbei (${past.length})</summary><div class="acts">${past.map(row).join('')}</div></details>`:''}
  <p class="meta">Wer ein Event in der App sieht, legt ihr unter „Team“ fest. Manager zählen, kaufen ein und machen den Abendabschluss – wie bei den Märkten. Mitarbeiter sehen nur Stunden, Mitteilungen und Wetter.</p></div>`;
 }
@@ -2204,15 +2527,17 @@ function vEvEdit(){
  <div class="box mz">
  ${base?'':`<label class="fld"><span>Name</span><input type="text" data-ef="n" value="${esc(E.n)}" placeholder="z. B. Southside Festival" autocomplete="off"></label>`}
  <label class="fld"><span>Ort</span><input type="text" data-ef="ort" value="${esc(E.ort||'')}" placeholder="z. B. Neuhausen ob Eck" autocomplete="off"></label>
- <div class="times"><label>Von<input type="date" data-ef="from" value="${esc(E.from||'')}"></label><label>Bis<input type="date" data-ef="to" value="${esc(E.to||'')}"></label></div>
+ ${typeof evNod==='function'&&evNod(E)?'':`<div class="times"><label>Von<input type="date" data-ef="from" value="${esc(E.from||'')}"></label><label>Bis<input type="date" data-ef="to" value="${esc(E.to||'')}"></label></div>`}
  <div class="fld"><span>Geschlossen an</span><div class="chips">${WDN.map(([w,l])=>`<button class="chip ${(E.closed||[]).includes(w)?'on':''}" data-act="efcl" data-v="${w}">${l}</button>`).join('')}</div></div>
  ${base?'':`<div class="fld"><span>Hütte</span><div class="chips">${[1,2,3].map(i=>`<button class="chip ${+E.slot===i?'on':''}" data-act="efslot" data-v="${i}">Hütte ${i}</button>`).join('')}</div></div>
  <div class="fld"><span>Einkauf bei</span><div class="chips">${[['metro','Metro'],['edeka','Edeka']].map(([k,l])=>`<button class="chip ${E.store===k?'on':''}" data-act="efstore" data-v="${k}">${l}</button>`).join('')}</div></div>
  <label class="fld"><span>Erwarteter Umsatz pro Tag (€)</span><input type="text" inputmode="numeric" data-ef="day" value="${esc(E.day||'')}" placeholder="z. B. 2500" autocomplete="off"></label>`}
  <label class="fld"><span>Verkaufspreis pro Dinnele (€)</span><input type="text" inputmode="decimal" data-ef="price" value="${esc(String(E.price||'').replace('.',','))}" placeholder="8" autocomplete="off"></label>
+ ${typeof evPlanBox==='function'?evPlanBox(E):''}
  <button class="btn" data-act="efsave">${ex?'Speichern':'Event anlegen'}</button>
  </div>
  ${ex?`<button class="btn ghost" style="margin-top:14px" data-act="planopen" data-v="${esc(E.id)}">${icon('cal',26)} Schichtplan</button>
+ ${typeof evAppsBox==='function'?evAppsBox(E):''}
  <div class="grp"><span>Team vor Ort</span><span>Zuordnung unter „Team“</span></div>
  <div class="box">${S.people?(evTeam(E.id).map(p=>`<div class="wl">${ini(p.name)}<span class="t">${esc(p.name)}<span>${esc(roleName(p.role))}${p.must_set_pw?' · noch nicht angemeldet':''}</span></span></div>`).join('')||'<p class="meta" style="padding:12px 0;margin:0">Noch niemand zugeordnet.</p>'):'<p class="meta" style="padding:12px 0;margin:0">wird geladen …</p>'}</div>
  ${(E.lat&&E.lon)||isBase(E.id)?wxBox(E.id):`<p class="meta">${E.ort?'Wetter: Ort „'+esc(E.ort)+'“ wurde nicht gefunden – bitte genauer eingeben (z. B. mit PLZ).':'Mit Ort gibt es hier und in der App das Wetter.'}</p>`}
@@ -2259,6 +2584,8 @@ function render(){
  if(S.role&&S.loading){app.innerHTML=`<div class="loadsc"><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen"><span>Daten werden geladen …</span></div>`;return}
  if(!S.role){h=!LIVE?vStart()+(S.pinFor?vPin():''):S.auth==='setpw'?vSetPw():S.auth==='mfa'?vMfa():S.auth==='net'?vNet():S.auth==='wait'?`<div class="loadsc"><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen"><span>Anmeldung wird geprüft …</span></div>`:(S.auth==='gate'||(!AUTH&&!gateOk()&&S.auth!=='setup'))?vGate():isIOS&&!isApp()&&!S.skipInst?vInstall():S.auth==='setup'?vSetup():vLogin()}
  else if(S.chats&&typeof vChatScreen==='function'){h=vChatScreen()}
+ else if(S.jobs&&typeof vJobsScreen==='function'){h=vJobsScreen()}
+ else if(S.pdf&&typeof vPdScreen==='function'){h=vPdScreen()}
  else if(S.role==='ma'){h=top('Event Kitchen',S.maName||'')+`<main>${vMa()}</main>`}
  else if(S.role==='stand'&&!SN[S.st]){h=top('Event Kitchen','')+`<main><div class="wrap"><div class="empty">${icon('alert',56)}<h3>${mgrEvs().length?'Event nicht gefunden':'Noch kein Event'}</h3><p>${mgrEvs().length?'Bitte kurz warten oder neu anmelden.':'Dir ist noch kein Markt und kein Event zugeordnet. Bitte Mathis oder Flo Bescheid geben.'}</p>${evSwitch()}</div></div></main>`}
  else if(S.role==='stand'){
@@ -2349,10 +2676,11 @@ app.addEventListener('click',ev=>{
   case'efcl':{const w=+v,c=S.ev.closed||(S.ev.closed=[]),i=c.indexOf(w);if(i>=0)c.splice(i,1);else c.push(w);render();break}
   case'efslot':S.ev.slot=+v;render();break;
   case'efstore':S.ev.store=v;render();break;
-  case'efsave':{const E=S.ev,base=isBase(E.id||''),n=(E.n||'').trim();if(!base&&!n){toast('Bitte einen Namen eingeben');break}if(!E.from||!E.to){toast('Bitte „Von“ und „Bis“ eingeben');break}if(E.to<E.from){toast('„Bis“ liegt vor „Von“');break}
+  case'efsave':{const E=S.ev,base=isBase(E.id||''),n=(E.n||'').trim();if(!base&&!n){toast('Bitte einen Namen eingeben');break}const nod=typeof evNod==='function'&&evNod(E);if(!nod&&(!E.from||!E.to)){toast('Bitte „Von“ und „Bis“ eingeben');break}if(!nod&&E.to<E.from){toast('„Bis“ liegt vor „Von“');break}
    const L=evList().slice();let id=E.id;if(!id){const u=new Set(L.map(x=>x.id));do{id='ev'+String(1000+Math.floor(Math.random()*9000))}while(u.has(id))}
    const prev=L.find(x=>x.id===id),rec=Object.assign({},prev||{},{id,n:base?SN[id].n:n,ort:(E.ort||'').trim(),from:E.from,to:E.to,closed:(E.closed||[]).slice().sort()});{const pr=parseFloat(String(E.price||'').replace(',','.'));if(pr>0&&pr<100)rec.price=Math.round(pr*100)/100;else delete rec.price}
    if(base)rec.base=1;else{rec.slot=+E.slot||1;rec.store=E.store==='edeka'?'edeka':'metro';rec.day=Math.max(0,parseInt(String(E.day||'').replace(/\D/g,''),10)||0)}
+   if(typeof evPlanApply==='function'&&evPlanApply(E,rec)===false)break;
    if(prev)L[L.indexOf(prev)]=rec;else L.push(rec);DB.events={list:L};save();applyEvents();S.ev=evDraft(rec);toast(prev?'Gespeichert':'Event angelegt – jetzt unter „Team“ Leute zuordnen');if(rec.ort&&(!prev||prev.ort!==rec.ort||!rec.lat))geoFor(rec);break}
   case'efdel':{if(!S.edel||Date.now()-S.edel>3000){S.edel=Date.now();toast('Zum Löschen nochmal tippen');break}const id=S.ev.id;DB.events={list:evList().filter(x=>x.id!==id)};save();applyEvents();S.ev=null;toast('Event gelöscht');break}
   case'inc':case'dec':{buzz();const a=A[v],cur=typeof S.draft[v]==='number'?S.draft[v]:(act==='inc'?0:null);if(cur===null){setDraft(v,0);break}setDraft(v,Math.max(0,Math.round((cur+(act==='inc'?a.st:-a.st))*1000)/1000));break}
