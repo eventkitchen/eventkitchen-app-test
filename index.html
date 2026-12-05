@@ -324,6 +324,42 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .qr{display:block;width:210px;height:210px;margin:8px auto 10px;background:#fff;border-radius:12px;padding:8px}
 .sec{font:600 14px/1.4 ui-monospace,Menlo,monospace;word-break:break-all;background:var(--card);border-radius:10px;padding:8px 10px;user-select:all;-webkit-user-select:all;text-align:center}
 .mz select{width:100%;height:44px;border-radius:12px;border:0;background:var(--soft);padding:0 12px;font-size:16px;color:var(--ink)}
+.top .r{display:flex;align-items:center;gap:2px}.ib{position:relative}
+.hdot{position:absolute;top:3px;right:-2px;min-width:17px;height:17px;border-radius:9px;background:var(--em);color:#fff;font:700 11px/17px -apple-system,system-ui,sans-serif;padding:0 4px;font-style:normal;text-align:center}
+.cbadge{display:inline-block;min-width:22px;height:22px;border-radius:11px;background:var(--em);color:#fff;font:700 13px/22px -apple-system,system-ui,sans-serif;padding:0 6px;text-align:center}
+.ctime{display:block;color:var(--mute);font-size:12px;margin-top:4px;text-align:right}
+.chatwrap{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.cms{display:flex;flex-direction:column;padding-top:6px}
+.cm{max-width:84%;margin:3px 0;padding:7px 11px;border-radius:18px;background:var(--card);align-self:flex-start;box-shadow:0 1px 1px rgba(0,0,0,.04);word-break:break-word}
+.cm.me{align-self:flex-end;background:var(--em);color:#fff}.cm.me a{color:#fff}.cm.fail{opacity:.6}
+.cm .cn{display:block;font-size:12px;color:var(--em);margin-bottom:2px}
+.cm .ctx{white-space:pre-wrap;font-size:16px;line-height:1.35}.cm .ctx a{text-decoration:underline}
+.cm .cmt{display:block;font-size:11px;opacity:.65;text-align:right;margin-top:2px}
+.cm .cdel{opacity:.7;font-size:14px}
+.cimg{display:block;position:relative;padding:0;border:0;background:none;margin:2px 0;border-radius:12px;overflow:hidden;max-width:240px}
+.cimg img{display:block;width:100%;height:auto;min-width:120px}
+.cimg i,.gal i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;font-style:normal;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.cph{display:block;padding:24px 30px;background:rgba(0,0,0,.06);border-radius:12px}
+.caud{border:0;border-radius:14px;padding:8px 12px;font:600 15px -apple-system,system-ui,sans-serif;background:rgba(0,0,0,.06);color:inherit}.cm.me .caud{background:rgba(255,255,255,.22)}
+.csnap{display:inline-block;border:0;border-radius:14px;padding:9px 14px;font:700 15px -apple-system,system-ui,sans-serif;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}.csnap.off{background:rgba(0,0,0,.08);color:inherit;font-weight:600}.cm.me .csnap.off{background:rgba(255,255,255,.22)}
+.cnote{display:block;font-size:12px;opacity:.7;margin-top:3px}
+.cdx{display:block;margin:6px 0 2px auto;border:0;border-radius:10px;padding:5px 10px;font:600 13px -apple-system,system-ui,sans-serif;background:#fff;color:var(--red)}
+.dsep{align-self:center;font-size:12px;color:var(--mute);margin:12px 0 4px;background:var(--card);padding:3px 10px;border-radius:10px}
+.cmp{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+.cmp .wrap{display:flex;align-items:flex-end;gap:6px}
+.cmp textarea{flex:1;min-width:0;height:38px;max-height:120px;border:0;border-radius:19px;padding:9px 14px;font:16px/1.25 -apple-system,system-ui,sans-serif;background:var(--card);color:var(--ink);resize:none;outline:none}
+.cbtn{flex:none;width:38px;height:38px;border-radius:19px;border:0;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--em);cursor:pointer}
+.cbtn.snapb{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}.cbtn.sendb{background:var(--em);color:#fff}
+.recdot{width:12px;height:12px;border-radius:6px;background:#e11d48;animation:recb 1s infinite;flex:none;align-self:center}@keyframes recb{50%{opacity:.2}}
+.rect{flex:1;align-self:center;font-size:15px}.rect small{font-weight:400;color:var(--mute)}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px}
+.gal button{position:relative;padding:0;border:0;aspect-ratio:1;overflow:hidden;border-radius:8px;background:var(--card)}.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.cov{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.cov img,.cov video{max-width:100%;max-height:82vh;object-fit:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.covx{margin-top:14px;border:0;border-radius:20px;padding:10px 22px;font:600 16px -apple-system,system-ui,sans-serif;background:#fff;color:#000}
+.covn{color:#fff;opacity:.85;font-size:14px;margin-top:12px}.covl{color:#fff;font-size:16px}
+.sbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:14px;right:14px;height:3px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden}
+.sbar i{display:block;height:100%;width:0;background:#fff;animation:sbar 10s linear forwards}@keyframes sbar{to{width:100%}}
 .evsw{display:flex;gap:8px;overflow-x:auto;margin:10px 0 0;padding-bottom:2px}
 .offl{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);z-index:20;background:var(--sun);color:#fff;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .shake{animation:shake .4s}
@@ -847,7 +883,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261205082043';
+const BUILD='20261205094515';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -874,6 +910,338 @@ function boot(){
  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 
+
+/* ================= Chat (Version 2) =================
+   Chats: 'all' (alle), 'ev:<event>' (alle des Events + Admins), 'g:<id>' (Gruppe), 'd:<uid>:<uid>' (zu zweit)
+   Inhalte: Text, Foto, Video, Sprachnachricht, Snap (einmal ansehen, danach gelöscht)
+   Neue Nachrichten: alle 3 s im offenen Chat, Chatliste alle 30 s; Mitteilungen aufs Handy schickt der Server. */
+const CHT={list:null,listAt:0,people:null,peopleAt:0,msgs:{},blob:{},busy:{},draft:{},view:null,rec:null,audio:null,playing:null,tick:0,seen:new Set((()=>{try{return JSON.parse(localStorage.getItem('ek2-snapseen')||'[]')}catch(e){return[]}})())};
+const CI={
+ chat:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.8A8 8 0 1 1 21 12z"/></svg>',
+ clip:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>',
+ mic:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+ send:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
+ bolt:'<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>'
+};
+const chatEnc=c=>String(c).replace(/:/g,'_');
+const dChat=(a,b)=>'d:'+[a,b].sort().join(':');
+const pName=id=>{const p=(CHT.people||[]).find(x=>x.id===id);return p?p.n:'Ehemalige Person'};
+const chatOk=()=>LIVE&&AUTH&&isReady();
+const uuid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)));
+const goodThumb=t=>typeof t==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(t);
+function chatObj(c){return(CHT.list||[]).find(x=>x.chat===c)||{chat:c,kind:c==='all'?'all':c.slice(0,c.indexOf(':')||0)||'d',title:c.startsWith('ev:')?stName(c.slice(3)):''}}
+function chatTitle(c){if(!c)return'';if(String(c.chat).startsWith('d:')){const o=String(c.chat).split(':').slice(1).find(x=>x!==AUTH.uid);return pName(o)}return c.title||(c.chat==='all'?'Alle':'Chat')}
+const chatUnread=()=>(CHT.list||[]).reduce((a,c)=>a+(+c.unread||0),0);
+function chatBtn(){if(!chatOk())return'';const n=chatUnread();return `<button class="ib chb" data-act="chats" aria-label="Chat${n?', '+n+' neu':''}">${CI.chat}${n?`<i class="hdot">${n>99?'99+':n}</i>`:''}</button>`}
+function chatBadge(){const b=document.querySelector('.chb');if(b)b.outerHTML=chatBtn();else if(chatOk()&&!S.chats)softRender()}
+const chatTime=at=>{const d=new Date(at),t=new Date();return d.toDateString()===t.toDateString()?p2(d.getHours())+':'+p2(d.getMinutes()):p2(d.getDate())+'.'+p2(d.getMonth()+1)+'.'};
+const kindTxt={image:'📷 Foto',video:'🎬 Video',audio:'🎤 Sprachnachricht',snap:'⚡ Snap'};
+
+/* ---------- Daten ---------- */
+async function chatLoadList(force){
+ if(!chatOk())return;
+ if(!force&&Date.now()-CHT.listAt<25000)return;CHT.listAt=Date.now();
+ try{
+  const needP=!CHT.people||Date.now()-CHT.peopleAt>600000;
+  const[L,P]=await Promise.all([api('/rest/v1/rpc/ek_chats',{method:'POST',body:'{}'}),needP?api('/rest/v1/rpc/ek_people',{method:'POST',body:'{}'}):null]);
+  if(Array.isArray(P)){CHT.people=P;CHT.peopleAt=Date.now()}
+  if(Array.isArray(L)){CHT.list=L;if(S.chats&&!S.chat&&!S.chatNew)softRender();else chatBadge()}
+ }catch(e){if(!CHT.list&&S.chats)softRender()}
+}
+const MSG_SEL='id,uid,kind,body,media,meta,created_at,deleted';
+async function chatLoadMsgs(c,older){
+ if(CHT.busy[c])return;CHT.busy[c]=1;
+ try{
+  const M=CHT.msgs[c]||{list:[],last:0,first:null,more:false};
+  let q='/rest/v1/messages?chat=eq.'+encodeURIComponent(c)+'&select='+MSG_SEL+'&order=id.desc&limit=40';
+  if(older&&M.first)q+='&id=lt.'+M.first;
+  const R=await api(q),L=(R||[]).slice().reverse();
+  M.list=older?L.concat(M.list):L.concat(M.list.filter(x=>x.pending));
+  M.more=(R||[]).length===40;const real=M.list.filter(x=>typeof x.id==='number');
+  M.first=real.length?real[0].id:null;M.last=real.length?real[real.length-1].id:0;M.err=0;CHT.msgs[c]=M;
+ }catch(e){if(!CHT.msgs[c])CHT.msgs[c]={list:[],last:0,err:1}}
+ CHT.busy[c]=0;chatPaint(!older);chatMarkRead(c);
+}
+async function chatPoll(){
+ const c=S.chat,M=c&&CHT.msgs[c];if(!M||CHT.busy[c]||document.hidden)return;
+ CHT.busy[c]=1;
+ try{const R=await api('/rest/v1/messages?chat=eq.'+encodeURIComponent(c)+'&select='+MSG_SEL+'&id=gt.'+(M.last||0)+'&order=id.asc&limit=100');
+  if(R&&R.length){R.forEach(m=>{if(!M.list.some(x=>x.id===m.id))M.list.push(m)});M.last=R[R.length-1].id;CHT.busy[c]=0;chatPaint(true);chatMarkRead(c);return}
+ }catch(e){}
+ CHT.busy[c]=0;
+}
+async function chatMarkRead(c){
+ const M=CHT.msgs[c];if(!M)return;const ids=M.list.filter(x=>typeof x.id==='number').map(x=>x.id);if(!ids.length)return;
+ const last=Math.max(...ids);if((M.readId||0)>=last)return;M.readId=last;
+ const L=(CHT.list||[]).find(x=>x.chat===c);if(L){L.unread=0;chatBadge()}
+ try{await api('/rest/v1/chat_reads?on_conflict=uid,chat',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{uid:AUTH.uid,chat:c,last_id:last}])})}catch(e){}
+}
+async function chatUpload(path,blob,type){
+ const tk=await token();
+ const r=await fetch(CFG.url+'/storage/v1/object/media/'+path,{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+tk,'Content-Type':type,'x-upsert':'false','cache-control':'86400'},body:blob});
+ if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}
+}
+async function mediaURL(path){
+ if(CHT.blob[path])return CHT.blob[path];
+ const tk=await token();
+ const r=await fetch(CFG.url+'/storage/v1/object/authenticated/media/'+path,{headers:{apikey:CFG.key,Authorization:'Bearer '+tk}});
+ if(!r.ok)throw new Error('HTTP '+r.status);
+ return CHT.blob[path]=URL.createObjectURL(await r.blob());
+}
+async function chatSend(kind,body,media,meta){
+ const c=S.chat;if(!c)return;
+ const M=CHT.msgs[c]||(CHT.msgs[c]={list:[],last:0});
+ const tmp={id:'t'+Date.now(),uid:AUTH.uid,kind,body:body||null,meta:meta||null,created_at:new Date().toISOString(),pending:1};
+ M.list.push(tmp);chatPaint(true);
+ try{
+  const R=await api('/rest/v1/messages',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({chat:c,kind,body:body||null,media:media||null,meta:meta||null})});
+  const m=R&&R[0];M.list=M.list.filter(x=>x!==tmp);if(m&&!M.list.some(x=>x.id===m.id))M.list.push(m);
+  if(m)M.last=Math.max(M.last||0,m.id);M.readId=Math.max(M.readId||0,m?m.id:0);CHT.listAt=0;chatPaint(true);
+  try{await api('/rest/v1/chat_reads?on_conflict=uid,chat',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{uid:AUTH.uid,chat:c,last_id:M.readId}])})}catch(e){}
+ }catch(e){tmp.pending=0;tmp.failed=1;chatPaint();toast(!e.status?'Keine Verbindung – nicht gesendet':'Nicht gesendet ('+e.status+')')}
+}
+const findMsg=id=>{for(const c in CHT.msgs){const m=(CHT.msgs[c].list||[]).find(x=>String(x.id)===String(id));if(m)return m}return null};
+
+/* ---------- Fotos, Videos, Sprache ---------- */
+function loadImgEl(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u})}
+function toCanvas(img,max){const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c}
+async function prepImage(file){const img=await loadImgEl(file),big=toCanvas(img,1600),th=toCanvas(img,320);const blob=await new Promise(r=>big.toBlob(r,'image/jpeg',.82));return{blob,w:big.width,h:big.height,thumb:th.toDataURL('image/jpeg',.6)}}
+function videoInfo(file){return new Promise(res=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;let done=false;const fin=t=>{if(!done){done=true;res(t)}};
+ v.onloadeddata=()=>{try{v.currentTime=Math.min(.5,(v.duration||1)/2)}catch(e){fin({dur:v.duration})}};
+ v.onseeked=()=>{try{const c=document.createElement('canvas'),s=Math.min(1,320/Math.max(v.videoWidth||320,v.videoHeight||180));c.width=Math.round((v.videoWidth||320)*s);c.height=Math.round((v.videoHeight||180)*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);fin({dur:v.duration,w:v.videoWidth,h:v.videoHeight,thumb:c.toDataURL('image/jpeg',.6)})}catch(e){fin({dur:v.duration})}};
+ v.onerror=()=>fin({});setTimeout(()=>fin({dur:v.duration||0}),5000);v.src=URL.createObjectURL(file)})}
+const vidExt=t=>/quicktime/.test(t)?'mov':/webm/.test(t)?'webm':'mp4';
+async function sendFile(file,snap){
+ if(!file||!S.chat)return;
+ const isVid=/^video\//.test(file.type),dir=(snap?'s/':'c/')+chatEnc(S.chat)+'/';
+ try{
+  if(isVid){
+   if(file.size>25*1024*1024){toast('Video ist zu groß (max. 25 MB, etwa 1 Minute)');return}
+   const info=await videoInfo(file);if(info.dur>95){toast('Video ist zu lang (max. 90 Sekunden)');return}
+   const type=file.type||'video/mp4',path=dir+uuid()+'.'+vidExt(type);
+   toast(snap?'Snap wird gesendet …':'Video wird gesendet …');await chatUpload(path,file,type);
+   await chatSend(snap?'snap':'video',null,path,snap?{type:'video'}:{thumb:info.thumb||null,dur:Math.round(info.dur||0),w:info.w||0,h:info.h||0});
+  }else{
+   const p=await prepImage(file),path=dir+uuid()+'.jpg';
+   toast(snap?'Snap wird gesendet …':'Foto wird gesendet …');await chatUpload(path,p.blob,'image/jpeg');
+   await chatSend(snap?'snap':'image',null,path,snap?{type:'image'}:{thumb:p.thumb,w:p.w,h:p.h});
+  }
+ }catch(e){toast(!e.status?'Keine Verbindung – nicht gesendet':e.status===413?'Datei zu groß':'Nicht gesendet ('+e.status+')')}
+}
+async function recStart(){
+ if(!navigator.mediaDevices||!window.MediaRecorder){toast('Sprachnachrichten gehen auf diesem Gerät nicht');return}
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  const r=new MediaRecorder(st,mt?{mimeType:mt}:undefined),ch=[];r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+  CHT.rec={r,st,ch,t0:Date.now(),type:r.mimeType||mt||'audio/mp4'};r.start(500);paintComposer();
+  CHT.recT=setInterval(()=>{paintComposer();if(CHT.rec&&Date.now()-CHT.rec.t0>120000)recStop(true)},500);
+ }catch(e){toast('Mikrofon ist nicht erlaubt – in den Einstellungen freigeben')}
+}
+function recStop(send){
+ const R=CHT.rec;if(!R)return;clearInterval(CHT.recT);CHT.rec=null;
+ R.r.onstop=async()=>{
+  R.st.getTracks().forEach(t=>t.stop());paintComposer();if(!send)return;
+  const type=(R.type||'audio/mp4').split(';')[0],blob=new Blob(R.ch,{type}),dur=(Date.now()-R.t0)/1000;
+  if(dur<1||!blob.size){toast('Zu kurz');return}
+  const path='c/'+chatEnc(S.chat)+'/'+uuid()+'.'+(type.includes('webm')?'webm':'m4a');
+  try{toast('Sprachnachricht wird gesendet …');await chatUpload(path,blob,type);await chatSend('audio',null,path,{dur:Math.round(dur)})}
+  catch(e){toast('Nicht gesendet')}
+ };
+ try{R.r.stop()}catch(e){R.r.onstop()}
+}
+async function playAudio(id){
+ const m=findMsg(id);if(!m||!m.media)return;
+ if(CHT.audio){const was=CHT.playing;CHT.audio.pause();CHT.audio=null;CHT.playing=null;chatPaint();if(String(was)===String(id))return}
+ try{const u=await mediaURL(m.media),a=new Audio(u);CHT.audio=a;CHT.playing=m.id;a.onended=()=>{CHT.audio=null;CHT.playing=null;chatPaint()};await a.play();chatPaint()}
+ catch(e){CHT.audio=null;CHT.playing=null;toast('Konnte nicht abspielen')}
+}
+function covEl(){let o=document.getElementById('cov');if(!o){o=document.createElement('div');o.id='cov';document.body.appendChild(o);
+ o.addEventListener('click',ev=>{const v=CHT.view;if(!v||v.loading)return;if(v.type==='image'||v.type==='video'){if(ev.target.closest('video')&&!ev.target.closest('[data-c]'))return}closeView()});
+ o.addEventListener('contextmenu',ev=>ev.preventDefault())}return o}
+function closeView(){clearTimeout(CHT.snapT);const v=CHT.view;CHT.view=null;paintOverlay();if(v&&v.snap)chatPaint()}
+function paintOverlay(){
+ const o=covEl(),v=CHT.view;if(!v){o.className='';o.innerHTML='';return}
+ o.className='cov';
+ if(v.loading){o.innerHTML='<div class="covl">Lädt …</div>';return}
+ const u=esc(v.url);
+ if(v.type==='image')o.innerHTML=`<img src="${u}" alt=""><button class="covx" data-c="x">Schließen</button>`;
+ else if(v.type==='video')o.innerHTML=`<video src="${u}" controls autoplay playsinline></video><button class="covx" data-c="x">Schließen</button>`;
+ else if(v.type==='simage')o.innerHTML=`<div class="sbar"><i></i></div><img src="${u}" alt="" draggable="false"><p class="covn">⚡ Snap – verschwindet nach 10 Sekunden</p>`;
+ else{o.innerHTML=`<video src="${u}" autoplay playsinline></video><p class="covn">⚡ Snap – nur einmal</p>`;const vv=o.querySelector('video');vv.onended=closeView;vv.onerror=closeView}
+}
+async function viewMedia(id){
+ const m=findMsg(id);if(!m||!m.media)return;
+ CHT.view={loading:1};paintOverlay();
+ try{const u=await mediaURL(m.media);CHT.view={type:m.kind==='video'?'video':'image',url:u};paintOverlay()}
+ catch(e){CHT.view=null;paintOverlay();toast('Konnte nicht laden')}
+}
+function seenSave(){try{localStorage.setItem('ek2-snapseen',JSON.stringify([...CHT.seen].slice(-300)))}catch(e){}}
+async function snapOpen(id){
+ if(CHT.seen.has(+id)){toast('Diesen Snap hast du schon angesehen');return}
+ CHT.view={loading:1};paintOverlay();
+ try{
+  const j=await fn('chat',{action:'snap',id:+id},1);CHT.seen.add(+id);seenSave();
+  CHT.view={type:j.type==='video'?'svideo':'simage',url:j.url,snap:1};paintOverlay();
+  if(j.type!=='video')CHT.snapT=setTimeout(closeView,10000);
+ }catch(e){CHT.view=null;paintOverlay();if(e.code==='gesehen'||e.code==='weg'){CHT.seen.add(+id);seenSave();toast('Der Snap ist schon weg')}else toast(!e.status?'Keine Verbindung':'Snap nicht verfügbar');chatPaint()}
+}
+
+/* ---------- Anzeige ---------- */
+function chatIcon(c){if(c.kind==='d'){const o=String(c.chat).split(':').slice(1).find(x=>x!==AUTH.uid);return ini(pName(o))}if(c.kind==='ev')return icon(c.chat.slice(3),34);return icon(c.kind==='all'?'user':'note',34)}
+function vChats(){
+ chatLoadList();
+ const L=CHT.list;
+ if(!L)return `<div class="wrap"><p class="meta" style="padding:24px 0">Chats werden geladen …</p></div>`;
+ return `<div class="wrap"><div class="hero"><h2>Chat</h2><p>${AUTH.role==='admin'?'Ihr seht alle Event-Chats.':'Deine Chats'}</p></div>
+ <div class="acts">${L.map(c=>{const l=c.last,who=l&&l.uid?(l.uid===AUTH.uid?'Du':pName(l.uid).split(' ')[0]):'';
+  const txt=!l?'Noch keine Nachricht':l.del?'Nachricht gelöscht':l.kind==='text'?(l.body||''):kindTxt[l.kind]||'';
+  return `<button class="act" data-act="chatopen" data-v="${esc(c.chat)}">${chatIcon(c)}<span class="at"><b>${esc(chatTitle(c))}</b><span>${esc((who&&c.kind!=='d'?who+': ':'')+txt)}</span></span><span class="rt2">${c.unread?`<span class="cbadge">${c.unread}</span>`:''}${l?`<small class="ctime">${esc(chatTime(l.at))}</small>`:''}</span></button>`}).join('')}</div>
+ <button class="btn ghost" style="margin-top:14px" data-act="chatnew">Neuer Chat</button>
+ <p class="meta">„Alle“ und ein Chat pro Event sind automatisch da. In Event-Chats lesen die Admins mit. Snaps verschwinden nach dem Anschauen – Screenshots lassen sich aber nicht verhindern.</p></div>`;
+}
+function vChatNew(){
+ const P=(CHT.people||[]).filter(p=>p.id!==AUTH.uid),g=S.grp||(S.grp={t:'',evs:[],mem:[]}),adm=AUTH.role==='admin';
+ return `<div class="wrap"><div class="grp"><span>Mit einer Person schreiben</span></div>
+ <div class="acts">${P.map(p=>`<button class="act" data-act="chatd" data-v="${esc(p.id)}">${ini(p.n)}<span class="at"><b>${esc(p.n)}</b><span>${esc(roleName(p.r))}</span></span><span class="rt2">${chev}</span></button>`).join('')||'<p class="meta" style="padding:10px 0">Noch niemand sonst mit Zugang.</p>'}</div>
+ ${adm?`<div class="grp"><span>Gruppe anlegen</span><span>nur Admins</span></div><div class="box mz" style="padding:12px 14px">
+  <label class="fld"><span>Name der Gruppe</span><input data-grp="t" value="${esc(g.t)}" maxlength="60" placeholder="z. B. Aufbau-Team Southside" autocomplete="off"></label>
+  <div class="fld"><span>Alle aus diesen Märkten und Events</span><div class="chips">${STANDS.map(s=>`<button class="chip ${g.evs.includes(s.id)?'on':''}" data-act="grpev" data-v="${s.id}">${esc(s.n)}</button>`).join('')}</div></div>
+  <div class="fld"><span>Und diese Personen</span><div class="chips">${P.map(p=>`<button class="chip ${g.mem.includes(p.id)?'on':''}" data-act="grpm" data-v="${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div></div>
+  <button class="btn" data-act="grpsave">Gruppe anlegen</button></div>`:''}</div>`;
+}
+function msgBody(m,mine){
+ if(m.deleted)return `<i class="cdel">${m.meta&&m.meta.gone?'⚡ Snap – nicht mehr verfügbar':'Nachricht gelöscht'}</i>`;
+ const t=m.meta||{},cap=m.body?`<div class="ctx">${linkify(m.body)}</div>`:'';
+ if(m.kind==='text')return `<div class="ctx">${linkify(m.body||'')}</div>`;
+ if(m.kind==='image'||m.kind==='video'){
+  const th=goodThumb(t.thumb)?`<img src="${t.thumb}" alt="" style="aspect-ratio:${+t.w||4}/${+t.h||3}">`:`<span class="cph">${m.kind==='video'?'🎬 Video':'📷 Foto'}</span>`;
+  return `<button class="cimg" data-act="mview" data-v="${m.id}" ${m.pending?'disabled':''}>${th}${m.kind==='video'?'<i>▶</i>':''}</button>${cap}`;
+ }
+ if(m.kind==='audio'){const d=+t.dur||0;return `<button class="caud" data-act="mplay" data-v="${m.id}" ${m.pending?'disabled':''}>${String(CHT.playing)===String(m.id)?'⏸':'▶'} Sprachnachricht ${Math.floor(d/60)}:${p2(d%60)}</button>`}
+ if(m.kind==='snap'){
+  if(mine)return `<span class="csnap off">⚡ Snap gesendet</span>`;
+  return CHT.seen.has(m.id)?`<span class="csnap off">⚡ Snap angesehen</span>`:`<button class="csnap" data-act="snapopen" data-v="${m.id}">⚡ Snap ansehen</button><small class="cnote">nur einmal · ${t.type==='video'?'Video':'Foto'}</small>`;
+ }
+ return '';
+}
+function chatMsgsHTML(c,M){
+ const kind=chatObj(c).kind;let out='',lastDay='';
+ if(M.err&&!M.list.length)return '<p class="meta" style="padding:16px 0">Nachrichten konnten nicht geladen werden.</p>';
+ if(M.more)out+='<button class="chip" style="align-self:center;margin:6px 0" data-act="cmore">Ältere laden</button>';
+ if(!M.list.length)out+=`<p class="meta" style="padding:16px 0;text-align:center">Noch keine Nachrichten. Schreib die erste!</p>`;
+ for(const m of M.list){
+  const d=new Date(m.created_at),day=d.toDateString();
+  if(day!==lastDay){lastDay=day;out+=`<div class="dsep">${esc(day===new Date().toDateString()?'Heute':dLong(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())))}</div>`}
+  const mine=m.uid===AUTH.uid,sel=String(S.msel)===String(m.id);
+  out+=`<div class="cm ${mine?'me':''} ${m.failed?'fail':''}" ${typeof m.id==='number'?`data-act="msgsel" data-v="${m.id}"`:''}>${!mine&&kind!=='d'?`<b class="cn">${esc(pName(m.uid).split(' ')[0])}</b>`:''}${msgBody(m,mine)}<span class="cmt">${p2(d.getHours())}:${p2(d.getMinutes())}${m.pending?' · sendet …':m.failed?' · nicht gesendet':''}</span>${sel&&!m.deleted&&(mine||AUTH.role==='admin')?`<button class="cdx" data-act="msgdel" data-v="${m.id}">Löschen</button>`:''}</div>`;
+ }
+ return out;
+}
+function chatGallery(M){
+ const L=M.list.filter(m=>!m.deleted&&(m.kind==='image'||m.kind==='video')&&m.meta&&goodThumb(m.meta.thumb));
+ return (L.length?`<div class="gal">${L.slice().reverse().map(m=>`<button data-act="mview" data-v="${m.id}"><img src="${m.meta.thumb}" alt="">${m.kind==='video'?'<i>▶</i>':''}</button>`).join('')}</div>`:'<p class="meta" style="padding:16px 0">Noch keine Fotos oder Videos. Einfach im Event-Chat schicken – hier sammelt sich das Album.</p>')+(M.more?'<button class="btn ghost" style="margin-top:12px" data-act="cmore">Ältere laden</button>':'');
+}
+function composerHTML(){
+ if(CHT.rec){const s=Math.floor((Date.now()-CHT.rec.t0)/1000);return `<div class="cmp" id="cmp"><div class="wrap"><span class="recdot"></span><b class="rect">Aufnahme ${Math.floor(s/60)}:${p2(s%60)} <small>(max. 2 Min.)</small></b><button class="chip" data-act="recno">Abbrechen</button><button class="chip on" data-act="recok">Senden</button></div></div>`}
+ return `<div class="cmp" id="cmp"><div class="wrap">
+  <label class="cbtn" aria-label="Foto oder Video senden">${CI.clip}<input type="file" accept="image/*,video/*" data-cfile="1" hidden></label>
+  <label class="cbtn snapb" aria-label="Snap aufnehmen">${CI.bolt}<input type="file" accept="image/*,video/*" capture="environment" data-csnap="1" hidden></label>
+  <textarea data-ctext="1" rows="1" placeholder="Nachricht" maxlength="4000" enterkeyhint="send">${esc(CHT.draft[S.chat]||'')}</textarea>
+  <button class="cbtn" data-act="recstart" aria-label="Sprachnachricht aufnehmen">${CI.mic}</button>
+  <button class="cbtn sendb" data-act="csend" aria-label="Senden">${CI.send}</button></div></div>`;
+}
+function paintComposer(){const c=document.getElementById('cmp');if(c&&S.chat&&!S.chatGal)c.outerHTML=composerHTML()}
+function vChat(){
+ const c=S.chat,M=CHT.msgs[c],isEv=c.startsWith('ev:'),gal=isEv&&S.chatGal;
+ if(!M){chatLoadMsgs(c);return `<div class="wrap"><p class="meta" style="padding:24px 0">Lädt …</p></div>`}
+ const g=c.startsWith('g:')&&AUTH.role==='admin';
+ return `<div class="wrap chatwrap">${isEv?`<div class="seg" style="margin:10px 0 4px">${[[0,'Nachrichten'],[1,'Fotos & Videos']].map(([k,l])=>`<button class="${!!S.chatGal===!!k?'on':''}" data-act="chatgal" data-v="${k}">${l}</button>`).join('')}</div>`:''}
+ ${g?`<div class="chips" style="margin:8px 0;justify-content:flex-end"><button class="chip" data-act="grpdel">Gruppe löschen</button></div>`:''}
+ <div id="msgs" class="cms">${gal?chatGallery(M):chatMsgsHTML(c,M)}</div></div>${gal?'':composerHTML()}`;
+}
+function vChatScreen(){
+ const back=(a,l)=>`<button class="ib" data-act="${a}" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">${l}</span></button>`;
+ if(S.chatNew)return top('Neuer Chat','',back('chatnewclose','Chats'))+`<main>${vChatNew()}</main>`;
+ if(S.chat){const c=chatObj(S.chat);return top(chatTitle(c),c.kind==='ev'?'Event-Chat':c.kind==='g'?'Gruppe':c.kind==='all'?'Alle im Team':'',back('chatback','Chats'))+`<main>${vChat()}</main>`}
+ return top('Chat','',back('chatclose','Zurück'))+`<main>${vChats()}</main>`;
+}
+function atBottom(){return window.innerHeight+window.scrollY>=document.body.scrollHeight-120}
+function chatPaint(toBottom){
+ if(!S.chats){chatBadge();return}
+ if(!S.chat){if(!S.chatNew)softRender();return}
+ const el=document.getElementById('msgs'),M=CHT.msgs[S.chat];
+ if(!el||!M){softRender();return}
+ const stick=toBottom||atBottom();
+ el.innerHTML=S.chatGal&&S.chat.startsWith('ev:')?chatGallery(M):chatMsgsHTML(S.chat,M);
+ if(stick)window.scrollTo(0,document.body.scrollHeight);
+}
+function openChat(c){
+ S.chats=1;S.chat=c;S.chatNew=0;S.chatGal=0;S.msel=null;render();
+ chatLoadMsgs(c);setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),60);
+}
+
+/* ---------- Bedienung (nach dem Laden der Seite eingehängt, weil „app“ erst später definiert ist) ---------- */
+function chatBind(){
+app.addEventListener('click',async ev=>{
+ const t=ev.target.closest('[data-act]');if(!t)return;const v=t.dataset.v;
+ switch(t.dataset.act){
+  case'chats':S.chats=1;S.chat=null;S.chatNew=0;render();window.scrollTo(0,0);chatLoadList(true);break;
+  case'chatclose':S.chats=0;S.chat=null;S.chatNew=0;render();window.scrollTo(0,0);break;
+  case'chatopen':openChat(v);break;
+  case'chatback':if(CHT.rec)recStop(false);S.chat=null;S.msel=null;render();window.scrollTo(0,0);chatLoadList(true);break;
+  case'chatnew':S.chatNew=1;S.grp=null;render();window.scrollTo(0,0);break;
+  case'chatnewclose':S.chatNew=0;render();break;
+  case'chatd':openChat(dChat(AUTH.uid,v));break;
+  case'chatgal':S.chatGal=v==='1';render();if(!S.chatGal)setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),60);break;
+  case'grpev':{const L=S.grp.evs;S.grp.evs=L.includes(v)?L.filter(x=>x!==v):L.concat(v);render();break}
+  case'grpm':{const L=S.grp.mem;S.grp.mem=L.includes(v)?L.filter(x=>x!==v):L.concat(v);render();break}
+  case'grpsave':{const g=S.grp;if(!g||!g.t.trim()){toast('Bitte einen Namen eingeben');break}if(!g.evs.length&&!g.mem.length){toast('Bitte Events oder Personen wählen');break}
+   try{const R=await api('/rest/v1/chat_groups',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({title:g.t.trim().slice(0,60),evs:g.evs,members:[...new Set(g.mem.concat(AUTH.uid))]})});
+    const id=R&&R[0]&&R[0].id;CHT.listAt=0;await chatLoadList(true);if(id)openChat('g:'+id)}catch(e){toast(!e.status?'Keine Verbindung':'Gruppe nicht angelegt ('+e.status+')')}break}
+  case'grpdel':{if(!S.gdel||Date.now()-S.gdel>3000){S.gdel=Date.now();toast('Gruppe mit allen Nachrichten löschen? Nochmal tippen');break}S.gdel=0;
+   try{await api('/rest/v1/chat_groups?id=eq.'+encodeURIComponent(S.chat.slice(2)),{method:'DELETE'});toast('Gruppe gelöscht');S.chat=null;CHT.listAt=0;render();chatLoadList(true)}catch(e){toast('Nicht gelöscht')}break}
+  case'csend':{const ta=app.querySelector('[data-ctext]'),txt=(ta?ta.value:'').trim();if(!txt)break;ta.value='';ta.style.height='';CHT.draft[S.chat]='';chatSend('text',txt.slice(0,4000));break}
+  case'recstart':recStart();break;
+  case'recok':recStop(true);break;
+  case'recno':recStop(false);break;
+  case'mview':viewMedia(v);break;
+  case'mplay':playAudio(v);break;
+  case'snapopen':snapOpen(v);break;
+  case'cmore':chatLoadMsgs(S.chat,true);break;
+  case'msgsel':if(ev.target.closest('button,a'))break;S.msel=String(S.msel)===String(v)?null:v;chatPaint();break;
+  case'msgdel':{const m=findMsg(v);if(!m)break;
+   try{await api('/rest/v1/messages?id=eq.'+(+v),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({deleted:true})});
+    if(m.media&&m.uid===AUTH.uid){try{const tk=await token();await fetch(CFG.url+'/storage/v1/object/media/'+m.media,{method:'DELETE',headers:{apikey:CFG.key,Authorization:'Bearer '+tk}})}catch(x){}}
+    m.deleted=true;S.msel=null;chatPaint()}catch(e){toast('Nicht gelöscht')}break}
+ }
+});
+app.addEventListener('change',ev=>{
+ const t=ev.target;if(!t.dataset)return;
+ if((t.dataset.cfile||t.dataset.csnap)&&t.files&&t.files[0]){const f=t.files[0],snap=!!t.dataset.csnap;t.value='';sendFile(f,snap)}
+});
+app.addEventListener('input',ev=>{
+ const t=ev.target;if(!t.dataset)return;
+ if(t.dataset.ctext){CHT.draft[S.chat]=t.value;t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px'}
+ if(t.dataset.grp&&S.grp)S.grp[t.dataset.grp]=t.value;
+});
+app.addEventListener('keydown',ev=>{
+ const t=ev.target;if(t.dataset&&t.dataset.ctext&&ev.key==='Enter'&&!ev.shiftKey&&!('ontouchstart' in window)){ev.preventDefault();const b=app.querySelector('[data-act=csend]');if(b)b.click()}
+});
+setInterval(()=>{
+ if(!chatOk()||document.hidden)return;CHT.tick++;
+ if(S.chats&&S.chat&&!CHT.view)chatPoll();
+ if(CHT.tick%10===0)chatLoadList(true);
+},3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&chatOk()){chatLoadList(true);if(S.chat)chatPoll()}});
+setTimeout(function chatStart(){
+ if(!chatOk()){setTimeout(chatStart,2000);return}
+ chatLoadList(true);
+ const c=new URLSearchParams(location.search).get('chat');
+ if(c&&/^(all|ev:[a-z0-9]+|g:[0-9a-f-]{36}|d:[0-9a-f-]{36}:[0-9a-f-]{36})$/.test(c)){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}openChat(c)}
+},800);
+}
+setTimeout(chatBind,0);
 /* ================= Rechnen ================= */
 function rawStock(items,st){
  const r={},pn={};
@@ -1199,7 +1567,7 @@ function vPin(){
  <div class="pad">${['1','2','3','4','5','6','7','8','9','','0',''].map((k,i)=>k?`<button data-act="key" data-v="${k}">${k}</button>`:i===9?'<span></span>':`<button class="tx" data-act="${S.pin.length?'key':'pinclose'}" data-v="⌫">${S.pin.length?'Löschen':'Abbrechen'}</button>`).join('')}</div></div></div>`;
 }
 function top(title,sub,left){
- return `<header class="top"><div class="wrap"><div class="l">${left||`<img class="hlogo" src="${LOGO_SM}" alt="">`}</div><h1>${esc(title)}${sub?`<small>${esc(sub)}</small>`:''}</h1><div class="r">${S.asChef&&S.role==='stand'?`<button class="ib" data-act="tochef" aria-label="Zurück zum Chef-Zugang" style="font-size:15px;font-weight:600;gap:4px;display:flex">${ui.grid}<span>Chef</span></button>`:`<button class="ib" data-act="logout" aria-label="Abmelden">${ui.out}</button>`}</div></div></header>`;
+ return `<header class="top"><div class="wrap"><div class="l">${left||`<img class="hlogo" src="${LOGO_SM}" alt="">`}</div><h1>${esc(title)}${sub?`<small>${esc(sub)}</small>`:''}</h1><div class="r">${S.asChef&&S.role==='stand'?`<button class="ib" data-act="tochef" aria-label="Zurück zum Chef-Zugang" style="font-size:15px;font-weight:600;gap:4px;display:flex">${ui.grid}<span>Chef</span></button>`:`${typeof chatBtn==='function'?chatBtn():''}<button class="ib" data-act="logout" aria-label="Abmelden">${ui.out}</button>`}</div></div></header>`;
 }
 const backBtn=`<button class="ib" data-act="tab" data-v="heute" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">Heute</span></button>`;
 function nav(items){
@@ -1890,6 +2258,7 @@ function render(){
  const y=window.scrollY;let h='';
  if(S.role&&S.loading){app.innerHTML=`<div class="loadsc"><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen"><span>Daten werden geladen …</span></div>`;return}
  if(!S.role){h=!LIVE?vStart()+(S.pinFor?vPin():''):S.auth==='setpw'?vSetPw():S.auth==='mfa'?vMfa():S.auth==='net'?vNet():S.auth==='wait'?`<div class="loadsc"><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen"><span>Anmeldung wird geprüft …</span></div>`:(S.auth==='gate'||(!AUTH&&!gateOk()&&S.auth!=='setup'))?vGate():isIOS&&!isApp()&&!S.skipInst?vInstall():S.auth==='setup'?vSetup():vLogin()}
+ else if(S.chats&&typeof vChatScreen==='function'){h=vChatScreen()}
  else if(S.role==='ma'){h=top('Event Kitchen',S.maName||'')+`<main>${vMa()}</main>`}
  else if(S.role==='stand'&&!SN[S.st]){h=top('Event Kitchen','')+`<main><div class="wrap"><div class="empty">${icon('alert',56)}<h3>${mgrEvs().length?'Event nicht gefunden':'Noch kein Event'}</h3><p>${mgrEvs().length?'Bitte kurz warten oder neu anmelden.':'Dir ist noch kein Markt und kein Event zugeordnet. Bitte Mathis oder Flo Bescheid geben.'}</p>${evSwitch()}</div></div></main>`}
  else if(S.role==='stand'){
