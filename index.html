@@ -885,7 +885,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261207111305';
+const BUILD='20261207112542';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2525,7 +2525,7 @@ async function playPost(id){
 async function cmLoad(id,force){
  if(!socOk())return;if(!force&&SOC.cm.id===+id&&Date.now()-SOC.cmAt<4500)return;SOC.cmAt=Date.now();
  try{
-  const[L,F]=await Promise.all([api('/rest/v1/comments?msg_id=eq.'+(+id)+'&select=id,uid,body,created_at&order=id.asc&limit=300'),
+  const[L,F]=await Promise.all([api('/rest/v1/comments?msg_id=eq.'+(+id)+'&deleted=is.false&select=id,uid,body,created_at&order=id.asc&limit=300'),
    feedPost(id)?null:api('/rest/v1/rpc/ek_feed',{method:'POST',body:JSON.stringify({p_before:+id+1,p_limit:1})})]);
   if(SOC.cm.id!==+id)SOC.cm={id:+id};
   if(Array.isArray(F)&&F[0]&&F[0].id===+id)SOC.cm.post=F[0];
