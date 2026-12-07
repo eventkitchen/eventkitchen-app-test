@@ -885,7 +885,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261207122147';
+const BUILD='20261207123135';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3593,6 +3593,156 @@ app.addEventListener('click',ev=>{
 app.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.sff&&S.sf){S.sf[t.dataset.sff]=t.value;const el=document.getElementById('sfh');if(el)el.textContent=fmt(hoursOf(S.sf.b,S.sf.e,S.sf.pa),2)+' h'}});
 }
 setTimeout(navBind,0);
+
+
+/* ================= Team: anlegen & einladen, sperren, löschen (Version 2, 07.12.) =================
+   Neuer Mitarbeiter in einem Schritt: Name, E-Mail, Berechtigung (Mitarbeiter/Manager), Events, Beschäftigung.
+   Einladung mit Link, Einmalpasswort und Installationsanleitung – automatisch über Microsoft 365, sobald das
+   App-Geheimnis eingerichtet ist; sonst Mail-Programm (vorausgefüllt) oder Teilen.
+   In der Teamliste je Person ein Menü (···): Einladung erneut senden, Zugang sperren/entsperren, Mitarbeiter löschen. */
+const TI={dots:'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>'};
+const appLink=()=>appUrl().replace(/index\.html$/,'');
+const toInv=()=>setTimeout(()=>{const e=document.getElementById('invb');if(e){window.scrollTo(0,Math.max(0,e.getBoundingClientRect().top+window.scrollY-110))}},80);
+const okMail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s||'').trim());
+function inviteSubj(i){return i.reset?'Dein neuer Zugang zur Event-Kitchen-App':'Willkommen im Team – deine Einladung zur Event-Kitchen-App'}
+function inviteText(i){
+ const f=String(i.name||'').split(' ')[0],link=appLink()+(i.gate?'#z='+i.gate:''),bis=dLong(String(i.until||'').slice(0,10));
+ return `Hallo ${f},\n\n${i.reset?'hier ist dein neuer Zugang zur Event-Kitchen-App.':'willkommen im Team! 🎉 Mit der Event-Kitchen-App siehst du deine Schichten, trägst deine Stunden ein und bist im Team-Chat.'}\n\n1. App öffnen: ${link}\n2. Anmelden mit\n   E-Mail: ${i.email}\n   Einmalpasswort: ${i.temp}\n   (gilt bis ${bis})\n3. Eigenes Passwort festlegen${i.role==='admin'?' und die 2-Faktor-Anmeldung einrichten':''}.\n4. App auf den Startbildschirm legen:\n   iPhone: Link in Safari öffnen → Teilen → „Zum Home-Bildschirm“\n   Android: Link in Chrome öffnen → Menü ⋮ → „App installieren“\n5. Mitteilungen erlauben, damit du Schichten und Nachrichten nicht verpasst.\n${i.gate?`\nFalls die App nach einem Einladungscode fragt: ${i.gate}\n`:''}\nViele Grüße\nMathis & Flo\nEvent Kitchen`;
+}
+function vTmNew(){
+ const d=S.tmd||(S.tmd={n:'',st:'',art:''});if(!d.role)d.role='ma';if(!Array.isArray(d.evs))d.evs=[];if(d.email===undefined)d.email='';
+ return `<div class="wrap tmnew"><button class="tx backl" data-act="tmclose">${ui.back}Team</button>
+ <div class="hero"><h2>Neuer Mitarbeiter</h2><p>Bekommt direkt eine Einladung mit Link und Einmalpasswort.</p></div>
+ <div class="box mz" style="padding:12px 14px">
+ <label class="fld"><span>Vor- und Nachname</span><input data-tmn="1" value="${esc(d.n)}" autocomplete="off" autocapitalize="words" placeholder="z. B. Lena Maier"></label>
+ <label class="fld" style="margin-bottom:2px"><span>E-Mail</span><input type="email" data-tme="1" value="${esc(d.email)}" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="name@beispiel.de"></label></div>
+ <div class="grp"><span>Berechtigung</span></div>
+ <div class="tmrl">${[['ma','Mitarbeiter','Stunden, Schichtplan, Chat, Hygiene, Vorbereiten'],['manager','Manager','dazu Bestand zählen, Einkauf, Abendabschluss']].map(([k,l,t])=>`<button class="tmrc ${d.role===k?'on':''}" data-act="tmrole2" data-v="${k}"><span class="ck ${d.role===k?'on':''}">${ui.check}</span><b>${l}</b><small>${t}</small></button>`).join('')}</div>
+ <div class="grp"><span>Arbeitet bei</span><span>${d.evs.length?d.evs.length+' gewählt':'sieht nur diese Events'}</span></div>
+ <div class="chips" style="margin:0">${evChoices(d.evs).map(s=>`<button class="chip ${d.evs.includes(s.id)?'on':''}" data-act="tmev2" data-v="${s.id}">${esc(s.n)}</button>`).join('')}</div>
+ <div class="grp"><span>Beschäftigung</span></div>
+ <div class="chips" style="margin:0">${ARTEN.filter(a=>a!=='Inhaber').map(a=>`<button class="chip ${d.art===a?'on':''}" data-act="tmart2" data-v="${a}">${a}</button>`).join('')}</div>
+ <button class="btn" id="tmgo" style="margin-top:24px" data-act="tmnew2" ${S.tmBusy?'disabled':''}>${S.tmBusy?'Wird angelegt …':okMail(d.email)?'Anlegen & einladen':'Anlegen'}</button>
+ <p class="meta" id="tmgoh">${okMail(d.email)?'Die Einladung geht an diese E-Mail. Das Einmalpasswort gilt 7 Tage.':'Ohne E-Mail wird nur der Teameintrag angelegt (z. B. für Stunden auf Papier). Den Zugang kannst du später ergänzen.'}</p></div>`;
+}
+function vInvBox(inv,n){
+ const bis=dLong(String(inv.until||'').slice(0,10)),mail=`mailto:${encodeURIComponent(inv.email)}?subject=${encodeURIComponent(inviteSubj(inv))}&body=${encodeURIComponent(inviteText(inv))}`;
+ return `<div class="box invb" id="invb">
+ ${inv.mail?`<div class="invok"><span class="ic">✓</span><div><b>Einladung gesendet</b>an ${esc(inv.email)} von info@eventkitchen.net</div></div>`
+  :`<div class="invok warn"><span class="ic">✉</span><div><b>Einladung ist fertig</b>${inv.mailErr==='nicht_eingerichtet'?'Automatischer Versand ist noch nicht eingerichtet – bitte selbst schicken:':'Automatischer Versand hat nicht geklappt – bitte selbst schicken:'}</div></div>`}
+ <div class="invpw"><small>Einmalpasswort für ${esc(inv.email)}</small><b>${esc(inv.temp)}</b><small>gilt bis ${esc(bis)} · wird nur jetzt angezeigt</small></div>
+ ${inv.mail?'':`<a class="btn" href="${esc(mail)}">Per E-Mail senden</a><p class="meta" style="margin:6px 2px 0">Öffnet dein Mail-Programm mit der fertigen Einladung. Als Absender info@eventkitchen.net wählen, dann Senden.</p>`}
+ <button class="btn ghost" style="margin-top:10px" data-act="invshare">Per WhatsApp, SMS & Co. teilen</button>
+ <button class="btn ghost" style="margin-top:8px" data-act="ainvdone">Fertig</button></div>`;
+}
+function tmShEl(){let o=document.getElementById('tmsh');if(!o){o=document.createElement('div');o.id='tmsh';document.body.appendChild(o);o.addEventListener('click',tmShClick)}return o}
+function tmShClose(){const o=document.getElementById('tmsh');if(o){o.className='';o.innerHTML=''}}
+function tmMenu(n,step){
+ const m=tmByName(n),p=personOf(n,m),self=p&&p.id===myUid(),f=esc(n.split(' ')[0]),o=tmShEl();
+ const st=p?esc(roleName(p.role))+' · '+(!p.active?'gesperrt':p.must_set_pw?'eingeladen, noch nicht angemeldet':'aktiv'):'noch kein Zugang zur App';
+ const body=step==='del'?`<div class="tmsh-h"><b>${esc(n)} löschen?</b><span>${p?'Der Zugang wird gelöscht und '+f+' ist sofort abgemeldet. ':''}${f} verschwindet aus der Teamliste. Stunden, Lohn- und Personalunterlagen bleiben erhalten.</span></div>
+  <div class="tmsh-g"><button class="red" data-t="delok">Endgültig löschen</button>${p&&p.active?'<button data-t="lock">Nur sperren</button>':''}</div><div class="tmsh-g"><button class="cx" data-t="x">Abbrechen</button></div>`
+ :`<div class="tmsh-h"><b>${esc(n)}</b><span>${st}</span></div><div class="tmsh-g">
+  <button data-t="open">${p?'Öffnen':'Zugang einrichten & einladen'}</button>
+  ${p&&!self&&p.active&&p.must_set_pw?'<button data-t="resend">Einladung erneut senden</button>':''}
+  ${p&&!self?`<button data-t="lock">${p.active?'Zugang sperren':'Zugang entsperren'}</button>`:''}
+  ${self?'':'<button class="red" data-t="del">Mitarbeiter löschen</button>'}</div>
+  <div class="tmsh-g"><button class="cx" data-t="x">Abbrechen</button></div>`;
+ o.dataset.n=n;o.className='on';o.innerHTML=`<div class="tmsh-bg" data-t="x"></div><div class="tmsh-c">${body}</div>`;
+}
+async function tmShClick(ev){
+ const t=ev.target.closest('[data-t]'),o=tmShEl(),n=o.dataset.n;if(!t||!n||t.disabled)return;const k=t.dataset.t;
+ if(k==='x'){tmShClose();return}
+ if(k==='del'){tmMenu(n,'del');return}
+ if(k==='open'){tmShClose();S.tm={n};S.tmd=null;render();window.scrollTo(0,0);return}
+ t.disabled=true;t.classList.add('busy');
+ if(k==='delok')await tmDelete(n);else if(k==='lock')await tmLockToggle(n);else if(k==='resend')await tmResend(n);
+ tmShClose();
+}
+async function tmLockToggle(n){
+ const p=personOf(n,tmByName(n));if(!p)return;const to=!p.active;
+ const j=await acctCall({action:'lock',uid:p.id,active:to});if(!j)return;
+ p.active=to;toast(to?n.split(' ')[0]+' ist wieder entsperrt':n.split(' ')[0]+' ist gesperrt und sofort abgemeldet');S.peopleAt=0;acctLoad(1);render();
+}
+async function tmResend(n){
+ const p=personOf(n,tmByName(n));if(!p)return;
+ const j=await acctCall({action:'reset',uid:p.id,send:true,app_url:appLink()});if(!j)return;
+ S.inv={name:p.name,email:p.email,temp:j.temp,until:j.until,role:p.role,reset:1,gate:j.gate||'',mail:!!j.mail,mailErr:j.mail_err||''};S.tm={n};S.tmd=null;S.peopleAt=0;acctLoad(1);render();toInv();
+ if(j.mail)toast('Neue Einladung an '+p.email+' gesendet');
+}
+async function tmDelete(n){
+ const m=ensureTm(n),p=personOf(n,m);
+ if(p&&p.id!==myUid()){
+  if(p.active){const j=await acctCall({action:'lock',uid:p.id,active:false});if(!j)return false;p.active=false}
+  const j2=await acctCall({action:'remove',uid:p.id});if(!j2)return false;
+ }
+ if(m){if(m.login&&typeof kontoEmpDel==='function'){kontoEmpDel(m.id);m.login=false}m.del=true;save()}
+ S.tm=null;S.inv=null;S.ad=null;S.peopleAt=0;acctLoad(1);render();window.scrollTo(0,0);toast(n+' gelöscht – Stunden und Unterlagen bleiben erhalten');return true;
+}
+function teamBind(){
+if(typeof app==='undefined'){setTimeout(teamBind,50);return}
+app.addEventListener('click',async ev=>{
+ const t=ev.target.closest('[data-act]');if(!t)return;const v=t.dataset.v,d=S.tmd;
+ switch(t.dataset.act){
+  case'tmrole2':if(d){d.role=v;render()}break;
+  case'tmev2':if(d){d.evs=d.evs.includes(v)?d.evs.filter(x=>x!==v):d.evs.concat(v);render()}break;
+  case'tmart2':if(d){d.art=d.art===v?'':v;render()}break;
+  case'tmmenu':ev.stopPropagation();tmMenu(v,t.dataset.step||'');break;
+  case'invshare':{const i=S.inv;if(!i)break;const txt=inviteText(i);
+   if(navigator.share)navigator.share({title:inviteSubj(i),text:txt}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('Einladung kopiert'),()=>toast('Kopieren ging nicht'));break}
+  case'tmnew2':{if(S.tmBusy||!d)break;const n=(d.n||'').trim().replace(/\s+/g,' '),em=(d.email||'').trim().toLowerCase();
+   if(n.length<3||!/\s/.test(n)){toast('Bitte Vor- und Nachnamen eingeben');break}
+   if(em&&!okMail(em)){toast('Die E-Mail stimmt nicht');break}
+   if(em&&!d.evs.length){toast('Bitte mindestens ein Event wählen');break}
+   if(em&&personOf(n,tmByName(n))){toast(n+' hat schon einen Zugang');break}
+   const m=ensureTm(n);if(!m){toast('Mehr als 99 Mitarbeiter gehen nicht');break}
+   const base=d.evs.filter(e=>['lev','man','lin'].includes(e));if(base.length===1)m.st=base[0];else if(d.evs.length===1)m.st=d.evs[0];
+   if(d.art)m.art=d.art;save();
+   if(!em){S.tm={n};S.tmd=null;render();window.scrollTo(0,0);toast(n+' angelegt');break}
+   S.tmBusy=1;render();
+   const j=await acctCall({action:'invite',email:em,name:n,role:d.role==='manager'?'manager':'ma',emp_type:m.art||'',tm:m.id,zk:zslug(n),events:d.evs,send:true,app_url:appLink()});
+   S.tmBusy=0;if(!j){render();break}
+   S.inv={name:n,email:em,temp:j.temp,until:j.until,role:d.role,gate:j.gate||'',mail:!!j.mail,mailErr:j.mail_err||''};S.tm={n};S.tmd=null;S.peopleAt=0;acctLoad(1);render();toInv();
+   if(j.mail)toast('Einladung an '+em+' gesendet');break}
+ }
+});
+app.addEventListener('input',ev=>{
+ const t=ev.target;if(!t.dataset||!t.dataset.tme||!S.tmd)return;S.tmd.email=t.value;
+ const ok=okMail(t.value),b=document.getElementById('tmgo'),h=document.getElementById('tmgoh');
+ if(b&&!S.tmBusy)b.textContent=ok?'Anlegen & einladen':'Anlegen';
+ if(h)h.textContent=ok?'Die Einladung geht an diese E-Mail. Das Einmalpasswort gilt 7 Tage.':'Ohne E-Mail wird nur der Teameintrag angelegt (z. B. für Stunden auf Papier). Den Zugang kannst du später ergänzen.';
+});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')tmShClose()});
+}
+setTimeout(teamBind,0);
+try{document.head.insertAdjacentHTML('beforeend',`<style>
+.tmrl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tmrc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--card);border:2px solid transparent;border-radius:14px;padding:12px;color:var(--ink);font:inherit;cursor:pointer}
+.tmrc.on{border-color:var(--em);background:var(--em2)}
+.tmrc b{font-size:17px}.tmrc small{font-size:13px;color:var(--mute);line-height:1.3}
+.tmdot{display:grid;place-items:center;width:36px;height:36px;margin-right:-6px;border-radius:50%;color:var(--mute);cursor:pointer}
+.tmdot:active{background:var(--soft)}
+.invb{padding:14px}
+.invok{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.invok .ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--pine);color:#fff;font-weight:700;font-size:18px}
+.invok.warn .ic{background:var(--sun)}
+.invok b{display:block;font-size:17px}.invok div{font-size:14px;color:var(--mute);line-height:1.35}
+.invpw{background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:3px}
+.invpw small{font-size:12.5px;color:var(--mute)}.invpw b{font:600 24px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px;user-select:all;-webkit-user-select:all}
+a.btn{display:block;text-align:center;text-decoration:none}
+#tmsh{position:fixed;inset:0;z-index:80;display:none}#tmsh.on{display:block}
+.tmsh-bg{position:absolute;inset:0;background:rgba(0,0,0,.35);animation:wmof .15s}
+.tmsh-c{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px;animation:tmup .22s cubic-bezier(.2,.9,.3,1)}
+@keyframes tmup{from{transform:translateY(40px);opacity:0}}
+.tmsh-g{background:light-dark(rgba(255,255,255,.96),rgba(44,44,46,.96));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.tmsh-h{background:light-dark(rgba(255,255,255,.96),rgba(44,44,46,.96));border-radius:14px 14px 0 0;margin-bottom:-8px;padding:14px 16px 12px;text-align:center;display:flex;flex-direction:column;gap:3px;border-bottom:.5px solid var(--sep)}
+.tmsh-h b{font-size:15px}.tmsh-h span{font-size:13px;color:var(--mute);line-height:1.35}
+.tmsh-h+.tmsh-g{border-radius:0 0 14px 14px}
+.tmsh-g button{border:0;background:none;height:56px;font:400 19px -apple-system,system-ui,sans-serif;color:var(--sky);border-bottom:.5px solid var(--sep);cursor:pointer}
+.tmsh-g button:last-child{border-bottom:0}.tmsh-g button.red{color:var(--red)}.tmsh-g button.cx{font-weight:600}
+.tmsh-g button.busy{opacity:.45}
+.tmdelb{display:block;width:100%;margin:26px 0 0;border:0;border-radius:12px;background:var(--card);color:var(--red);font:400 17px -apple-system,system-ui,sans-serif;height:48px;cursor:pointer}
+</style>`)}catch(e){}
 /* ================= Rechnen ================= */
 function rawStock(items,st){
  const r={},pn={};
@@ -3872,6 +4022,7 @@ function vAcct(n,m,art){
  const P=S.people,head=`<div class="grp"><span>Zugang zur App</span><span>${m&&m.id?esc(m.id):''}</span></div>`;
  if(!P)return head+`<div class="box"><p class="meta" style="padding:12px 0;margin:0">${S.peopleErr?esc(S.peopleErr):'Zugänge werden geladen …'}</p></div>`;
  const p=personOf(n,m),inv=S.inv&&S.inv.name===n?S.inv:null;
+ if(inv&&typeof vInvBox==='function')return head+vInvBox(inv,n);
  if(inv)return head+`<div class="box" style="padding:14px">
   <p class="meta" style="margin:0 0 4px">${inv.reset?'Neues Startpasswort':'Zugang erstellt'} für <b>${esc(inv.email)}</b>:</p>
   <div class="tmp">${esc(inv.temp)}</div>
@@ -4504,7 +4655,7 @@ function vTeam(){
  const rows=names.map(n=>{const m=tmByName(n);return{n,m,z:zertOf(n),hs:personHours(n,ym).reduce((a,x)=>a+x.h,0)}});
  return `<div class="wrap"><div class="hero"><h2>Team</h2><p>Mitarbeiter, Zugänge und Hygiene-Nachweise</p></div>
  <div class="grp"><span>Mitarbeiter</span><span>${rows.length}</span></div>
- <div class="acts">${rows.map(r=>`<button class="act" data-act="tmopen" data-v="${esc(r.n)}">${ini(r.n)}<span class="at"><b>${esc(r.n)}</b><span>${esc([(()=>{const p=personOf(r.n,r.m);return p?roleName(p.role)+(!p.active?' (gesperrt)':p.must_set_pw?' (noch nicht angemeldet)':''):''})(),r.m&&r.m.st?stName(r.m.st):'',r.m&&r.m.art?r.m.art:'',r.hs?fmt(r.hs,1)+' h im '+MONS[+ym.slice(5)-1]:''].filter(Boolean).join(' · ')||'Noch keine Angaben')}</span></span><span class="rt2"><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${typeof pdTag==='function'?pdTag(r.n,r.m):''}${typeof hrTag==='function'?hrTag(r.n,r.m):''}${r.z?'':'<span class="tag e">Hygiene fehlt</span>'}</span>${chev}</span></button>`).join('')||'<p class="meta" style="padding:14px;margin:0">Noch niemand angelegt.</p>'}</div>
+ <div class="acts">${rows.map(r=>`<button class="act" data-act="tmopen" data-v="${esc(r.n)}">${ini(r.n)}<span class="at"><b>${esc(r.n)}</b><span>${esc([(()=>{const p=personOf(r.n,r.m);return p?roleName(p.role)+(!p.active?' (gesperrt)':p.must_set_pw?' (noch nicht angemeldet)':''):''})(),r.m&&r.m.st?stName(r.m.st):'',r.m&&r.m.art?r.m.art:'',r.hs?fmt(r.hs,1)+' h im '+MONS[+ym.slice(5)-1]:''].filter(Boolean).join(' · ')||'Noch keine Angaben')}</span></span><span class="rt2"><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${typeof pdTag==='function'?pdTag(r.n,r.m):''}${typeof hrTag==='function'?hrTag(r.n,r.m):''}${r.z?'':'<span class="tag e">Hygiene fehlt</span>'}</span>${typeof tmMenu==='function'?`<span class="tmdot" data-act="tmmenu" data-v="${esc(r.n)}" role="button" aria-label="Aktionen für ${esc(r.n)}">${TI.dots}</span>`:chev}</span></button>`).join('')||'<p class="meta" style="padding:14px;margin:0">Noch niemand angelegt.</p>'}</div>
  <button class="btn ghost" style="margin-top:10px" data-act="tmopen" data-v="">+ Mitarbeiter anlegen</button>
  ${typeof pdAllBtn==='function'?pdAllBtn():''}
  ${typeof hrBulkBox==='function'?hrBulkBox():''}
@@ -4517,6 +4668,7 @@ function vTeam(){
 }
 function vTm(){
  const key=S.tm,isNew=!!key.isNew,d=S.tmd||(S.tmd={n:'',st:'',art:''});
+ if(isNew&&typeof vTmNew==='function')return vTmNew();
  const n=isNew?d.n:key.n,m=isNew?null:tmByName(n),st=m?m.st:isNew?d.st:guessSt(n),art=m?m.art:isNew?d.art:((DB.cfg||{}).empType||{})[n]||'';
  const z=!isNew&&zertOf(n),ym=S.tmym||todayK().slice(0,7),ph=isNew?[]:personHours(n,ym),sum=ph.reduce((a,x)=>a+x.h,0);
  const code=m&&m.login&&DB.codes&&DB.codes[m.id]?m.id.slice(2)+' '+DB.codes[m.id]:null;
@@ -4539,7 +4691,7 @@ function vTm(){
  <div class="grp"><span>Stunden ${MONS[+ym.slice(5)-1]}</span><span>${fmt(sum,2)} h</span></div>
  <div class="chips" style="margin:0 0 8px"><button class="chip" data-act="tmym" data-v="-1">‹ Vormonat</button>${ym<todayK().slice(0,7)?'<button class="chip" data-act="tmym" data-v="1">Nächster Monat ›</button>':''}</div>
  ${ph.length?`<div class="box kz"><table class="stbl"><tr><th>Tag</th><th>Wo</th><th>Zeit</th><th>Std.</th></tr>${ph.map(x=>`<tr><td>${dkLabel(x.k)}</td><td>${esc(SHORT[x.st]||stName(x.st))}</td><td>${esc(x.b)}–${esc(x.e)}${x.self?' ✎':''}</td><td>${fmt(x.h,2)}</td></tr>`).join('')}</table></div>${ph.some(x=>x.self)?'<p class="meta">✎ = selbst eingetragen</p>':''}`:'<div class="box"><p class="meta" style="padding:12px 0;margin:0">Keine Stunden in diesem Monat.</p></div>'}
- <button class="tx" style="display:block;margin:26px auto 0;color:var(--red);font-size:15px" data-act="tmdel">Aus dem Team entfernen</button>`}
+ ${typeof tmMenu==='function'?`<button class="tmdelb" data-act="tmmenu" data-v="${esc(n)}" data-step="del">Mitarbeiter löschen</button>`:'<button class="tx" style="display:block;margin:26px auto 0;color:var(--red);font-size:15px" data-act="tmdel">Aus dem Team entfernen</button>'}`}
  </div>`;
 }
 
@@ -4691,7 +4843,7 @@ app.addEventListener('click',ev=>{
   case'acreate':{const d=S.ad,n=S.tm&&S.tm.n;if(!d||!n)break;const em=(d.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){toast('Bitte gültige E-Mail eingeben');break}
    if(d.role!=='admin'&&!d.evs.length){toast('Bitte mindestens ein Event wählen');break}
    const m=ensureTm(n);if(!m){toast('Mehr als 99 Mitarbeiter');break}if(d.role==='admin'&&m.art!=='Inhaber')m.art='Inhaber';save();
-   acctCall({action:'invite',email:em,name:n,role:d.role,emp_type:m.art||'',tm:m.id,zk:zslug(n),events:d.role==='admin'?[]:d.evs}).then(j=>{if(!j)return;S.inv={name:n,email:em,temp:j.temp,until:j.until,role:d.role,gate:j.gate||''};S.ad=null;S.peopleAt=0;acctLoad(1);render()});break}
+   acctCall({action:'invite',email:em,name:n,role:d.role,emp_type:m.art||'',tm:m.id,zk:zslug(n),events:d.role==='admin'?[]:d.evs,send:true,app_url:appUrl().replace(/index\.html$/,'')}).then(j=>{if(!j)return;S.inv={name:n,email:em,temp:j.temp,until:j.until,role:d.role,gate:j.gate||'',mail:!!j.mail,mailErr:j.mail_err||''};if(j.mail)toast('Einladung an '+em+' gesendet');S.ad=null;S.peopleAt=0;acctLoad(1);render()});break}
   case'ainvdone':S.inv=null;render();break;
   case'alink':{const p=personOf(S.tm.n,tmByName(S.tm.n));if(!p||!p.gate)break;const txt=`Hallo ${p.name.split(' ')[0]}, hier ist dein Link zur Event-Kitchen-App:\n${appUrl()}#z=${p.gate}\n\nEinladungscode (falls die App danach fragt): ${p.gate}\nAnmelden mit deiner E-Mail und deinem Passwort.`;
    if(navigator.share)navigator.share({text:txt}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('Text kopiert'),()=>toast('Kopieren ging nicht'));break}
@@ -4700,7 +4852,7 @@ app.addEventListener('click',ev=>{
   case'aurole':{const p=personOf(S.tm.n,tmByName(S.tm.n));if(!p||p.role===v)break;acctCall({action:'update',uid:p.id,role:v}).then(j=>{if(j){p.role=v;toast('Rolle geändert – '+p.name.split(' ')[0]+' muss sich neu anmelden');acctLoad(1)}render()});break}
   case'auev':{const p=personOf(S.tm.n,tmByName(S.tm.n));if(!p)break;const L=p.events.includes(v)?p.events.filter(x=>x!==v):p.events.concat(v);const old=p.events;p.events=L;render();acctCall({action:'update',uid:p.id,events:L}).then(j=>{if(!j){p.events=old;render()}});break}
   case'areset':case'amfa':{const p=personOf(S.tm.n,tmByName(S.tm.n));if(!p)break;if(!S.arc||S.arc!==act+p.id||Date.now()-S.arcAt>3000){S.arc=act+p.id;S.arcAt=Date.now();toast(act==='amfa'?'Zum Zurücksetzen von 2-Faktor nochmal tippen':'Für neues Startpasswort nochmal tippen');break}S.arc=null;
-   acctCall({action:'reset',uid:p.id,mfa:act==='amfa'}).then(j=>{if(!j)return;S.inv={name:p.name,email:p.email,temp:j.temp,until:j.until,role:p.role,reset:1,gate:j.gate||''};acctLoad(1);render()});break}
+   acctCall({action:'reset',uid:p.id,mfa:act==='amfa',send:true,app_url:appUrl().replace(/index\.html$/,'')}).then(j=>{if(!j)return;S.inv={name:p.name,email:p.email,temp:j.temp,until:j.until,role:p.role,reset:1,gate:j.gate||'',mail:!!j.mail,mailErr:j.mail_err||''};if(j.mail)toast('Neue Einladung an '+p.email+' gesendet');acctLoad(1);render()});break}
   case'alock':{const p=personOf(S.tm.n,tmByName(S.tm.n));if(!p)break;if(p.active&&(!S.arc||S.arc!=='lock'+p.id||Date.now()-S.arcAt>3000)){S.arc='lock'+p.id;S.arcAt=Date.now();toast('Zum Sperren nochmal tippen');break}S.arc=null;
    acctCall({action:'lock',uid:p.id,active:!p.active}).then(j=>{if(!j)return;p.active=!p.active;toast(p.active?'Entsperrt':'Gesperrt – ist sofort abgemeldet');acctLoad(1);render()});break}
   case'aremove':{const p=personOf(S.tm.n,tmByName(S.tm.n));if(!p)break;if(!S.arc||S.arc!=='rm'+p.id||Date.now()-S.arcAt>3000){S.arc='rm'+p.id;S.arcAt=Date.now();toast('Zugang endgültig löschen? Nochmal tippen');break}S.arc=null;
