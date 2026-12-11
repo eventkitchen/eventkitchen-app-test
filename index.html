@@ -885,7 +885,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261207123135';
+const BUILD='20261207133808';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2824,7 +2824,7 @@ async function socUpload(file,aud,story){
 function socAuds(){const L=(CHT.list||[]).filter(c=>c.kind==='ev').map(c=>c.chat);return['all'].concat(L)}
 function socStart(file,mode){
  if(!file)return;if(SOC.post&&SOC.post.prev)URL.revokeObjectURL(SOC.post.prev);
- const ev=chatDefaultEv(),A=socAuds();
+ const ev=S.mev?'ev:'+S.mev:(!S.chats&&S.st&&typeof SN!=='undefined'&&SN[S.st]?'ev:'+S.st:chatDefaultEv()),A=socAuds();
  S.post={mode,isVid:/^video\//.test(file.type),prev:URL.createObjectURL(file),aud:mode==='story'?'all':(ev&&A.includes(ev)?ev:'all'),cap:''};SOC.file=file;
  S.chats=1;S.chat=null;S.chatNew=0;S.cmt=null;render();window.scrollTo(0,0);
 }
@@ -2959,6 +2959,7 @@ function vFeed(){
  ${!L?'<p class="fend">Feed lädt …</p>':L.map(p=>postHTML(p)).join('')}</div>`;
  return `<div class="wrap feed ig">
  <div class="ig-st">${storyRow()}</div>
+ <label class="ig-upl">${SI.add}<span><b>Foto oder Video hochladen</b><small>Erscheint hier und im Chat deines Events</small></span><input type="file" accept="image/*,video/*" data-socf="post" hidden></label>
  ${evc.length?`<div class="ig-f"><button class="${fl?'':'on'}" data-act="ifl" data-v="">Alle</button>${evc.map(c=>`<button class="${fl===c?'on':''}" data-act="ifl" data-v="${esc(c)}">${esc(audName(c))}</button>`).join('')}</div>`:''}
  ${me&&!me.a&&!S.avHide?`<label class="ig-hint">${av(AUTH.uid,38)}<span class="ig-ht"><b>Zeig dich dem Team!</b>Profilbild hinzufügen</span><button data-act="avhide">Später</button><input type="file" accept="image/*" data-socf="avatar" hidden></label>`:''}
  ${!L?'<p class="fend">Lädt …</p>':!L.length?`<div class="ig-empty"><span class="ig-ring">${SI.cam}</span><b>Noch keine Beiträge</b><span>Teil das erste Foto vom Stand, vom Aufbau oder vom Team-Essen!</span><label class="ig-cta">Foto oder Video teilen<input type="file" accept="image/*,video/*" data-socf="post" hidden></label></div>`:L.map(p=>postHTML(p)).join('')}
@@ -3003,6 +3004,7 @@ html:has(.ig),body:has(.ig){background:var(--card)}
 .ig-f{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 2px;padding:0 16px 2px;scrollbar-width:none}.ig-f::-webkit-scrollbar{display:none}
 .ig-f button{flex:none;border:1px solid light-dark(#DBDBDB,#363636);background:none;border-radius:9px;padding:6px 14px;font:600 14px -apple-system,system-ui,sans-serif;color:var(--ink)}
 .ig-f button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.ig-upl{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#0095F6;color:#fff;cursor:pointer}.ig-upl svg{flex:none}.ig-upl span{display:flex;flex-direction:column}.ig-upl b{font-size:16px}.ig-upl small{font-size:12.5px;opacity:.9}
 .ig-hint{display:flex;align-items:center;gap:10px;margin:12px 0 2px;padding:10px 12px;border-radius:14px;background:light-dark(#FAFAFA,#121212);border:1px solid light-dark(#EFEFEF,#262626);font-size:14px;cursor:pointer}
 .ig-hint>.ig-ht{flex:1;display:flex;flex-direction:column}.ig-hint b{font-size:14.5px}
 .ig-hint button{border:0;background:light-dark(#EFEFEF,#262626);color:var(--ink);border-radius:8px;padding:7px 12px;font:600 14px -apple-system,system-ui,sans-serif}
@@ -3208,6 +3210,7 @@ try{document.head.insertAdjacentHTML('beforeend',`<style>
 @keyframes lvp{50%{opacity:.35}}
 .evtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .evtile{background:var(--card);border:0;border-radius:16px;padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;color:var(--ink);font:inherit;cursor:pointer;min-height:104px}
+.evup{display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#f9ce34 -20%,#ee2a7b 45%,#6228d7 120%);color:#fff;cursor:pointer}.evup svg{flex:none;width:30px;height:30px}.evup span{display:flex;flex-direction:column}.evup b{font-size:17px}.evup small{font-size:13px;opacity:.9}
 .evtile b{font-size:16px}.evtile span{color:var(--mute);font-size:13px;line-height:1.3}
 .kal .kh{display:flex;align-items:center;justify-content:space-between;margin:6px 0 8px}
 .kal .kh h2{margin:0;font-size:28px;letter-spacing:-.5px}.kal .kh h2 small{color:var(--red);font-weight:700}
@@ -3345,7 +3348,8 @@ function vMaEvPage(){
  ${tile('hyg','shield','Hygiene-Kontrolle','Temperaturen und dein Nachweis')}
  ${tile('prep','p_sosse','Vorbereiten',V&&V.items?V.items.length+' Sachen · '+when(V.ts):'Noch keine Liste')}
  ${tile('waste','trash','Entsorgt','Was weggeworfen wurde')}
- </div></div>`;
+ </div>
+ <label class="evup">${ui.cam}<span><b>Fotos & Videos hochladen</b><small>Für Instamaterial und den Event-Chat</small></span><input type="file" accept="image/*,video/*" data-socf="post" hidden></label></div>`;
 }
 function vMaHyg(ev){
  const zk=myZk(),zz=(DB.zert||{})[zk],days=tempDays(ev).slice(0,6);
@@ -3400,7 +3404,7 @@ function standView2(){
  const sub={heute:'',zaehlen:'Bestand zählen',vorbereiten:'Vorbereiten',entsorgt:'Entsorgt',einkauf:'Einkauf',abend:'Abendabschluss',hyg:'Hygiene-Kontrolle',plan:'Schichtplan'}[S.tab]||'';
  const v={heute:vHeute,zaehlen:vCount,vorbereiten:vPrep,entsorgt:vWaste,einkauf:vShop,abend:vAbend,hyg:()=>vHyg(S.st),plan:()=>vPlan(S.st)}[S.tab]||vHeute;
  const left=S.tab==='heute'||!sub?(S.asChef?backTo('tochef','Übersicht'):backTo('nv','Events','home')):backTo('tab','Event','heute');
- return top(s.n,sub,left)+`<main>${v()}</main>`;
+ return top(s.n,sub,left)+`<main>${v()}${S.tab==='heute'||!sub?`<div class="wrap"><label class="evup">${ui.cam}<span><b>Fotos & Videos hochladen</b><small>Für Instamaterial und den Event-Chat</small></span><input type="file" accept="image/*,video/*" data-socf="post" hidden></label></div>`:''}</main>`;
 }
 
 /* ---------- Kalender ---------- */
