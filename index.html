@@ -142,7 +142,10 @@ main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 .person{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .person .times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 .person label{font-size:13px;color:var(--mute)}
-.person input[type=time]{width:100%;height:40px;border:0;border-radius:9px;background:var(--soft);font-size:17px;font-weight:500;text-align:center;padding:0 6px;margin-top:3px}
+.times select.tq{width:100%;height:44px;border:0;border-radius:10px;background:var(--soft);font-size:17px;font-weight:500;padding:0 6px;margin-top:3px}
+.sfs .times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}.sfs .times label{font-size:13px;color:var(--mute)}
+.person input[type=time],.person select.tq{width:100%;height:40px;border:0;border-radius:9px;background:var(--soft);font-size:17px;font-weight:500;text-align:center;padding:0 6px;margin-top:3px}
+select.tq{-webkit-appearance:none;appearance:none;text-align:center;text-align-last:center;color:var(--ink);font-family:inherit;cursor:pointer}
 .person .chips{margin-left:0}
 .hrs{font-size:17px;font-weight:600}
 .pdays{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;margin:8px 0}
@@ -165,7 +168,7 @@ tr.lgh td{font-size:12.5px;font-weight:600;color:var(--mute);text-transform:uppe
 .mz input[type=date],.mz input[type=text]{width:100%;height:44px;border:0;border-radius:10px;background:var(--soft);font-size:17px;padding:0 12px;color:var(--ink);-webkit-appearance:none;appearance:none}
 .mz .times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
 .mz .times label{font-size:13px;color:var(--mute)}
-.mz input[type=time],.mz .times input[type=date]{width:100%;height:44px;border:0;border-radius:10px;background:var(--soft);font-size:17px;font-weight:500;text-align:center;padding:0 6px;margin-top:3px;color:var(--ink)}
+.mz input[type=time],.mz select.tq,.mz .times input[type=date]{width:100%;height:44px;border:0;border-radius:10px;background:var(--soft);font-size:17px;font-weight:500;text-align:center;padding:0 6px;margin-top:3px;color:var(--ink)}
 .mz .total{background:var(--soft);margin:14px 0 8px}
 .mz .total b{font-size:22px}
 .mz .chips{margin:0}
@@ -885,7 +888,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261207133808';
+const BUILD='20261212104305';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3506,7 +3509,7 @@ function vSf(){
  return `<div class="sfov" data-act="sfx"><div class="sfs" data-act="noop"><h3>${F.id?'Schicht ändern':'Neue Schicht'}<button data-act="sfx">Schließen</button></h3>
  <p class="meta" style="margin:0 0 10px">${esc(F.n)} · ${WDL[kd(F.d).getDay()]}, ${dLong(F.d)}</p>
  <div class="fld"><span>Event</span><div class="chips">${evs.map(id=>`<button class="chip ${F.ev===id?'on':''}" data-act="sfev" data-v="${esc(id)}">${esc(stName(id))}</button>`).join('')||'<span class="meta">An diesem Tag läuft kein Event.</span>'}</div></div>
- <div class="times"><label>Beginn<input type="time" data-sff="b" value="${esc(F.b)}"></label><label>Ende<input type="time" data-sff="e" value="${esc(F.e)}"></label></div>
+ <div class="times"><label>Beginn${tsel('data-sff="b"',F.b)}</label><label>Ende${tsel('data-sff="e"',F.e)}</label></div>
  <div class="fld"><span>Pause</span><div class="chips">${[0,15,30,45,60].map(m=>`<button class="chip ${(+F.pa||0)===m?'on':''}" data-act="sfpa" data-v="${m}">${m} Min.</button>`).join('')}</div></div>
  <label class="fld"><span>Notiz (optional)</span><input data-sff="t" value="${esc(F.t||'')}" maxlength="40" placeholder="z. B. Aufbau, Kasse, Ofen"></label>
  <div class="total"><span>Arbeitszeit</span><b id="sfh">${fmt(h,2)} h</b></div>
@@ -3594,7 +3597,7 @@ app.addEventListener('click',ev=>{
   case'scopy':sfCopy();break;
  }
 });
-app.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.sff&&S.sf){S.sf[t.dataset.sff]=t.value;const el=document.getElementById('sfh');if(el)el.textContent=fmt(hoursOf(S.sf.b,S.sf.e,S.sf.pa),2)+' h'}});
+['input','change'].forEach(ty=>app.addEventListener(ty,ev=>{const t=ev.target;if(t.dataset&&t.dataset.sff&&S.sf){S.sf[t.dataset.sff]=t.value;const el=document.getElementById('sfh');if(el)el.textContent=fmt(hoursOf(S.sf.b,S.sf.e,S.sf.pa),2)+' h'}}));
 }
 setTimeout(navBind,0);
 
@@ -4005,7 +4008,7 @@ function vPlan(ev){
   <label class="fld"><span>Tag</span><input type="date" data-pf="d" value="${esc(F.d)}" min="${esc(from)}" max="${esc(to)}"></label>
   <div class="fld"><span>Wer?</span><div class="chips">${PP.map((x,i)=>`<button class="chip ${F.n===x.n?'on':''}" data-act="pfn" data-v="${i}">${esc(x.n)}</button>`).join('')||'<span class="meta">Noch niemand diesem Event zugeordnet.</span>'}</div>
    ${teamList().some(m=>!PP.some(x=>x.n===m.n))?`<select data-pf="o" style="margin-top:8px"><option value="">Andere Person aus dem Team …</option>${teamList().filter(m=>!PP.some(x=>x.n===m.n)).map(m=>`<option value="${esc(m.id)}" ${F.n===m.n?'selected':''}>${esc(m.n)}</option>`).join('')}</select>`:''}</div>
-  <div class="times"><label>Beginn<input type="time" data-pf="b" value="${esc(F.b)}"></label><label>Ende<input type="time" data-pf="e" value="${esc(F.e)}"></label></div>
+  <div class="times"><label>Beginn${tsel('data-pf="b"',F.b)}</label><label>Ende${tsel('data-pf="e"',F.e)}</label></div>
   <div class="fld"><span>Pause</span><div class="chips">${[0,15,30,45,60].map(m=>`<button class="chip ${(+F.pa||0)===m?'on':''}" data-act="pfpa" data-v="${m}">${m} Min.</button>`).join('')}</div></div>
   <label class="fld"><span>Aufgabe (optional)</span><input data-pf="t" value="${esc(F.t||'')}" placeholder="z. B. Aufbau, Ofen, Kasse" autocomplete="off" maxlength="40"></label>
   <button class="btn" data-act="pfsave">Schicht eintragen</button></div>
@@ -4350,7 +4353,7 @@ function vAbend(){
  ${B.adding?`<div class="fld" style="display:flex;gap:8px"><input data-newname="1" value="${esc(B.newName)}" placeholder="Vor- und Nachname" style="flex:1"><button class="chip em on" data-act="ppsave" style="height:48px">Hinzufügen</button></div>`:''}
  <div style="margin-top:12px">${ppl.map(n=>{const p=B.people[n],h=hoursOf(p.b,p.e,p.pa),g=mins(p.b,p.e)/60,pa=+p.pa||0;
   return `<div class="person"><div class="rt">${icon('clock',30,'var(--plum2)')}<div class="rn"><b>${esc(n)}</b><span>Pause ${pa} Min.</span></div><span class="hrs">${fmt(h,2)} h</span></div>
-  <div class="times"><label>Beginn<input type="time" data-pt="${esc(n)}|b" value="${esc(p.b)}"></label><label>Ende<input type="time" data-pt="${esc(n)}|e" value="${esc(p.e)}"></label></div>
+  <div class="times"><label>Beginn${tsel(`data-pt="${esc(n)}|b"`,p.b)}</label><label>Ende${tsel(`data-pt="${esc(n)}|e"`,p.e)}</label></div>
   <div class="chips">${[0,15,30,45,60,90].map(m=>`<button class="chip ${pa===m?'on':''}" data-act="ppa" data-v="${esc(n)}" data-m="${m}">${m} Min.</button>`).join('')}</div></div>`}).join('')}</div>
  </div><div class="foot"><div class="wrap"><button class="btn dark" data-act="absend" aria-disabled="${ok?'false':'true'}">${ok?'Abschluss senden':sum>0?'Zeiten vervollständigen':'Umsatz eintragen'}</button></div></div>`;
 }
@@ -4609,7 +4612,11 @@ function vHyg(st){
 
 /* ================= Mitarbeiter: eigene Stunden ================= */
 function maPlaces(k){const mine=new Set(myEvs()),B=STANDS.filter(s=>mine.has(s.id)),L=B.filter(s=>{const p=periodOf(s.id);return p&&p.from<=k&&k<=p.to});return L.length?L:B}
-function maForm(k,E){const sh=myShiftOn(k);if(sh)return{k,st:sh.ev,b:sh.b,e:sh.e,pa:+sh.pa||0,orig:null};const ks=Object.keys(E||{}).sort(),last=ks.length?E[ks[ks.length-1]]:null;return{k,st:last?last.st:'',b:last?last.b:'10:00',e:last?last.e:'20:00',pa:last?+last.pa||0:30,orig:null}}
+/* Uhrzeiten nur in Viertelstunden (Liste beginnt um 06:00, damit Schichten bis nach Mitternacht am Stück stehen) */
+const QT=Array.from({length:96},(_,i)=>{const m=(i*15+360)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')});
+function tsel(at,v){v=String(v||'');const ok=/^\d\d:\d\d$/.test(v),L=ok&&!QT.includes(v)?QT.concat(v).sort((a,b)=>mins('06:00',a)-mins('06:00',b)):QT;return`<select class="tq" ${at}>${ok?'':'<option value="" selected disabled>–:–</option>'}${L.map(x=>`<option value="${x}"${x===v?' selected':''}>${x}</option>`).join('')}</select>`}
+const q15=t=>{if(!/^\d\d:\d\d$/.test(t||''))return t;const m=Math.round((+t.slice(0,2)*60+ +t.slice(3))/15)*15%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function maForm(k,E){const sh=myShiftOn(k);if(sh)return{k,st:sh.ev,b:sh.b,e:sh.e,pa:+sh.pa||0,orig:null};const ks=Object.keys(E||{}).sort(),last=ks.length?E[ks[ks.length-1]]:null;return{k,st:last?last.st:'',b:last?q15(last.b):'10:00',e:last?q15(last.e):'20:00',pa:last?+last.pa||0:30,orig:null}}
 function maWarn(F){const h=hoursOf(F.b,F.e,F.pa),pa=+F.pa||0;return h>10?'Mehr als 10 Stunden – bitte prüfen.':h>9&&pa<45?'Hinweis: Ab 9 Stunden sind 45 Minuten Pause vorgeschrieben.':h>6&&pa<30?'Hinweis: Ab 6 Stunden sind 30 Minuten Pause vorgeschrieben.':''}
 function vMa(){
  const id=S.st,z=DB.zeit[id]||(DB.zeit[id]={e:{}}),E=z.e||(z.e={});
@@ -4633,7 +4640,7 @@ function vMa(){
  <div class="box mz">
   <label class="fld"><span>Datum</span><input type="date" data-mf="k" value="${esc(F.k)}" max="${todayK()}"></label>
   <div class="fld"><span>Wo warst du?</span><div class="chips">${pl.map(s=>`<button class="chip ${F.st===s.id?'on':''}" data-act="mfst" data-v="${s.id}">${esc(s.n)}</button>`).join('')}</div></div>
-  <div class="times"><label>Beginn<input type="time" data-mf="b" value="${esc(F.b)}"></label><label>Ende<input type="time" data-mf="e" value="${esc(F.e)}"></label></div>
+  <div class="times"><label>Beginn${tsel('data-mf="b"',F.b)}</label><label>Ende${tsel('data-mf="e"',F.e)}</label></div>
   <div class="fld" style="margin-bottom:0"><span>Pause</span><div class="chips">${[0,15,30,45,60].map(m=>`<button class="chip ${(+F.pa||0)===m?'on':''}" data-act="mfpa" data-v="${m}">${m} Min.</button>`).join('')}</div></div>
   <div class="total"><span>Arbeitszeit</span><b id="mfh">${fmt(h,2)} h</b></div>
   <p class="mwarn" id="mfw">${esc(maWarn(F))}</p>
@@ -5004,6 +5011,8 @@ app.addEventListener('change',ev=>{const t=ev.target;
  if(t.dataset.zdself){const k=myZk();if(DB.zert&&DB.zert[k]){DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},DB.zert[k],{d:t.value||null})});save();toast('Datum gespeichert')}return}
  if(t.dataset.zd!==undefined){const k=zslug(t.dataset.zd);if(DB.zert&&DB.zert[k]){DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},DB.zert[k],{d:t.value||null})});save();toast('Datum gespeichert')}return}
  if(t.dataset.mf==='k'){S.mf.k=t.value;if(!S.mf.orig){const sh=myShiftOn(t.value);if(sh)Object.assign(S.mf,{st:sh.ev,b:sh.b,e:sh.e,pa:+sh.pa||0})}render();return}
+ if(t.dataset.mf&&t.dataset.mf!=='k'&&S.mf){S.mf[t.dataset.mf]=t.value;const el=document.getElementById('mfh');if(el)el.textContent=fmt(hoursOf(S.mf.b,S.mf.e,S.mf.pa),2)+' h';const w=document.getElementById('mfw');if(w)w.textContent=maWarn(S.mf);return}
+ if((t.dataset.pf==='b'||t.dataset.pf==='e')&&S.pf){S.pf[t.dataset.pf]=t.value;return}
  if(t.dataset.pf==='d'){S.pf.d=t.value;render();return}
  if(t.dataset.pf==='o'){const m=tmById(t.value);if(m){S.pf.n=m.n;S.pf.tm=m.id}render();return}
  if(t.dataset.aimg&&t.files&&t.files[0]){const id=t.dataset.aimg,fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const z=192,c=document.createElement('canvas');c.width=c.height=z;const m=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,z,z);DB.img[id]=c.toDataURL('image/jpeg',.78);save();toast('Foto gespeichert');render()};img.src=fr.result};fr.readAsDataURL(t.files[0]);return}
