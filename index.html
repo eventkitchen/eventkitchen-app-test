@@ -888,7 +888,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261212104305';
+const BUILD='20261213105359';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3624,8 +3624,8 @@ function vTmNew(){
  <label class="fld"><span>Vor- und Nachname</span><input data-tmn="1" value="${esc(d.n)}" autocomplete="off" autocapitalize="words" placeholder="z. B. Lena Maier"></label>
  <label class="fld" style="margin-bottom:2px"><span>E-Mail</span><input type="email" data-tme="1" value="${esc(d.email)}" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="name@beispiel.de"></label></div>
  <div class="grp"><span>Berechtigung</span></div>
- <div class="tmrl">${[['ma','Mitarbeiter','Stunden, Schichtplan, Chat, Hygiene, Vorbereiten'],['manager','Manager','dazu Bestand zählen, Einkauf, Abendabschluss']].map(([k,l,t])=>`<button class="tmrc ${d.role===k?'on':''}" data-act="tmrole2" data-v="${k}"><span class="ck ${d.role===k?'on':''}">${ui.check}</span><b>${l}</b><small>${t}</small></button>`).join('')}</div>
- <div class="grp"><span>Arbeitet bei</span><span>${d.evs.length?d.evs.length+' gewählt':'sieht nur diese Events'}</span></div>
+ <div class="tmrl">${[['ma','Mitarbeiter','Stunden, Schichtplan, Chat, Hygiene, Vorbereiten'],['manager','Manager','dazu Bestand zählen, Einkauf, Abendabschluss'],['admin','Admin (Geschäftsführung)','alles wie Mathis: Team anlegen, Schichtpläne, Auswertungen. Mit 2-Faktor-Schutz']].map(([k,l,t])=>`<button class="tmrc ${d.role===k?'on':''}" data-act="tmrole2" data-v="${k}"><span class="ck ${d.role===k?'on':''}">${ui.check}</span><b>${l}</b><small>${t}</small></button>`).join('')}</div>
+ <div class="grp"><span>Arbeitet bei</span><span>${d.role==='admin'?'Admin sieht alle Events':d.evs.length?d.evs.length+' gewählt':'sieht nur diese Events'}</span></div>
  <div class="chips" style="margin:0">${evChoices(d.evs).map(s=>`<button class="chip ${d.evs.includes(s.id)?'on':''}" data-act="tmev2" data-v="${s.id}">${esc(s.n)}</button>`).join('')}</div>
  <div class="grp"><span>Beschäftigung</span></div>
  <div class="chips" style="margin:0">${ARTEN.filter(a=>a!=='Inhaber').map(a=>`<button class="chip ${d.art===a?'on':''}" data-act="tmart2" data-v="${a}">${a}</button>`).join('')}</div>
@@ -3700,14 +3700,14 @@ app.addEventListener('click',async ev=>{
   case'tmnew2':{if(S.tmBusy||!d)break;const n=(d.n||'').trim().replace(/\s+/g,' '),em=(d.email||'').trim().toLowerCase();
    if(n.length<3||!/\s/.test(n)){toast('Bitte Vor- und Nachnamen eingeben');break}
    if(em&&!okMail(em)){toast('Die E-Mail stimmt nicht');break}
-   if(em&&!d.evs.length){toast('Bitte mindestens ein Event wählen');break}
+   if(em&&d.role!=='admin'&&!d.evs.length){toast('Bitte mindestens ein Event wählen');break}
    if(em&&personOf(n,tmByName(n))){toast(n+' hat schon einen Zugang');break}
    const m=ensureTm(n);if(!m){toast('Mehr als 99 Mitarbeiter gehen nicht');break}
    const base=d.evs.filter(e=>['lev','man','lin'].includes(e));if(base.length===1)m.st=base[0];else if(d.evs.length===1)m.st=d.evs[0];
    if(d.art)m.art=d.art;save();
    if(!em){S.tm={n};S.tmd=null;render();window.scrollTo(0,0);toast(n+' angelegt');break}
    S.tmBusy=1;render();
-   const j=await acctCall({action:'invite',email:em,name:n,role:d.role==='manager'?'manager':'ma',emp_type:m.art||'',tm:m.id,zk:zslug(n),events:d.evs,send:true,app_url:appLink()});
+   const j=await acctCall({action:'invite',email:em,name:n,role:d.role==='admin'?'admin':d.role==='manager'?'manager':'ma',emp_type:m.art||'',tm:m.id,zk:zslug(n),events:d.evs,send:true,app_url:appLink()});
    S.tmBusy=0;if(!j){render();break}
    S.inv={name:n,email:em,temp:j.temp,until:j.until,role:d.role,gate:j.gate||'',mail:!!j.mail,mailErr:j.mail_err||''};S.tm={n};S.tmd=null;S.peopleAt=0;acctLoad(1);render();toInv();
    if(j.mail)toast('Einladung an '+em+' gesendet');break}
