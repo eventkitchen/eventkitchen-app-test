@@ -902,7 +902,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261229173000';
+const BUILD='20261229190000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3975,10 +3975,16 @@ function wxBox(ev){
  const wd=k=>k===tk?'Heute':k===addD(tk,1)?'Morgen':WD[new Date(k+'T12:00').getDay()];
  const mm=r=>fmt(r,r<10?1:0)+' mm';
  const warn=[];D.slice(0,2).forEach(x=>{const w=wd(x.k);if(x.gust>=60)warn.push(`${w} Sturmböen bis ${x.gust} km/h – Hütte und Schirme sichern`);else if(x.gust>=45)warn.push(`${w} Böen bis ${x.gust} km/h`);if(x.min<=-3)warn.push(`${w} Frost bis ${fmt(x.min,0)} °C – Wasser schützen`);if(x.max>=30)warn.push(`${w} bis ${fmt(x.max,0)} °C – Kühlung prüfen, viel trinken`)});
- return `<div class="wx"><div class="wxn"><span class="wxi">${WXI[(n&&n.icon)||t.icon]||'🌡️'}</span><span class="wxt">${fmt(n&&n.t!=null?n.t:t.max,0)}°</span><span class="wxs"><b style="color:var(--ink)">${esc(d.ort||stName(ev))}</b><br>${wd(t.k)} ${fmt(t.min,0)}° bis ${fmt(t.max,0)}°${t.rain>=0.2?' · '+mm(t.rain)+' Regen':' · trocken'}${t.pp!=null&&t.pp>=30?' ('+t.pp+' %)':''}</span></div>
+ return `<div class="wx" data-act="wxopen" data-v="${esc(ev)}" style="cursor:pointer"><div class="wxn"><span class="wxi">${WXI[(n&&n.icon)||t.icon]||'🌡️'}</span><span class="wxt">${fmt(n&&n.t!=null?n.t:t.max,0)}°</span><span class="wxs"><b style="color:var(--ink)">${esc(d.ort||stName(ev))}</b><br>${wd(t.k)} ${fmt(t.min,0)}° bis ${fmt(t.max,0)}°${t.rain>=0.2?' · '+mm(t.rain)+' Regen':' · trocken'}${t.pp!=null&&t.pp>=30?' ('+t.pp+' %)':''}</span></div>
  ${D.length>1?`<div class="wxd">${D.slice(1).map(x=>`<div>${wd(x.k)}<b>${WXI[x.icon]||''} ${fmt(x.max,0)}°</b>${fmt(x.min,0)}°${x.rain>=0.2?' · '+mm(x.rain):''}</div>`).join('')}</div>`:''}
- ${warn.length?`<div class="wxw">${warn.map(esc).join('<br>')}</div>`:''}<div class="wxq">Wetterdaten: Deutscher Wetterdienst</div></div>`;
+ ${warn.length?`<div class="wxw">${warn.map(esc).join('<br>')}</div>`:''}<div class="wxq">Wetterdaten: Deutscher Wetterdienst · antippen für alle Tage</div></div>`;
 }
+function vWxD(){const ev=S.wxd;const d=ev&&wxGet(ev);if(!d)return'';
+ const tk=todayK(),D=d.days.filter(x=>x.k>=tk);
+ const wd=k=>k===tk?'Heute':k===addD(tk,1)?'Morgen':WD[new Date(k+'T12:00').getDay()]+' '+k.slice(8,10)+'.'+k.slice(5,7)+'.';
+ const row=x=>{const w=[];if(x.gust>=45)w.push('Böen '+x.gust+' km/h');if(x.min<=-3)w.push('Frost');if(x.max>=30)w.push('Hitze');
+  return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)"><span style="font-size:26px;width:34px;text-align:center">${WXI[x.icon]||'🌡️'}</span><span style="flex:1;text-align:left"><b>${esc(wd(x.k))}</b><br><span style="color:var(--mute);font-size:14px">${x.rain>=0.2?fmt(x.rain,x.rain<10?1:0)+' mm Regen':'trocken'}${x.pp!=null?' · '+x.pp+' %':''}${x.gust!=null?' · Böen '+x.gust+' km/h':''}</span>${w.length?`<br><span style="color:var(--err,#c0392b);font-size:13px">${esc(w.join(' · '))}</span>`:''}</span><span style="font-size:17px"><b>${fmt(x.max,0)}°</b> <span style="color:var(--mute)">${fmt(x.min,0)}°</span></span></div>`};
+ return `<div class="cfm" data-act="wxclose"><div data-stop="1" style="text-align:left;max-height:80vh;overflow:auto"><h3 style="text-align:center">Wetter ${esc(d.ort||stName(ev))}</h3>${D.map(row).join('')}<p class="meta" style="text-align:center;margin:10px 0">Wetterdaten: Deutscher Wetterdienst</p><button class="btn ghost" data-act="wxclose">Schließen</button></div></div>`}
 
 /* Bestätigung (statt Browser-Dialog) */
 function vCfm(){const c=S.cfm;if(!c)return'';return `<div class="cfm" data-act="cfmno"><div data-stop="1">${c.ic?icon(c.ic,44):''}<h3>${esc(c.t)}</h3><p>${esc(c.d||'')}</p><button class="btn" data-act="cfmok">${esc(c.yes||'Ja')}</button><button class="btn ghost" data-act="cfmno">Abbrechen</button></div></div>`}
@@ -4411,7 +4417,7 @@ function vOverview(){
  ${typeof wkChefCard==='function'?wkChefCard():''}
  ${todo.length?`<div class="grp"><span>Zu erledigen</span></div><div class="acts">${todo.map(x=>`<button class="act" data-act="${x.act}" data-v="${x.v}">${icon(x.ic,30)}<span class="at"><b>${esc(x.t)}</b><span>${esc(x.d)}</span></span><span class="rt2">${chev}</span></button>`).join('')}</div>`:''}
  ${typeof repBox==='function'?repBox():''}
- ${warn.length?`<div class="grp"><span>Verbrauch zu hoch</span><span>pro Dinnele</span></div>${warn.map(({s,o})=>{const tot=o.items.reduce((a,x)=>a+x.cost,0);return`<div class="box wv"><div class="wvh">${icon(s.id,30)}<span class="t"><b>${s.n}</b><span>${when(o.u.from).slice(3,10)}–${when(o.u.to).slice(3,10)} · ≈ ${eur(tot)} Mehrkosten</span></span></div>
+ ${warn.length?`<div class="grp"><span>Verbrauch zu hoch</span><span>pro Dinnele</span></div>${warn.map(({s,o})=>{const tot=o.items.reduce((a,x)=>a+x.cost,0);return`<div class="box wv"><div class="wvh" data-act="open" data-v="${s.id}" style="cursor:pointer">${icon(s.id,30)}<span class="t"><b>${s.n}</b><span>${when(o.u.from).slice(3,10)}–${when(o.u.to).slice(3,10)} · ≈ ${eur(tot)} Mehrkosten</span></span></div>
  ${o.items.map(x=>`<div class="wvr"><div class="wvl"><b>${esc(x.n)}</b><span>${fmt(x.per,0)} g statt ${fmt(x.soll,0)} g${(()=>{const op=othersPer(s.id,x.id);return op?' · andere Ø '+fmt(op,0)+' g':''})()}</span><span class="tag e">+${fmt(x.over*100,0)} %</span></div></div>`).join('')}
  <button class="btn ghost wvb" data-act="warnsend" data-v="${s.id}">Hinweis an ${s.n} senden</button></div>`}).join('')}`:''}
  <div class="grp"><span>Mitteilungen</span><span>erscheinen in der App</span></div>
@@ -4939,6 +4945,7 @@ function render(){
  if(S.zv){const z=(DB.zert||{})[S.zv];if(z)h+=`<div class="zov" data-act="zclose"><b>${esc(z.n||'')}${z.d?' · Belehrung vom '+dLong(z.d):''}</b><img src="${z.img}" alt="Hygiene-Nachweis"><button data-act="zclose">Schließen</button></div>`}
  if(S.newVer)h+=`<button class="updbar" data-act="reload">Neue Version da – antippen zum Laden</button>`;
  if(S.cfm)h+=vCfm();
+ if(S.wxd)h+=vWxD();
  if(S.role&&LIVE&&!NET)h+=`<div class="offl">Offline · wird übertragen, sobald wieder Netz da ist</div>`;
  if(S.toast)h+=`<div class="toast">${esc(S.toast)}</div>`;
  app.innerHTML=h;
@@ -5058,6 +5065,8 @@ app.addEventListener('click',ev=>{
   case'pfdel':{if(!S.pdel||S.pdel!==v||Date.now()-S.pdelAt>3000){S.pdel=v;S.pdelAt=Date.now();toast('Zum Löschen nochmal tippen');break}S.pdel=null;
    for(const ev in DB.schicht||{}){const L=shiftsOf(ev);if(L.some(x=>x.id===v))DB.schicht[ev]={l:L.filter(x=>x.id!==v)}}save();toast('Schicht gelöscht');break}
   case'pfnotify':{notify(['team:'+v],'Schichtplan '+stName(v),'Der Schichtplan ist aktualisiert – schau nach deinen Schichten.','./','plan-'+v);toast('Team wird informiert');break}
+  case'wxopen':S.wxd=v;render();break;
+  case'wxclose':if(t.classList.contains('cfm')&&ev.target.closest('[data-stop]')&&!t.matches('button'))break;S.wxd=null;render();break;
   case'cfmno':if(t.classList.contains('cfm')&&ev.target.closest('[data-stop]'))break;S.cfm=null;render();break;
   case'cfmok':{const a=S.cfm&&S.cfm.ok;S.cfm=null;if(!a){render();break}S.cfmPass=a;const b=document.createElement('button');b.dataset.act=a;b.hidden=true;app.appendChild(b);b.click();b.remove();break}
   case'evsw':if(mgrEvs().includes(v)){S.st=v;S.tab='heute';S.draft={};S.sent=false;S.miss=false;S.pp=null;S.ab=null;S.abSent=false;lss2('ek2-ev',v);render();window.scrollTo(0,0)}break;
