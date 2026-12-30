@@ -167,10 +167,10 @@ async function morgen(force: boolean) {
     if (minusMonths(f, 1) === today) buero.push(`Personal planen: ${NAMES[st] || st} startet in 1 Monat (${dm(f)})`);
     else if (minusDays(f, 21) === today) buero.push(`Personal planen: ${NAMES[st] || st} startet in 3 Wochen (${dm(f)})`);
   }
-  // Saison-Personalplanung: erster Montag im Januar (Sommersaison) und im September (Wintersaison)
+  // Saison-Personalplanung: letzter Montag im Januar (Sommersaison, Mathis 30.12.) und erster Montag im September (Wintersaison)
   {
     const [, mo, dd] = today.split("-").map(Number);
-    if (isMon && dd <= 7 && mo === 1) buero.push("Personal für die Sommersaison planen: ehemalige Mitarbeiter anschreiben, Verfügbarkeiten abfragen");
+    if (isMon && dd >= 25 && mo === 1) buero.push("Personal für die Sommersaison planen: ehemalige Mitarbeiter anschreiben, Verfügbarkeiten abfragen");
     if (isMon && dd <= 7 && mo === 9) buero.push("Personal für die Wintersaison (Weihnachtsmärkte) planen: ehemalige Mitarbeiter anschreiben, Verfügbarkeiten abfragen");
   }
   // Wochenbericht montags: Umsatz Vorwoche + Fristen der nächsten 14 Tage
