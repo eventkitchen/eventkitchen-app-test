@@ -118,7 +118,7 @@ async function morgen(force: boolean) {
   const R = (arr: string[], text: string, ref?: any) => { arr.push(text); if (ref) refs[text] = ref; };
 
   // App: Events/Märkte
-  const head = (await q(`kv?select=k,v&k=in.(cfg,events,todos,evk,claude_log,zahlungen)`)) as { k: string; v: any }[];
+  const head = (await q(`kv?select=k,v&k=in.(cfg,events,todos,evk,claude_log,zahlungen,evinfo)`)) as { k: string; v: any }[];
   const evk: Record<string, any> = head.find((x) => x.k === "evk")?.v || {};
   const inDays = (n: number) => ymd(new Date(now.getTime() + n * 864e5));
   const isMon = new Date(today + "T12:00:00Z").getUTCDay() === 1;
@@ -191,6 +191,21 @@ async function morgen(force: boolean) {
   }
   // Offene Überweisungen (kv "zahlungen", Mathis 30.12.): jeden Morgen erinnern, bis „Erledigt – überwiesen“ getippt ist
   for (const z of (head.find((x) => x.k === "zahlungen")?.v?.list || [])) if (z && !z.del && z.status !== "bezahlt") R(buero, `Überweisen: ${z.empf} – ${(+z.betrag || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` + (z.faellig && z.faellig <= today ? " (fällig)" : ""), { k: "zahl", id: z.id });
+  // Fristen aus Veranstalter-Mails (evinfo[id].fristen, Mathis 30.12.): 7, 3 und 1 Tag vorher, am Tag selbst und täglich wenn überfällig
+  {
+    const ei: Record<string, any> = head.find((x) => x.k === "evinfo")?.v || {};
+    for (const id of Object.keys(ei)) {
+      const est = evList.find((e) => e?.id === id)?.stat;
+      if (est === "abgesagt") continue;
+      for (const f of ei[id]?.fristen || []) {
+        if (!f || f.erledigt || !/^\d{4}-\d\d-\d\d$/.test(f.bis || "")) continue;
+        const d = Math.round((new Date(f.bis + "T12:00:00Z").getTime() - new Date(today + "T12:00:00Z").getTime()) / 864e5);
+        if (![7, 3, 1, 0].includes(d) && d >= 0) continue;
+        const wann = d < 0 ? "überfällig seit " + dm(f.bis) : d === 0 ? "heute" : d === 1 ? "morgen" : "bis " + dm(f.bis);
+        R(buero, `Frist: ${NAMES[id] || id} – ${String(f.was).slice(0, 90)} (${wann})`, { k: "frist", id });
+      }
+    }
+  }
   // Meldungen der geplanten Claude-Aufgaben mit Handlungsbedarf (kv "claude_log", letzte 24 h)
   for (const c of (head.find((x) => x.k === "claude_log")?.v?.list || [])) if (c?.todo && c.ts > new Date(now.getTime() - 864e5).toISOString()) R(buero, "Claude: " + String(c.text).slice(0, 120), { k: "claude", ts: c.ts, task: c.task || "", text: String(c.text) });
   const personal: { who: string; area: string; line: string; ref?: any }[] = [];

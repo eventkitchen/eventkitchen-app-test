@@ -444,11 +444,12 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .hdbtn{margin:16px 0 10px;padding:16px 26px 16px 16px;border-radius:26px;gap:16px}.hdday{width:52px;height:52px;border-radius:16px}.hdday b{font-size:26px}.hdtx b{font-size:26px;line-height:1.1}.hdtx span{font-size:16px}
 .hdmore{margin:26px 0 10px;padding:16px 26px;border-radius:26px}.hdmore b{font-size:16px}
 .tdtile,.tdadd{border-radius:16px}.tdr{padding:10px 0}.tdc{width:26px;height:26px}
-.evfacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 10px}.evfacts>div{background:var(--card);border-radius:16px;padding:16px 6px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:68px}.evfacts b{font-size:16px;font-weight:600;line-height:1.2;hyphens:auto;-webkit-hyphens:auto;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.evfacts b .tag{margin:0}.evfacts span{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.evfacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 10px}.evfacts>button:active{transform:scale(.95)}.evfacts>button{color:inherit;transition:transform .2s cubic-bezier(.2,.8,.2,1);background:var(--card);border-radius:16px;padding:16px 6px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:68px}.evfacts b{font-size:16px;font-weight:600;line-height:1.2;hyphens:auto;-webkit-hyphens:auto;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.evfacts b .tag{margin:0}.evfacts span{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .evstand{display:block;width:100%;text-align:left;border-radius:16px;padding:16px;margin:10px 0 16px;background:linear-gradient(135deg,rgba(232,80,40,.12),rgba(255,170,110,.10));color:var(--ink)}.evstand small{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sun);font-weight:600;margin-bottom:6px}.evstand span{display:block;font-size:16px;line-height:1.4}.evstand em{display:inline-block;margin-top:10px;font-style:normal;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--red);border-radius:10px;padding:3px 10px}.evstand:active{transform:scale(.985)}
 .evtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.evtile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:118px;padding:16px;border-radius:16px;background:var(--card);text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .2s cubic-bezier(.2,.8,.2,1)}.evtile:active{transform:scale(.96)}.evtile>svg,.evtile>span:first-child{margin-bottom:4px}.evtile b{font-size:16px;font-weight:600;color:var(--ink)}.evtile span:last-child{font-size:16px;color:var(--mute);line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.evtile.hot::after{content:'';position:absolute;top:16px;right:16px;width:10px;height:10px;border-radius:50%;background:var(--red)}
 .evkv{display:flex;gap:16px;justify-content:space-between;align-items:baseline;padding:16px 0;border-top:1px solid var(--line)}.evkv:first-child{border-top:0}.evkv span{color:var(--mute);font-size:16px;flex:0 0 auto}.evkv b{font-size:16px;font-weight:500;text-align:right;white-space:pre-wrap;overflow-wrap:anywhere}
 .evrk{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal!important;color:light-dark(#3A3A3C,#D1D1D6)!important;margin-top:4px}.evrd{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:middle}
+.ysb{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;border-radius:16px;background:none;color:inherit;transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s}.ysb:active{transform:scale(.94)}.ysb.on{background:light-dark(rgba(232,80,40,.12),rgba(232,80,40,.22))}.ysb b{font-size:26px}.ysb span{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);text-align:center;line-height:1.2}
 .evtl{display:flex;gap:16px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}.evtl:first-child{border-top:0}.evtl .t{display:flex;flex-direction:column;gap:6px;min-width:0}.evtl small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.evdot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;margin-top:4px}
 </style>
 </head>
@@ -976,7 +977,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231030000';
+const BUILD='20261231040000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -1895,12 +1896,12 @@ function vYear(y){
  const ty=+todayK().slice(0,4);
  const top=`<div class="wrap"><div class="hero"><h2>Saison ${y}</h2><p>Status, Personal und Bewerbungen</p></div>
  ${evSeg()}
- <div class="box"><div class="ysum"><div><b>${cnt.zugesagt}</b><span>zugesagt</span></div><div><b>${cnt.warte}</b><span>Warte&shy;liste</span></div><div><b>${cnt.beworben}</b><span>beworben</span></div><div><b>${cnt.idee}</b><span>noch offen</span></div><div><b>${cnt.abgesagt}</b><span>abgesagt</span></div></div></div>
+ <div class="box"><div class="ysum">${[['zugesagt','zugesagt'],['warte','Warte&shy;liste'],['beworben','beworben'],['idee','noch offen'],['abgesagt','abgesagt']].map(([k,l])=>`<button class="ysb${f===k?' on':''}" data-act="evf" data-v="${f===k?'alle':k}"><b>${cnt[k]}</b><span>${l}</span></button>`).join('')}</div></div>
  <div class="seg" style="margin:6px 0 2px">${[['cal','Kalender'],['bew','Kontakte & Bewerbung']].map(([k,l])=>`<button class="${(S.evv||'cal')===k?'on':''}" data-act="evv" data-v="${k}">${l}</button>`).join('')}</div>
  <div class="chips" style="margin:12px 0 4px">${[['alle','Alle'],['zugesagt','Zugesagt'],['warte','Warteliste'],['beworben','Beworben'],['idee','Offen'],['abgesagt','Abgesagt']].map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-act="evf" data-v="${k}">${l}</button>`).join('')}</div>`;
  if(S.evv==='bew')return top+vBew(vis)+'</div>';
  return top+`
- <div class="box"><div class="ysum" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>${need||'–'}</b><span>MA gesucht</span></div><div><b>${acc}</b><span>angenommen</span></div><div><b>${neu}</b><span>neue Bewerbungen</span></div></div></div>
+ <div class="box"><div class="ysum" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button class="ysb" data-act="jobsopen"><b>${need||'–'}</b><span>MA gesucht</span></button><button class="ysb" data-act="jobsopen"><b>${acc}</b><span>angenommen</span></button><button class="ysb" data-act="jobsopen"><b>${neu}</b><span>neue Bewerbungen</span></button></div></div>
  ${pz.n>3?`<div class="box"><div class="ywarn">${icon('alert',26)}<span>Am ${dLong(pz.d)} sind <b>${pz.n} Events zugesagt</b> – ihr habt nur 3 Stände.</span></div></div>`:pb.n>3?`<div class="box"><div class="ywarn">${icon('alert',26)}<span>Wenn alle Bewerbungen klappen, laufen bis zu <b>${pb.n} Events gleichzeitig</b> (z. B. ${dLong(pb.d)}) – ihr habt 3 Stände.</span></div></div>`:''}
  ${Object.keys(months).map(Number).sort((a,b)=>a-b).map(m=>`<div class="grp"><span>${MONS[m-1]}</span><span>${months[m].length}</span></div><div class="acts">${months[m].map(row).join('')}</div>`).join('')}
  ${und.length?`<div class="grp"><span>Termin noch offen</span><span>${und.length}</span></div><div class="acts">${und.map(row).join('')}</div>`:''}
@@ -4484,7 +4485,7 @@ function claudiBtn(){const act=CL.listening||CL.busy||CL.speaking,on=CL.voice&&C
 const CLD_MIC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function moreTd(){const tk=todayK(),o=tdList().filter(t=>!t.done),n=o.filter(t=>!t.due||t.due>tk).length;return n?`<button class="hdmore" data-act="pgaufg"><b>Noch Zeit?</b><span>${n} weitere Aufgaben, die anstehen</span></button>`:''}
 function heuteBtn(){const b=(DB.brief||{})[todayK()],w=tdWho(),mine=b?(b.personal||[]).filter(p=>p.who==='beide'||!w||p.who===w):[];
- const n=(b?(b.termine||[]).length+(b.buero||[]).filter(x=>!/^(Claude|Überweisen): /.test(x)).length+(b.praktisch||[]).length+mine.length:0)+zlOpen().length;
+ const n=(b?(b.termine||[]).length+(b.buero||[]).filter(x=>!/^(Claude|Überweisen|Frist): /.test(x)).length+(b.praktisch||[]).length+mine.length:0)+zlOpen().length+allFristen(7).length;
  const od=tdList().filter(t=>!t.done&&t.due&&t.due<todayK()).length,d=new Date();
  return `<button class="hdbtn" data-act="hdopen"><span class="hdday"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b></span><span class="hdtx"><b>Heute</b><span>${b||n?(n?n+' Punkt'+(n>1?'e':''):'Nichts Dringendes'):'Plan kommt um 7 Uhr'}${od?` · <em>${od} überfällig</em>`:''}</span></span>${n?`<i class="hdn">${n}</i>`:''}</button>`}
 // Überweisungen (kv "zahlungen", nur Chefs): offene Eingangsrechnungen mit GiroCode (EPC-QR)
@@ -4504,18 +4505,25 @@ function vZahl(P,head){const z=zlList().find(x=>x.id===P.id);if(!z)return head('
   `<div class="box">${row('Empfänger',z.empf||'',z.empf||'')}${row('IBAN',ibanF(z.iban),String(z.iban||'').replace(/\s/g,''))}${z.bic?row('BIC',z.bic,''):''}${row('Betrag',eur2(z.betrag),(+z.betrag||0).toFixed(2).replace('.',','))}${row('Verwendungszweck',z.zweck||'',z.zweck||'')}</div>`+
   (/^https:\/\/eventkitchen-my\.sharepoint\.com\//.test(z.link||'')?`<a class="btn ghost" href="${esc(z.link)}" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:10px;line-height:1.2;padding:16px">Rechnung ansehen</a>`:'')+
   (paid?`<button class="btn ghost" data-act="zlundo" data-v="${esc(z.id)}" style="margin-top:10px">Doch nicht überwiesen</button>`:`<button class="btn" data-act="zlpaid" data-v="${esc(z.id)}" style="margin-top:16px">Erledigt – überwiesen</button>`)+'</div>'}
+// Fristen aus Veranstalter-Mails (evinfo[id].fristen = [{id,was,bis,erledigt,quelle}]) – Mathis 30.12.
+function evFristen(id){return (((DB.evinfo||{})[id]||{}).fristen||[]).filter(f=>f&&f.was&&/^\d{4}-\d\d-\d\d$/.test(f.bis||''))}
+function allFristen(days){const tk=todayK(),lim=addD(tk,days),out=[];for(const id in (DB.evinfo||{}))for(const f of evFristen(id))if(!f.erledigt&&f.bis<=lim){const e=evOf(id);if(e&&e.stat==='abgesagt')continue;out.push({...f,ev:id,n:(e&&e.n)||(SN[id]&&SN[id].n)||id})}return out.sort((a,b)=>a.bis<b.bis?-1:1)}
+function fristTxt(bis){const tk=todayK(),d=Math.round((new Date(bis+'T12:00')-new Date(tk+'T12:00'))/864e5);return d<0?`<em style="color:var(--red);font-style:normal">${-d===1?'seit gestern':'seit '+(-d)+' Tagen'} überfällig</em>`:d===0?'<em style="color:var(--red);font-style:normal">heute</em>':d===1?'<em style="color:var(--sun);font-style:normal">morgen</em>':'bis '+bis.slice(8,10)+'.'+bis.slice(5,7)+'. ('+d+' Tage)'}
+function fristBox(id,all){const L=evFristen(id).filter(f=>all||!f.erledigt).sort((a,b)=>(a.erledigt?1:0)-(b.erledigt?1:0)||(a.bis<b.bis?-1:1));if(!L.length)return'';
+ return `<div class="grp"><span>Fristen</span><span>Kreis antippen = erledigt</span></div><div class="box">${L.map(f=>{const u=evMail(f.quelle&&f.quelle.link);return `<div class="evtl" style="align-items:center"><button class="tdc${f.erledigt?' on':''}" data-act="frdone" data-v="${esc(id)}|${esc(f.id||f.was)}" aria-label="erledigt" style="flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:2px solid ${f.erledigt?'var(--sun)':'var(--line)'};background:${f.erledigt?'var(--sun)':'transparent'}"></button><span class="t"><small>${f.erledigt?'erledigt':fristTxt(f.bis)}</small><b style="white-space:normal;font-weight:500;${f.erledigt?'text-decoration:line-through;color:var(--mute)':''}">${esc(f.was)}</b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="font-size:16px;color:var(--sun);text-decoration:none">Mail öffnen</a>`:''}</span></div>`}).join('')}</div>`}
+function frSec(){const L=allFristen(7);if(!L.length)return'';return `<div class="wl" style="align-items:flex-start">${icon('alert',28)}<span class="t"><b>Fristen</b>${L.map(f=>`<button class="tx hdl" data-act="evopenbew" data-v="${esc(f.ev)}" style="display:block;width:100%;text-align:left;padding:9px 0;color:light-dark(#3A3A3C,#D1D1D6);font-size:17px;font-weight:500;line-height:1.3;border-top:1px solid var(--line)">${esc(f.n)}: ${esc(f.was)}<br><span style="font-size:16px;font-weight:400">${fristTxt(f.bis)}</span></button>`).join('')}</span></div>`}
 function heuteCard(){
  const b=(DB.brief||{})[todayK()];
  const items=S._hd=[];
  const it=(t,ref)=>{items.push({t,ref:ref||null});return items.length-1};
  const sec=(ic,t,L)=>L&&L.length?`<div class="wl" style="align-items:flex-start">${icon(ic,28)}<span class="t"><b>${t}</b>${L.map(x=>`<button class="tx hdl" data-act="hd" data-v="${it(x.t,x.ref)}" style="display:flex;align-items:center;width:100%;text-align:left;padding:9px 0;color:light-dark(#3A3A3C,#D1D1D6);font-size:17px;font-weight:500;line-height:1.3;border-top:1px solid var(--line)"><span style="flex:1">${esc(x.t)}</span>${chev}</button>`).join('')}</span></div>`:'';
  const cl=(((DB.clog||{}).list)||[]).filter(c=>c&&c.ts&&Date.now()-new Date(c.ts).getTime()<864e5).slice(0,6).map(c=>({t:(c.todo?'👉 ':'')+c.text,ref:{k:'claude',ts:c.ts,task:c.task||'',text:c.text}}));
- if(!b){const cb=sec('chef','Von Claude (letzte 24 Std.)',cl);return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>Tagesplan um 7 Uhr</span></div><div class="box">${zlSec()}${cb||(zlOpen().length?'':'<p class="meta" style="margin:0">Der Tagesplan für heute kommt um 7 Uhr.</p>')}</div></div>`}
+ if(!b){const cb=sec('chef','Von Claude (letzte 24 Std.)',cl);return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>Tagesplan um 7 Uhr</span></div><div class="box">${zlSec()}${frSec()}${cb||(zlOpen().length||allFristen(7).length?'':'<p class="meta" style="margin:0">Der Tagesplan für heute kommt um 7 Uhr.</p>')}</div></div>`}
  const R=b.refs||{},L=a=>(a||[]).map(t=>({t,ref:R[t]||null}));
  const w=tdWho(),mine=(b.personal||[]).filter(p=>p.who==='beide'||!w||p.who===w).map(p=>({t:p.line,area:p.area,ref:p.ref||null}));
- const bu=L(b.buero).filter(x=>!(x.ref&&(x.ref.k==='claude'||x.ref.k==='zahl'))).concat(mine.filter(p=>p.area!=='Praktisch')),pr=L(b.praktisch).concat(mine.filter(p=>p.area==='Praktisch'));
- const n=(b.termine||[]).length+bu.length+pr.length+zlOpen().length;
- const body=zlSec()+sec('cal','Termine',L(b.termine))+sec('note','Büro',bu)+sec('flame','Praktisch',pr)+sec('list','Mails, Rechnungen, Woche',L(b.hinweise))+sec('chef','Von Claude (letzte 24 Std.)',cl);
+ const bu=L(b.buero).filter(x=>!(x.ref&&(x.ref.k==='claude'||x.ref.k==='zahl'||x.ref.k==='frist'))).concat(mine.filter(p=>p.area!=='Praktisch')),pr=L(b.praktisch).concat(mine.filter(p=>p.area==='Praktisch'));
+ const n=(b.termine||[]).length+bu.length+pr.length+zlOpen().length+allFristen(7).length;
+ const body=zlSec()+frSec()+sec('cal','Termine',L(b.termine))+sec('note','Büro',bu)+sec('flame','Praktisch',pr)+sec('list','Mails, Rechnungen, Woche',L(b.hinweise))+sec('chef','Von Claude (letzte 24 Std.)',cl);
  return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>${n?n+' Punkt'+(n>1?'e':''):'nichts Dringendes'} · Stand ${b.ts?new Date(b.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':''}</span></div><div class="box">${body||'<p class="meta" style="margin:0">Heute steht nichts Dringendes an.</p>'}${(b.err||[]).length?`<p class="meta">Nicht erreichbar: ${esc(b.err.join(', '))}</p>`:''}</div></div>`;
 }
 // Antippen einer Zeile im Tagesplan → passende Stelle in der App oder Detailblatt
@@ -4526,6 +4534,7 @@ function hdGo(x){
  if(r.k==='sch'&&r.id){S.chats=0;S.tab='events';S.plan=r.id;S.pw=null;S.pf=null;render();window.scrollTo(0,0);return}
  if(r.k==='abs'&&r.id){Object.assign(S,{role:'stand',st:r.id,tab:'heute',asChef:1,draft:{},sent:false,miss:false,pp:null,ab:null,abSent:false,ledit:false,ladd:false});render();window.scrollTo(0,0);return}
  if(r.k==='todo'&&r.id){pgAufg(r.id);return}
+ if(r.k==='frist'&&r.id){const e=evOf(r.id);if(e){S.chats=0;S.tab='events';S.pg=null;S.ev=evDraft(e);S.evsub=null;render();window.scrollTo(0,0)}return}
  if(r.k==='zahl'&&r.id){S.pg={k:'zahl',id:r.id};render();window.scrollTo(0,0);return}
  if(r.k==='team'){S.chats=0;S.tab='team';render();window.scrollTo(0,0);if(typeof acctLoad==='function')acctLoad();return}
  if(r.k==='zahlen'){S.chats=0;S.tab='zahlen';render();window.scrollTo(0,0);return}
@@ -5144,10 +5153,11 @@ function vEvEdit(){
  const sx=STAT.find(y=>y[0]===st)||STAT[0];
  const tile=(act,v,ic,t,s2,hot)=>`<button class="evtile${hot?' hot':''}" data-act="${act}" data-v="${esc(v)}">${icon(ic,40)}<b>${t}</b><span>${s2}</span></button>`;
  return `<div class="wrap">${back}<div class="hero"><h2>${esc(E.n||'Event')}</h2><p>${esc([E.ort,rng].filter(Boolean).join(' · '))}</p></div>
- <div class="evfacts"><div><b>${statTag(st)}</b><span>Status</span></div><div><b>${esc(bes||'–')}</b><span>Besucher</span></div><div><b>${esc(mie||'–')}</b><span>Standmiete</span></div></div>
+ <div class="evfacts"><button data-act="evsub" data-v="bew"><b>${statTag(st)}</b><span>Status</span></button><button data-act="evsub" data-v="info"><b>${esc(bes||'–')}</b><span>Besucher</span></button><button data-act="evsub" data-v="info"><b>${esc(mie||'–')}</b><span>Standmiete</span></button></div>
  ${kurz?`<button class="evstand" data-act="evsub" data-v="bew"><small>Stand der Dinge${B.ts||I.ts?' · '+new Date(B.ts||I.ts).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):''}</small><span>${esc(kurz)}</span>${B.offen?'<em>Antwort von uns offen</em>':''}</button>`:''}
+ ${fristBox(E.id,false)}
  <div class="evtiles">
- ${tile('evsub','bew','note','Bewerbung',st==='idee'?'noch nicht beworben':esc(sx[1])+(nV?' · '+nV+' Schritte':''),B.offen)}
+ ${tile('evsub','bew','note','Bewerbung',st==='idee'?'noch nicht beworben':esc(sx[1])+(nV?' · '+nV+' Schritte':''),B.offen||evFristen(E.id).some(f=>!f.erledigt&&f.bis<=addD(todayK(),7)))}
  ${tile('evsub','info','info','Infos',nI?nI+' Angaben':'Ort, Besucher, Zeiten')}
  ${tile('evsub','kont','user','Kontakte',nK?nK+' Ansprech&shy;partner':'noch keine')}
  ${tile('evsub','mails','list','Mails',nM?nM+' zugeordnet':'noch keine')}
@@ -5171,6 +5181,7 @@ function evBewPage(E,I,K,B,st){
  <div class="grp"><span>Unsere Bewerbung</span></div>
  <div class="box">${row('Beworben am',d(B.gesendet||K.sent))}${row('Weg',esc(K.weg||B.weg||''))}${row('Frist',d(K.frist))}${row('Stände',esc(B.staende!=null?String(B.staende):''))}${row('Produkte',esc((B.produkte||[]).join(', ')))}${row('Nächster Schritt',esc(B.next||K.next||''))}${row('Notiz',esc(K.memo||''))}${!(B.gesendet||K.sent||K.weg||K.frist||B.staende||(B.produkte||[]).length||B.next||K.next)?'<p class="meta" style="margin:16px 0">Noch keine Angaben.</p>':''}</div>
  ${pr.length?`<div class="grp"><span>Unsere Preise</span><span>Preisliste 2027</span></div><div class="box">${pr.map(x=>row(esc(x.p),esc(x.v||''))).join('')}</div>`:''}
+ ${fristBox(E.id,true)}
  <div class="grp"><span>Verlauf</span><span>${vl.length?'neueste oben':''}</span></div>
  <div class="box">${vl.map(x=>{const a=ART[x.art]||ART.info,u=evMail(x.link),inner=`<i class="evdot" style="background:${a[1]}"></i><span class="t"><small>${esc([d(x.d),a[0],x.von].filter(Boolean).join(' · '))}</small><b style="white-space:normal;font-weight:500">${esc(x.kurz||'')}</b></span>`;return u?`<a class="evtl" href="${esc(u)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="evtl">${inner}</div>`}).join('')||'<p class="meta" style="margin:16px 0">Noch kein Verlauf erfasst.</p>'}</div>
  <button class="btn ghost" style="margin-top:16px" data-act="evsub" data-v="edit">Bewerbungsblatt bearbeiten</button>`;
@@ -5349,6 +5360,8 @@ app.addEventListener('click',ev=>{
   case'zclose':S.zv=null;render();break;
   case'evopen':{const e=v?(evOf(v)||(isBase(v)?{id:v,n:SN[v].n,base:1,...(periodOf(v)||{})}:null)):null;S.ev=evDraft(e);S.evsub=null;render();window.scrollTo(0,0);break}
   case'evclose':S.ev=null;S.evsub=null;render();window.scrollTo(0,0);break;
+  case'frdone':{const [id,fid]=v.split('|');const I=(DB.evinfo||{})[id];if(I&&Array.isArray(I.fristen)){DB.evinfo={...DB.evinfo,[id]:{...I,fristen:I.fristen.map(f=>(f.id||f.was)===fid?{...f,erledigt:!f.erledigt,erl_by:tdWho()||'',erl_ts:new Date().toISOString()}:f)}};save();render()}break}
+  case'evopenbew':{const e=evOf(v)||(isBase(v)?{id:v,n:SN[v].n,base:1,...(periodOf(v)||{})}:null);if(e){S.chats=0;S.tab='events';S.pg=null;S.ev=evDraft(e);S.evsub=null;render();window.scrollTo(0,0)}break}
   case'evsub':S.evsub=v||null;render();window.scrollTo(0,0);break;
   case'hd':{const x=(S._hd||[])[+v];if(x)hdGo(x);break}
   case'zlopen':S.pg={k:'zahl',id:v};render();window.scrollTo(0,0);break;
