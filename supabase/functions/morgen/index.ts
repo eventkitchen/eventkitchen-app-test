@@ -118,7 +118,7 @@ async function morgen(force: boolean) {
   const R = (arr: string[], text: string, ref?: any) => { arr.push(text); if (ref) refs[text] = ref; };
 
   // App: Events/Märkte
-  const head = (await q(`kv?select=k,v&k=in.(cfg,events,todos,evk,claude_log)`)) as { k: string; v: any }[];
+  const head = (await q(`kv?select=k,v&k=in.(cfg,events,todos,evk,claude_log,zahlungen)`)) as { k: string; v: any }[];
   const evk: Record<string, any> = head.find((x) => x.k === "evk")?.v || {};
   const inDays = (n: number) => ymd(new Date(now.getTime() + n * 864e5));
   const isMon = new Date(today + "T12:00:00Z").getUTCDay() === 1;
@@ -128,7 +128,8 @@ async function morgen(force: boolean) {
   for (const e of evList) {
     if (!e?.id) continue;
     NAMES[e.id] = MARKETS[e.id] || String(e.n || "Event");
-    if (e.from) plan[e.id] = { from: e.from, to: e.to || e.from, closed: e.closed || [], off: e.off || [] };
+    // Termine/Personal nur für feste Märkte und zugesagte Events (nicht für beworben/offen/abgesagt)
+    if (e.from && (!e.stat || e.stat === "zugesagt")) plan[e.id] = { from: e.from, to: e.to || e.from, closed: e.closed || [], off: e.off || [] };
   }
   // Datum minus n Monate (Monatsende wird gekappt, z. B. 31.03. − 1 Monat = 28./29.02.)
   const minusMonths = (d: string, n: number) => {
@@ -141,7 +142,8 @@ async function morgen(force: boolean) {
   // Bewerbungsfristen (Bewerbungsblatt kv „evk“): Erinnerung 2 Monate, 1 Monat, 2 Wochen, 1 Woche vorher – nur wenn noch nicht beworben (Mathis 30.12.)
   for (const id of Object.keys(evk)) {
     const k = evk[id] || {}, fr = /^\d{4}-\d\d-\d\d$/.test(k.frist || "") ? k.frist : "";
-    if (!fr || k.sent) continue;
+    const est = evList.find((e) => e?.id === id)?.stat;
+    if (!fr || k.sent || est === "abgesagt" || est === "zugesagt") continue;
     const nm = NAMES[id] || evList.find((e) => e?.id === id)?.n || id;
     const when = minusMonths(fr, 2) === today ? "in 2 Monaten" : minusMonths(fr, 1) === today ? "in 1 Monat" : minusDays(fr, 14) === today ? "in 2 Wochen" : minusDays(fr, 7) === today ? "in 1 Woche" : "";
     if (when) R(buero, `Bewerbung ${nm}: Frist ${when} (${dm(fr)})${k.weg ? " – " + k.weg : ""}`, { k: "bew", id });
@@ -184,9 +186,11 @@ async function morgen(force: boolean) {
       if (d >= from && d < today && x) sum += (x as any).sum != null ? +(x as any).sum : (+(x as any).bar || 0) + (+(x as any).karte || 0) + (+(x as any).gut || 0);
     }
     if (sum > 0) R(hinweise, `Vorwoche: ${Math.round(sum).toLocaleString("de-DE")} € Umsatz`, { k: "zahlen" });
-    const fr = Object.keys(evk).filter((id) => { const k = evk[id] || {}; return !k.sent && k.frist >= today && k.frist <= inDays(14); });
+    const fr = Object.keys(evk).filter((id) => { const k = evk[id] || {}; const est = evList.find((e) => e?.id === id)?.stat; return !k.sent && est !== "abgesagt" && est !== "zugesagt" && k.frist >= today && k.frist <= inDays(14); });
     if (fr.length) R(hinweise, "Fristen bald: " + fr.map((id) => (NAMES[id] || evList.find((e) => e?.id === id)?.n || id) + " " + evk[id].frist.slice(8, 10) + "." + evk[id].frist.slice(5, 7) + ".").join(", "), { k: "bewlist" });
   }
+  // Offene Überweisungen (kv "zahlungen", Mathis 30.12.): jeden Morgen erinnern, bis „Erledigt – überwiesen“ getippt ist
+  for (const z of (head.find((x) => x.k === "zahlungen")?.v?.list || [])) if (z && !z.del && z.status !== "bezahlt") R(buero, `Überweisen: ${z.empf} – ${(+z.betrag || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` + (z.faellig && z.faellig <= today ? " (fällig)" : ""), { k: "zahl", id: z.id });
   // Meldungen der geplanten Claude-Aufgaben mit Handlungsbedarf (kv "claude_log", letzte 24 h)
   for (const c of (head.find((x) => x.k === "claude_log")?.v?.list || [])) if (c?.todo && c.ts > new Date(now.getTime() - 864e5).toISOString()) R(buero, "Claude: " + String(c.text).slice(0, 120), { k: "claude", ts: c.ts, task: c.task || "", text: String(c.text) });
   const personal: { who: string; area: string; line: string; ref?: any }[] = [];

@@ -976,7 +976,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231021000';
+const BUILD='20261231030000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -4484,7 +4484,7 @@ function claudiBtn(){const act=CL.listening||CL.busy||CL.speaking,on=CL.voice&&C
 const CLD_MIC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function moreTd(){const tk=todayK(),o=tdList().filter(t=>!t.done),n=o.filter(t=>!t.due||t.due>tk).length;return n?`<button class="hdmore" data-act="pgaufg"><b>Noch Zeit?</b><span>${n} weitere Aufgaben, die anstehen</span></button>`:''}
 function heuteBtn(){const b=(DB.brief||{})[todayK()],w=tdWho(),mine=b?(b.personal||[]).filter(p=>p.who==='beide'||!w||p.who===w):[];
- const n=(b?(b.termine||[]).length+(b.buero||[]).filter(x=>!/^Claude: /.test(x)).length+(b.praktisch||[]).length+mine.length:0)+zlOpen().length;
+ const n=(b?(b.termine||[]).length+(b.buero||[]).filter(x=>!/^(Claude|Überweisen): /.test(x)).length+(b.praktisch||[]).length+mine.length:0)+zlOpen().length;
  const od=tdList().filter(t=>!t.done&&t.due&&t.due<todayK()).length,d=new Date();
  return `<button class="hdbtn" data-act="hdopen"><span class="hdday"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b></span><span class="hdtx"><b>Heute</b><span>${b||n?(n?n+' Punkt'+(n>1?'e':''):'Nichts Dringendes'):'Plan kommt um 7 Uhr'}${od?` · <em>${od} überfällig</em>`:''}</span></span>${n?`<i class="hdn">${n}</i>`:''}</button>`}
 // Überweisungen (kv "zahlungen", nur Chefs): offene Eingangsrechnungen mit GiroCode (EPC-QR)
@@ -4513,7 +4513,7 @@ function heuteCard(){
  if(!b){const cb=sec('chef','Von Claude (letzte 24 Std.)',cl);return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>Tagesplan um 7 Uhr</span></div><div class="box">${zlSec()}${cb||(zlOpen().length?'':'<p class="meta" style="margin:0">Der Tagesplan für heute kommt um 7 Uhr.</p>')}</div></div>`}
  const R=b.refs||{},L=a=>(a||[]).map(t=>({t,ref:R[t]||null}));
  const w=tdWho(),mine=(b.personal||[]).filter(p=>p.who==='beide'||!w||p.who===w).map(p=>({t:p.line,area:p.area,ref:p.ref||null}));
- const bu=L(b.buero).filter(x=>!(x.ref&&x.ref.k==='claude')).concat(mine.filter(p=>p.area!=='Praktisch')),pr=L(b.praktisch).concat(mine.filter(p=>p.area==='Praktisch'));
+ const bu=L(b.buero).filter(x=>!(x.ref&&(x.ref.k==='claude'||x.ref.k==='zahl'))).concat(mine.filter(p=>p.area!=='Praktisch')),pr=L(b.praktisch).concat(mine.filter(p=>p.area==='Praktisch'));
  const n=(b.termine||[]).length+bu.length+pr.length+zlOpen().length;
  const body=zlSec()+sec('cal','Termine',L(b.termine))+sec('note','Büro',bu)+sec('flame','Praktisch',pr)+sec('list','Mails, Rechnungen, Woche',L(b.hinweise))+sec('chef','Von Claude (letzte 24 Std.)',cl);
  return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>${n?n+' Punkt'+(n>1?'e':''):'nichts Dringendes'} · Stand ${b.ts?new Date(b.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':''}</span></div><div class="box">${body||'<p class="meta" style="margin:0">Heute steht nichts Dringendes an.</p>'}${(b.err||[]).length?`<p class="meta">Nicht erreichbar: ${esc(b.err.join(', '))}</p>`:''}</div></div>`;
@@ -4526,6 +4526,7 @@ function hdGo(x){
  if(r.k==='sch'&&r.id){S.chats=0;S.tab='events';S.plan=r.id;S.pw=null;S.pf=null;render();window.scrollTo(0,0);return}
  if(r.k==='abs'&&r.id){Object.assign(S,{role:'stand',st:r.id,tab:'heute',asChef:1,draft:{},sent:false,miss:false,pp:null,ab:null,abSent:false,ledit:false,ladd:false});render();window.scrollTo(0,0);return}
  if(r.k==='todo'&&r.id){pgAufg(r.id);return}
+ if(r.k==='zahl'&&r.id){S.pg={k:'zahl',id:r.id};render();window.scrollTo(0,0);return}
  if(r.k==='team'){S.chats=0;S.tab='team';render();window.scrollTo(0,0);if(typeof acctLoad==='function')acctLoad();return}
  if(r.k==='zahlen'){S.chats=0;S.tab='zahlen';render();window.scrollTo(0,0);return}
  if(r.k==='bewlist'){S.chats=0;S.tab='events';S.ev=null;render();window.scrollTo(0,0);return}
