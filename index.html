@@ -553,6 +553,7 @@ function applyDoc(k,v){
  const[f,st]=k.split(':');
  if(f==='brief'){if(!DB.brief)DB.brief={};DB.brief[st]=v;return}
  if(f==='mstodo'){DB.mstodo=v;return}
+ if(f==='claude_log'){DB.clog=v;return}
  if(f==='cfg'){applyCfg(v);return}
  if(f==='events'){DB.events=v;applyEvents();return}
  if(st){if(f==='vorb'&&!DB.vorb)DB.vorb={};if(f==='waste')DB.waste=DB.waste.filter(x=>x.st!==st).concat(Array.isArray(v)?v:[]).sort((a,b)=>a.ts-b.ts);else if(DB[f]){if(v==null)delete DB[f][st];else DB[f][st]=v}}
@@ -904,7 +905,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261230180000';
+const BUILD='20261230183000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -4405,7 +4406,8 @@ function heuteCard(){
  const w=tdWho(),mine=(b.personal||[]).filter(p=>p.who==='beide'||!w||p.who===w);
  const bu=(b.buero||[]).concat(mine.filter(p=>p.area!=='Praktisch').map(p=>p.line)),pr=(b.praktisch||[]).concat(mine.filter(p=>p.area==='Praktisch').map(p=>p.line));
  const n=(b.termine||[]).length+bu.length+pr.length;
- const body=sec('cal','Termine',b.termine)+sec('note','Büro',bu)+sec('flame','Praktisch',pr)+sec('list','Mails, Rechnungen, Woche',b.hinweise);
+ const cl=(((DB.clog||{}).list)||[]).filter(c=>c&&c.ts&&Date.now()-new Date(c.ts).getTime()<864e5).slice(0,6).map(c=>(c.todo?'👉 ':'')+c.text);
+ const body=sec('cal','Termine',b.termine)+sec('note','Büro',bu)+sec('flame','Praktisch',pr)+sec('list','Mails, Rechnungen, Woche',b.hinweise)+sec('chef','Von Claude (letzte 24 Std.)',cl);
  return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>${n?n+' Punkt'+(n>1?'e':''):'nichts Dringendes'} · Stand ${esc(String(b.ts||'').slice(11,16)?new Date(b.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'')}</span></div><div class="box">${body||'<p class="meta" style="margin:0">Heute steht nichts Dringendes an.</p>'}${(b.err||[]).length?`<p class="meta">Nicht erreichbar: ${esc(b.err.join(', '))}</p>`:''}</div></div>`;
 }
 // A1 Aufgaben (kv "todos", nur Chefs) + Spiegel aus Microsoft To Do (kv "mstodo", nur lesen)
