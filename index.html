@@ -551,6 +551,7 @@ function docsOf(){
 }
 function applyDoc(k,v){
  const[f,st]=k.split(':');
+ if(f==='brief'){if(!DB.brief)DB.brief={};DB.brief[st]=v;return}
  if(f==='cfg'){applyCfg(v);return}
  if(f==='events'){DB.events=v;applyEvents();return}
  if(st){if(f==='vorb'&&!DB.vorb)DB.vorb={};if(f==='waste')DB.waste=DB.waste.filter(x=>x.st!==st).concat(Array.isArray(v)?v:[]).sort((a,b)=>a.ts-b.ts);else if(DB[f]){if(v==null)delete DB[f][st];else DB[f][st]=v}}
@@ -902,7 +903,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261229190000';
+const BUILD='20261230171000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2097,6 +2098,7 @@ setTimeout(function jobsStart(){
  const q=new URLSearchParams(location.search),clean=()=>{try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}};
  if(q.get('jobs')&&jbStaff()){clean();S.jobs=1;S.job=null;jobsLoad(true);render()}
  else if(q.get('pd')&&jbStaff()){clean();S.pdf=1;S.pdd=null;myPdLoad(true);render()}
+ else if(S.role==='chef'&&q.get('tab')==='heute'){clean();S.tab='uebersicht';S.asChef=0;S.chats=0;render();setTimeout(()=>{const el=document.getElementById('heuteCard');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},60)}
  else if(S.role==='chef'&&['events','team'].includes(q.get('tab'))){const ev=q.get('ev');clean();S.tab=q.get('tab');if(ev&&/^(lev|man|lin|ev\d{4})$/.test(ev)){const e=evOf(ev);if(e){S.ev=evDraft(e);S.evy=0}}render();window.scrollTo(0,0)}
 },900);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&jbStaff()){jobsLoad(true);myPdLoad(true)}});
@@ -4394,6 +4396,15 @@ function vTodayRev(){
  ${L.length?`<div class="acts" style="margin-top:8px">${L.map(row).join('')}</div>`:''}
  <p class="meta">Diese Woche (ab Montag): ${wTot?eur(wTot):'–'}</p>`;
 }
+// Tagesplan (Morgen-Push um 7 Uhr, Funktion "morgen" schreibt kv "brief:<datum>")
+function heuteCard(){
+ const b=(DB.brief||{})[todayK()];
+ const sec=(ic,t,L)=>L&&L.length?`<div class="wl">${icon(ic,28)}<span class="t"><b>${t}</b>${L.map(x=>`<span>${esc(x)}</span>`).join('')}</span></div>`:'';
+ if(!b)return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>Tagesplan um 7 Uhr</span></div><div class="box"><p class="meta" style="margin:0">Der Tagesplan für heute kommt um 7 Uhr.</p></div></div>`;
+ const n=(b.termine||[]).length+(b.buero||[]).length+(b.praktisch||[]).length;
+ const body=sec('cal','Termine',b.termine)+sec('note','Büro',b.buero)+sec('flame','Praktisch',b.praktisch)+sec('list','Mails und Rechnungen',b.hinweise);
+ return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>${n?n+' Punkt'+(n>1?'e':''):'nichts Dringendes'} · Stand ${esc(String(b.ts||'').slice(11,16)?new Date(b.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'')}</span></div><div class="box">${body||'<p class="meta" style="margin:0">Heute steht nichts Dringendes an.</p>'}${(b.err||[]).length?`<p class="meta">Nicht erreichbar: ${esc(b.err.join(', '))}</p>`:''}</div></div>`;
+}
 function vOverview(){
  const now=new Date(),tk=todayK(),h=now.getHours(),todo=[];
  updCmp();const AS=actStands();
@@ -4411,6 +4422,7 @@ function vOverview(){
  const yTot=STANDS.reduce((a,s)=>a+((DB.days[s.id]||{})[yk]?daySum(DB.days[s.id][yk]):0),0);
  const w=(k,v,cl)=>`<div><span>${k}</span><b class="${cl||''}">${esc(v)}</b></div>`;
  return `<div class="wrap"><div class="hero"><h2>Hallo ${esc(myFirst())}</h2><p>${WDL[now.getDay()]}, ${p2(now.getDate())}.${p2(now.getMonth()+1)}.</p></div>
+ ${heuteCard()}
  ${pushRow()}
  ${codeHint()}
  ${typeof chefEvCards==='function'?chefEvCards():''}
