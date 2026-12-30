@@ -976,7 +976,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231020000';
+const BUILD='20261231021000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -5169,7 +5169,7 @@ function evBewPage(E,I,K,B,st){
  return `<div class="evstand" style="cursor:default"><small>Stand der Dinge</small><span>${esc(B.kurz||K.rueck||'Noch nichts erfasst. Claude trägt den Stand aus euren Mails ein.')}</span><div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="display:inline-flex;font-size:inherit;line-height:1">${statTag(st)}</span>${B.offen?'<em style="margin:0">Antwort von uns offen</em>':''}</div></div>
  <div class="grp"><span>Unsere Bewerbung</span></div>
  <div class="box">${row('Beworben am',d(B.gesendet||K.sent))}${row('Weg',esc(K.weg||B.weg||''))}${row('Frist',d(K.frist))}${row('Stände',esc(B.staende!=null?String(B.staende):''))}${row('Produkte',esc((B.produkte||[]).join(', ')))}${row('Nächster Schritt',esc(B.next||K.next||''))}${row('Notiz',esc(K.memo||''))}${!(B.gesendet||K.sent||K.weg||K.frist||B.staende||(B.produkte||[]).length||B.next||K.next)?'<p class="meta" style="margin:16px 0">Noch keine Angaben.</p>':''}</div>
- ${pr.length?`<div class="grp"><span>Unsere Preise</span><span>laut Bewerbung</span></div><div class="box">${pr.map(x=>row(esc(x.p),esc(x.v||''))).join('')}</div>`:''}
+ ${pr.length?`<div class="grp"><span>Unsere Preise</span><span>Preisliste 2027</span></div><div class="box">${pr.map(x=>row(esc(x.p),esc(x.v||''))).join('')}</div>`:''}
  <div class="grp"><span>Verlauf</span><span>${vl.length?'neueste oben':''}</span></div>
  <div class="box">${vl.map(x=>{const a=ART[x.art]||ART.info,u=evMail(x.link),inner=`<i class="evdot" style="background:${a[1]}"></i><span class="t"><small>${esc([d(x.d),a[0],x.von].filter(Boolean).join(' · '))}</small><b style="white-space:normal;font-weight:500">${esc(x.kurz||'')}</b></span>`;return u?`<a class="evtl" href="${esc(u)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="evtl">${inner}</div>`}).join('')||'<p class="meta" style="margin:16px 0">Noch kein Verlauf erfasst.</p>'}</div>
  <button class="btn ghost" style="margin-top:16px" data-act="evsub" data-v="edit">Bewerbungsblatt bearbeiten</button>`;
