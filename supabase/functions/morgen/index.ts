@@ -113,6 +113,9 @@ async function morgen(force: boolean) {
   const tomorrow = ymd(new Date(now.getTime() + 864e5));
   if (!force && (await kvGet("brief:" + today))?.sent) return { skipped: "schon gesendet" };
   const termine: string[] = [], buero: string[] = [], praktisch: string[] = [], hinweise: string[] = [], err: string[] = [];
+  // Ziel beim Antippen in der App je Zeile (k = Art, id = Event/Aufgabe …)
+  const refs: Record<string, any> = {};
+  const R = (arr: string[], text: string, ref?: any) => { arr.push(text); if (ref) refs[text] = ref; };
 
   // App: Events/Märkte
   const head = (await q(`kv?select=k,v&k=in.(cfg,events,todos,evk,claude_log)`)) as { k: string; v: any }[];
@@ -141,37 +144,37 @@ async function morgen(force: boolean) {
     if (!fr || k.sent) continue;
     const nm = NAMES[id] || evList.find((e) => e?.id === id)?.n || id;
     const when = minusMonths(fr, 2) === today ? "in 2 Monaten" : minusMonths(fr, 1) === today ? "in 1 Monat" : minusDays(fr, 14) === today ? "in 2 Wochen" : minusDays(fr, 7) === today ? "in 1 Woche" : "";
-    if (when) buero.push(`Bewerbung ${nm}: Frist ${when} (${dm(fr)})${k.weg ? " – " + k.weg : ""}`);
+    if (when) R(buero, `Bewerbung ${nm}: Frist ${when} (${dm(fr)})${k.weg ? " – " + k.weg : ""}`, { k: "bew", id });
   }
   const wd = (d: string) => new Date(d + "T12:00:00Z").getUTCDay();
   const openOn = (st: string, d: string) => { const p = plan[st]; return p && d >= p.from && d <= p.to && !(p.closed || []).includes(wd(d)) && !(p.off || []).includes(d); };
   for (const st of Object.keys(plan)) {
     const p = plan[st];
-    if (p.from === today) termine.push(`${NAMES[st] || st}: erster Tag`);
-    else if (p.to === today) termine.push(`${NAMES[st] || st}: letzter Tag, Abbau`);
+    if (p.from === today) R(termine, `${NAMES[st] || st}: erster Tag`, { k: "ev", id: st });
+    else if (p.to === today) R(termine, `${NAMES[st] || st}: letzter Tag, Abbau`, { k: "ev", id: st });
   }
   const dayKeys = Object.keys(plan).filter((st) => openOn(st, yesterday)).map((st) => "days:" + st);
   if (dayKeys.length) {
     const rows = (await q(`kv?select=k,v&k=in.(${dayKeys.join(",")})`)) as any[];
-    for (const k of dayKeys) if (!(rows.find((r) => r.k === k)?.v || {})[yesterday]) buero.push(`Abschluss gestern fehlt: ${NAMES[k.slice(5)]}`);
+    for (const k of dayKeys) if (!(rows.find((r) => r.k === k)?.v || {})[yesterday]) R(buero, `Abschluss gestern fehlt: ${NAMES[k.slice(5)]}`, { k: "abs", id: k.slice(5) });
   }
   // App-Schichten heute (Anzahl)
   const sch = (await q("kv?select=k,v&k=like.schicht:*")) as any[];
-  let nSch = 0;
-  for (const d of sch) nSch += (d.v?.l || []).filter((s: any) => s.d === today).length;
-  if (nSch) termine.push(`${nSch} Schicht${nSch > 1 ? "en" : ""} eingeteilt`);
+  let nSch = 0, schEv = "";
+  for (const d of sch) { const n = (d.v?.l || []).filter((s: any) => s.d === today).length; nSch += n; if (n && !schEv) schEv = d.k.slice(8); }
+  if (nSch) R(termine, `${nSch} Schicht${nSch > 1 ? "en" : ""} eingeteilt`, { k: "sch", id: schEv });
   // Personal planen: 1 Monat und 3 Wochen vor Eventstart (Mathis 30.12.)
   for (const st of Object.keys(plan)) {
     const f = plan[st].from;
     if (!f || f <= today) continue;
-    if (minusMonths(f, 1) === today) buero.push(`Personal planen: ${NAMES[st] || st} startet in 1 Monat (${dm(f)})`);
-    else if (minusDays(f, 21) === today) buero.push(`Personal planen: ${NAMES[st] || st} startet in 3 Wochen (${dm(f)})`);
+    if (minusMonths(f, 1) === today) R(buero, `Personal planen: ${NAMES[st] || st} startet in 1 Monat (${dm(f)})`, { k: "pers", id: st });
+    else if (minusDays(f, 21) === today) R(buero, `Personal planen: ${NAMES[st] || st} startet in 3 Wochen (${dm(f)})`, { k: "pers", id: st });
   }
   // Saison-Personalplanung: letzter Montag im Januar (Sommersaison, Mathis 30.12.) und erster Montag im September (Wintersaison)
   {
     const [, mo, dd] = today.split("-").map(Number);
-    if (isMon && dd >= 25 && mo === 1) buero.push("Personal für die Sommersaison planen: ehemalige Mitarbeiter anschreiben, Verfügbarkeiten abfragen");
-    if (isMon && dd <= 7 && mo === 9) buero.push("Personal für die Wintersaison (Weihnachtsmärkte) planen: ehemalige Mitarbeiter anschreiben, Verfügbarkeiten abfragen");
+    if (isMon && dd >= 25 && mo === 1) R(buero, "Personal für die Sommersaison planen: ehemalige Mitarbeiter anschreiben, Verfügbarkeiten abfragen", { k: "team" });
+    if (isMon && dd <= 7 && mo === 9) R(buero, "Personal für die Wintersaison (Weihnachtsmärkte) planen: ehemalige Mitarbeiter anschreiben, Verfügbarkeiten abfragen", { k: "team" });
   }
   // Wochenbericht montags: Umsatz Vorwoche + Fristen der nächsten 14 Tage
   if (isMon) {
@@ -180,43 +183,46 @@ async function morgen(force: boolean) {
     if (keys.length) for (const r of (await q(`kv?select=k,v&k=in.(${keys.join(",")})`)) as any[]) for (const [d, x] of Object.entries(r.v || {})) {
       if (d >= from && d < today && x) sum += (x as any).sum != null ? +(x as any).sum : (+(x as any).bar || 0) + (+(x as any).karte || 0) + (+(x as any).gut || 0);
     }
-    if (sum > 0) hinweise.push(`Vorwoche: ${Math.round(sum).toLocaleString("de-DE")} € Umsatz`);
+    if (sum > 0) R(hinweise, `Vorwoche: ${Math.round(sum).toLocaleString("de-DE")} € Umsatz`, { k: "zahlen" });
     const fr = Object.keys(evk).filter((id) => { const k = evk[id] || {}; return !k.sent && k.frist >= today && k.frist <= inDays(14); });
-    if (fr.length) hinweise.push("Fristen bald: " + fr.map((id) => (NAMES[id] || evList.find((e) => e?.id === id)?.n || id) + " " + evk[id].frist.slice(8, 10) + "." + evk[id].frist.slice(5, 7) + ".").join(", "));
+    if (fr.length) R(hinweise, "Fristen bald: " + fr.map((id) => (NAMES[id] || evList.find((e) => e?.id === id)?.n || id) + " " + evk[id].frist.slice(8, 10) + "." + evk[id].frist.slice(5, 7) + ".").join(", "), { k: "bewlist" });
   }
   // Meldungen der geplanten Claude-Aufgaben mit Handlungsbedarf (kv "claude_log", letzte 24 h)
-  for (const c of (head.find((x) => x.k === "claude_log")?.v?.list || [])) if (c?.todo && c.ts > new Date(now.getTime() - 864e5).toISOString()) buero.push("Claude: " + String(c.text).slice(0, 120));
-  const personal: { who: string; area: string; line: string }[] = [];
+  for (const c of (head.find((x) => x.k === "claude_log")?.v?.list || [])) if (c?.todo && c.ts > new Date(now.getTime() - 864e5).toISOString()) R(buero, "Claude: " + String(c.text).slice(0, 120), { k: "claude", ts: c.ts, task: c.task || "", text: String(c.text) });
+  const personal: { who: string; area: string; line: string; ref?: any }[] = [];
+  const appTitles = new Set<string>((head.find((x) => x.k === "todos")?.v?.list || []).filter((t: any) => !t.del).map((t: any) => String(t.title).trim().toLowerCase()));
   // App-Aufgaben (kv "todos", kommt mit A1)
   for (const t of head.find((x) => x.k === "todos")?.v?.list || []) {
     if (t.done || !t.due || t.due > today) continue;
-    personal.push({ who: t.who || "beide", area: t.area, line: t.title + (t.due < today ? " (überfällig)" : "") });
+    if (t.del) continue;
+    personal.push({ who: t.who || "beide", area: t.area, line: t.title + (t.due < today ? " (überfällig)" : ""), ref: { k: "todo", id: t.id } });
   }
 
   // Microsoft: Kalender, To Do, Mails
   if (msOn()) {
     try {
       const cal = await graph(`/calendarView?startDateTime=${today}T00:00:00&endDateTime=${today}T23:59:59&$select=subject,start,isAllDay&$orderby=start/dateTime&$top=20`);
-      for (const e of cal?.value || []) termine.push((e.isAllDay ? "" : e.start.dateTime.slice(11, 16) + " ") + e.subject);
+      for (const e of cal?.value || []) R(termine, (e.isAllDay ? "" : e.start.dateTime.slice(11, 16) + " ") + e.subject, { k: "cal" });
     } catch (e) { err.push("Kalender"); console.error(e); }
     try {
       for (const x of (await syncToDo()) || []) {
         if (!x.due || x.due > today) continue; // nur fällig heute oder überfällig
-        personal.push({ who: "beide", area: x.area, line: x.title + (x.due < today ? " (überfällig)" : "") });
+        if (appTitles.has(String(x.title).trim().toLowerCase())) continue; // steht schon in der App-Liste
+        personal.push({ who: "beide", area: x.area, line: x.title + (x.due < today ? " (überfällig)" : ""), ref: { k: "ms", text: x.title } });
       }
     } catch (e) { err.push("To Do"); console.error(e); }
     try {
       const since = new Date(now.getTime() - 15 * 36e5).toISOString();
       const m = await graph(`/mailFolders/inbox/messages?$filter=isRead eq false and receivedDateTime ge ${since}&$select=from,subject,importance&$top=30`);
       const v = (m?.value || []).filter((x: any) => !/newsletter|no-?reply|noreply|news@|marketing/i.test(x.from?.emailAddress?.address || ""));
-      if (v.length) hinweise.push(`${v.length} neue Mail${v.length > 1 ? "s" : ""}: ` + v.slice(0, 3).map((x: any) => x.from?.emailAddress?.name || x.from?.emailAddress?.address).join(", ") + (v.length > 3 ? " …" : ""));
+      if (v.length) R(hinweise, `${v.length} neue Mail${v.length > 1 ? "s" : ""}: ` + v.slice(0, 3).map((x: any) => x.from?.emailAddress?.name || x.from?.emailAddress?.address).join(", ") + (v.length > 3 ? " …" : ""), { k: "mail", list: v.slice(0, 10).map((x: any) => ({ von: x.from?.emailAddress?.name || x.from?.emailAddress?.address, betreff: x.subject })) });
     } catch (e) { err.push("Mails"); console.error(e); }
   }
   const rl: any[] = (await kvGet("rechnung_log")) || [];
   const neu = rl.filter((x) => x.ts > new Date(now.getTime() - 864e5).toISOString());
   const ok = neu.filter((x) => !x.err).length, bad = neu.filter((x) => x.err).length;
-  if (ok) hinweise.push(`${ok} Rechnung${ok > 1 ? "en" : ""} abgelegt`);
-  if (bad) buero.push(`${bad} Rechnung${bad > 1 ? "en" : ""} von Hand ablegen (zu groß)`);
+  if (ok) R(hinweise, `${ok} Rechnung${ok > 1 ? "en" : ""} abgelegt`, { k: "rech", list: neu.filter((x) => !x.err).map((x) => ({ datei: x.file, ordner: x.folder })) });
+  if (bad) R(buero, `${bad} Rechnung${bad > 1 ? "en" : ""} von Hand ablegen (zu groß)`, { k: "rech", list: neu.filter((x) => x.err).map((x) => ({ datei: x.file, ordner: x.err })) });
 
   // je Person: gemeinsame Punkte + eigene Aufgaben (wer = Mathis/Flo/beide)
   const forWho = (w: string) => {
@@ -234,7 +240,7 @@ async function morgen(force: boolean) {
     return { n, title: n ? `Heute: ${n} Punkt${n > 1 ? "e" : ""}` : "Guten Morgen", body: parts.join("\n"), empty: !n && !x.hinweise.length };
   };
   const all = forWho("");
-  const brief: any = { day: today, termine, buero, praktisch, hinweise, personal, err, ts: now.toISOString(), sent: false };
+  const brief: any = { day: today, termine, buero, praktisch, hinweise, personal, refs, err, ts: now.toISOString(), sent: false };
 
   const sec: Record<string, string> = Object.fromEntries(((await q("app_secret?select=k,v")) as any[]).map((x) => [x.k, x.v]));
   webpush.setVapidDetails(sec.vapid_subject || "https://github.com/eventkitchen/eventkitchen-app", sec.vapid_public, sec.vapid_private);

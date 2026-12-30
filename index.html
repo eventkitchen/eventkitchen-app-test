@@ -905,7 +905,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261230183000';
+const BUILD='20261230200000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -4401,36 +4401,66 @@ function vTodayRev(){
 // Tagesplan (Morgen-Push um 7 Uhr, Funktion "morgen" schreibt kv "brief:<datum>")
 function heuteCard(){
  const b=(DB.brief||{})[todayK()];
- const sec=(ic,t,L)=>L&&L.length?`<div class="wl">${icon(ic,28)}<span class="t"><b>${t}</b>${L.map(x=>`<span>${esc(x)}</span>`).join('')}</span></div>`:'';
- if(!b)return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>Tagesplan um 7 Uhr</span></div><div class="box"><p class="meta" style="margin:0">Der Tagesplan für heute kommt um 7 Uhr.</p></div></div>`;
- const w=tdWho(),mine=(b.personal||[]).filter(p=>p.who==='beide'||!w||p.who===w);
- const bu=(b.buero||[]).concat(mine.filter(p=>p.area!=='Praktisch').map(p=>p.line)),pr=(b.praktisch||[]).concat(mine.filter(p=>p.area==='Praktisch').map(p=>p.line));
+ const items=S._hd=[];
+ const it=(t,ref)=>{items.push({t,ref:ref||null});return items.length-1};
+ const sec=(ic,t,L)=>L&&L.length?`<div class="wl" style="align-items:flex-start">${icon(ic,28)}<span class="t"><b>${t}</b>${L.map(x=>`<button class="tx hdl" data-act="hd" data-v="${it(x.t,x.ref)}" style="display:flex;align-items:center;width:100%;text-align:left;padding:7px 0;color:var(--mute);font-size:15px;border-top:1px solid var(--line)"><span style="flex:1">${esc(x.t)}</span>${chev}</button>`).join('')}</span></div>`:'';
+ const cl=(((DB.clog||{}).list)||[]).filter(c=>c&&c.ts&&Date.now()-new Date(c.ts).getTime()<864e5).slice(0,6).map(c=>({t:(c.todo?'👉 ':'')+c.text,ref:{k:'claude',ts:c.ts,task:c.task||'',text:c.text}}));
+ if(!b){const cb=sec('chef','Von Claude (letzte 24 Std.)',cl);return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>Tagesplan um 7 Uhr</span></div><div class="box">${cb||'<p class="meta" style="margin:0">Der Tagesplan für heute kommt um 7 Uhr.</p>'}</div></div>`}
+ const R=b.refs||{},L=a=>(a||[]).map(t=>({t,ref:R[t]||null}));
+ const w=tdWho(),mine=(b.personal||[]).filter(p=>p.who==='beide'||!w||p.who===w).map(p=>({t:p.line,area:p.area,ref:p.ref||null}));
+ const bu=L(b.buero).filter(x=>!(x.ref&&x.ref.k==='claude')).concat(mine.filter(p=>p.area!=='Praktisch')),pr=L(b.praktisch).concat(mine.filter(p=>p.area==='Praktisch'));
  const n=(b.termine||[]).length+bu.length+pr.length;
- const cl=(((DB.clog||{}).list)||[]).filter(c=>c&&c.ts&&Date.now()-new Date(c.ts).getTime()<864e5).slice(0,6).map(c=>(c.todo?'👉 ':'')+c.text);
- const body=sec('cal','Termine',b.termine)+sec('note','Büro',bu)+sec('flame','Praktisch',pr)+sec('list','Mails, Rechnungen, Woche',b.hinweise)+sec('chef','Von Claude (letzte 24 Std.)',cl);
- return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>${n?n+' Punkt'+(n>1?'e':''):'nichts Dringendes'} · Stand ${esc(String(b.ts||'').slice(11,16)?new Date(b.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'')}</span></div><div class="box">${body||'<p class="meta" style="margin:0">Heute steht nichts Dringendes an.</p>'}${(b.err||[]).length?`<p class="meta">Nicht erreichbar: ${esc(b.err.join(', '))}</p>`:''}</div></div>`;
+ const body=sec('cal','Termine',L(b.termine))+sec('note','Büro',bu)+sec('flame','Praktisch',pr)+sec('list','Mails, Rechnungen, Woche',L(b.hinweise))+sec('chef','Von Claude (letzte 24 Std.)',cl);
+ return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>${n?n+' Punkt'+(n>1?'e':''):'nichts Dringendes'} · Stand ${b.ts?new Date(b.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':''}</span></div><div class="box">${body||'<p class="meta" style="margin:0">Heute steht nichts Dringendes an.</p>'}${(b.err||[]).length?`<p class="meta">Nicht erreichbar: ${esc(b.err.join(', '))}</p>`:''}</div></div>`;
 }
+// Antippen einer Zeile im Tagesplan → passende Stelle in der App oder Detailblatt
+const OD_RECH='https://eventkitchen-my.sharepoint.com/personal/info_eventkitchen_net/Documents/Event%20Kitchen%20GbR/Buchhaltung/Rechnungen/Rechnungen%20rein';
+function hdGo(x){
+ const r=x.ref||{},openEv=id=>{const e=evOf(id)||(isBase(id)?{id,n:SN[id].n,base:1,...(periodOf(id)||{})}:null);S.chats=0;S.tab='events';S.ev=e?evDraft(e):null;render();window.scrollTo(0,0)};
+ if(['ev','bew','pers'].includes(r.k)&&r.id){openEv(r.id);if(r.k==='bew')setTimeout(()=>{const el=document.querySelector('[data-evk="frist"]');if(el)el.scrollIntoView({block:'center'})},80);return}
+ if(r.k==='sch'&&r.id){S.chats=0;S.tab='events';S.plan=r.id;S.pw=null;S.pf=null;render();window.scrollTo(0,0);return}
+ if(r.k==='abs'&&r.id){Object.assign(S,{role:'stand',st:r.id,tab:'heute',asChef:1,draft:{},sent:false,miss:false,pp:null,ab:null,abSent:false,ledit:false,ladd:false});render();window.scrollTo(0,0);return}
+ if(r.k==='todo'&&r.id){const t=tdList().find(y=>y.id===r.id);if(t){S.tdn={id:t.id,t:t.title,a:t.area,w:t.who||'beide',d:t.due||'',i:t.imp?1:0};render();const el=document.getElementById('todoCard');if(el)el.scrollIntoView({block:'start'})}return}
+ if(r.k==='team'){S.chats=0;S.tab='team';render();window.scrollTo(0,0);if(typeof acctLoad==='function')acctLoad();return}
+ if(r.k==='zahlen'){S.chats=0;S.tab='zahlen';render();window.scrollTo(0,0);return}
+ if(r.k==='bewlist'){S.chats=0;S.tab='events';S.ev=null;render();window.scrollTo(0,0);return}
+ S.hdx=x;render();
+}
+function vHd(){const x=S.hdx;if(!x)return'';const r=x.ref||{};
+ const rows=L=>(L||[]).map(y=>`<div style="padding:9px 0;border-top:1px solid var(--line)"><b>${esc(y.von||y.datei||'')}</b><br><span style="color:var(--mute);font-size:14px">${esc(y.betreff||y.ordner||'')}</span></div>`).join('');
+ const t={mail:'Neue Mails',rech:'Rechnungen',cal:'Termin',claude:'Meldung von Claude',ms:'Aufgabe aus To Do'}[r.k]||'Details';
+ const link=r.k==='mail'?['https://outlook.office.com/mail/','Postfach öffnen']:r.k==='cal'?['https://outlook.office.com/calendar/','Kalender öffnen']:r.k==='rech'?[OD_RECH,'Ordner „Rechnungen rein“ öffnen']:r.k==='ms'?['https://to-do.office.com/tasks/','In To Do öffnen']:null;
+ const sub=r.k==='claude'?[r.task?'Aufgabe: '+r.task:'',r.ts?new Date(r.ts).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr':''].filter(Boolean).join(' · '):'';
+ return `<div class="cfm" data-act="hdclose"><div data-stop="1" style="text-align:left;max-height:80vh;overflow:auto"><h3 style="text-align:center">${t}</h3><p style="margin:6px 0 10px">${esc(r.text||x.t)}</p>${sub?`<p class="meta" style="margin:0 0 8px">${esc(sub)}</p>`:''}${rows(r.list)}
+ ${link?`<a class="btn" href="${link[0]}" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">${link[1]}</a>`:''}${r.k==='claude'||r.k==='ms'?`<button class="btn ghost" style="margin-top:10px" data-act="hd2todo">Als Aufgabe übernehmen</button>`:''}<button class="btn ghost" style="margin-top:10px" data-act="hdclose">Schließen</button></div></div>`}
 // A1 Aufgaben (kv "todos", nur Chefs) + Spiegel aus Microsoft To Do (kv "mstodo", nur lesen)
 function tdList(){return ((DB.todos||{}).list||[]).filter(t=>t&&!t.del)}
 function tdWho(){const n=(LIVE&&AUTH&&AUTH.nm||'').toLowerCase();return /flo/.test(n)?'Flo':/mathis/.test(n)?'Mathis':''}
 function todoCard(){
  const f=S.tdf||{a:'alle',w:'alle'},tk=todayK();
- const ms=(((DB.mstodo||{}).list)||[]).map(t=>({...t,ms:1}));
- const L=tdList().filter(t=>!t.done).concat(ms).filter(t=>(f.a==='alle'||t.area===f.a)&&(f.w==='alle'||!t.who||t.who==='beide'||t.who===f.w))
+ const have=new Set(tdList().map(t=>String(t.title).trim().toLowerCase())),ms=(((DB.mstodo||{}).list)||[]).filter(t=>!have.has(String(t.title).trim().toLowerCase())).map((t,i)=>({...t,ms:1,mi:i}));
+ const L=tdList().filter(t=>!t.done).concat(ms).filter(t=>(f.a==='alle'||t.area===f.a)&&(f.w==='alle'||(f.w==='offen'?(!t.ms&&!t.who):(!t.who||t.who==='beide'||t.who===f.w))))
   .sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(b.imp?1:0)-(a.imp?1:0));
  const dl=t=>!t.due?'':t.due<tk?'überfällig ('+t.due.slice(8,10)+'.'+t.due.slice(5,7)+'.)':t.due===tk?'heute':'bis '+t.due.slice(8,10)+'.'+t.due.slice(5,7)+'.';
  const seg=(k,opts)=>`<div class="seg" style="margin-top:0">${opts.map(([v,l])=>`<button class="${f[k]===v?'on':''}" data-act="tdf" data-v="${k}:${v}">${l}</button>`).join('')}</div>`;
  const n=S.tdn;
  const form=n?`<div class="box"><label class="fld"><span>Aufgabe</span><input type="text" data-td="t" value="${esc(n.t||'')}" placeholder="z. B. Chevy zum TÜV" autocomplete="off"></label>
  <div class="fld"><span>Bereich</span><div class="chips">${['Büro','Praktisch'].map(x=>`<button class="chip ${n.a===x?'on':''}" data-act="tdna" data-v="${x}">${x}</button>`).join('')}</div></div>
- <div class="fld"><span>Wer</span><div class="chips">${['Mathis','Flo','beide'].map(x=>`<button class="chip ${n.w===x?'on':''}" data-act="tdnw" data-v="${x}">${x==='beide'?'Beide':x}</button>`).join('')}</div></div>
+ <div class="fld"><span>Wer</span><div class="chips">${['Mathis','Flo','beide'].map(x=>`<button class="chip ${n.w===x?'on':''}" data-act="tdnw" data-v="${x}">${x==='beide'?'Zusammen':x}</button>`).join('')}</div></div>
  <label class="fld"><span>Fällig am (dann kommt sie in den Tagesplan)</span><input type="date" data-td="d" value="${esc(n.d||'')}"></label>
  <div class="fld"><div class="chips"><button class="chip ${n.i?'on':''}" data-act="tdni">Wichtig</button></div></div>
  <button class="btn" data-act="tdsave">${n.id?'Speichern':'Aufgabe anlegen'}</button>${n.id?`<button class="tx" style="display:block;margin:14px auto 0;color:var(--red)" data-act="tddel" data-v="${esc(n.id)}">Aufgabe löschen</button>`:''}<button class="tx" style="display:block;margin:10px auto 0" data-act="tdcancel">Abbrechen</button></div>`:'';
- const row=t=>`<div class="wl">${t.ms?icon('list',28):`<button class="tx" data-act="tddone" data-v="${esc(t.id)}" aria-label="erledigt" style="width:28px;height:28px;border-radius:50%;border:2px solid var(--line,#ccc);flex:none"></button>`}<span class="t" ${t.ms?'':`data-act="tdedit" data-v="${esc(t.id)}" style="cursor:pointer"`}><b>${t.imp?'❗ ':''}${esc(t.title)}</b><span>${[t.area,t.who&&t.who!=='beide'?t.who:'',dl(t),t.ms?'aus To Do':''].filter(Boolean).join(' · ')}</span></span></div>`;
+ const whoL=w=>w==='beide'?'Zusammen':w;
+ const row=t=>{if(t.ms)return `<div class="wl">${icon('list',28)}<span class="t" data-act="tdms" data-v="${esc(t.title)}" style="cursor:pointer"><b>${esc(t.title)}</b><span>${esc(t.area||'')} · aus To Do (antippen für mehr)</span></span>${chev}</div>`;
+  const od=t.due&&t.due<tk,td=t.due===tk,col=od?'var(--red)':td?'#e8890c':'';
+  return `<div class="wl" style="align-items:flex-start;padding:10px 0"><button class="tx" data-act="tddone" data-v="${esc(t.id)}" aria-label="erledigt" style="width:28px;height:28px;border-radius:50%;border:2px solid ${od?'var(--red)':'var(--line,#ccc)'};flex:none;margin-top:2px"></button>
+  <span class="t" style="flex:1;min-width:0"><b data-act="tdedit" data-v="${esc(t.id)}" style="cursor:pointer;${col?'color:'+col:''}">${t.imp?'❗ ':''}${esc(t.title)}</b>
+  <span style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px">${['Mathis','Flo','beide'].map(w=>`<button class="chip ${t.who===w?'on':''}" style="padding:4px 10px;font-size:13px" data-act="tdwho" data-v="${esc(t.id)}|${w}">${whoL(w)}</button>`).join('')}
+  <input type="date" data-tddue="${esc(t.id)}" value="${esc(t.due||'')}" aria-label="erledigen bis" style="font-size:13px;padding:3px 6px;border:1px solid ${od?'var(--red)':'var(--line,#ccc)'};border-radius:8px;${col?'color:'+col:''}"></span>
+  <span style="font-size:13px;${col?'color:'+col:''}">${[t.area,dl(t)].filter(Boolean).join(' · ')}</span></span></div>`};
  const done=tdList().filter(t=>t.done).sort((a,b)=>(b.dts||0)-(a.dts||0)).slice(0,5);
  return `<div id="todoCard"><div class="grp"><span>Aufgaben</span><span>${L.length} offen</span></div>
- ${seg('a',[['alle','Alle'],['Büro','Büro'],['Praktisch','Praktisch']])}${seg('w',[['alle','Alle'],['Mathis','Mathis'],['Flo','Flo']])}
+ ${seg('a',[['alle','Alle'],['Büro','Büro'],['Praktisch','Praktisch']])}${seg('w',[['alle','Alle'],['Mathis','Mathis'],['Flo','Flo'],['offen','Nicht verteilt']])}
  ${form}${n?'':`<button class="btn ghost" style="margin:10px 0" data-act="tdnew">+ Neue Aufgabe</button>`}
  <div class="box">${L.map(row).join('')||'<p class="meta" style="margin:0">Keine offenen Aufgaben.</p>'}</div>
  ${done.length?`<p class="meta">Zuletzt erledigt: ${done.map(t=>`<a href="#" data-act="tdundo" data-v="${esc(t.id)}">${esc(t.title)}</a>`).join(', ')} (antippen = wieder offen)</p>`:''}</div>`;
@@ -4990,6 +5020,7 @@ function render(){
  if(S.newVer)h+=`<button class="updbar" data-act="reload">Neue Version da – antippen zum Laden</button>`;
  if(S.cfm)h+=vCfm();
  if(S.wxd)h+=vWxD();
+ if(S.hdx)h+=vHd();
  if(S.role&&LIVE&&!NET)h+=`<div class="offl">Offline · wird übertragen, sobald wieder Netz da ist</div>`;
  if(S.toast)h+=`<div class="toast">${esc(S.toast)}</div>`;
  app.innerHTML=h;
@@ -5059,15 +5090,21 @@ app.addEventListener('click',ev=>{
   case'zclose':S.zv=null;render();break;
   case'evopen':{const e=v?(evOf(v)||(isBase(v)?{id:v,n:SN[v].n,base:1,...(periodOf(v)||{})}:null)):null;S.ev=evDraft(e);render();window.scrollTo(0,0);break}
   case'evclose':S.ev=null;render();window.scrollTo(0,0);break;
+  case'hd':{const x=(S._hd||[])[+v];if(x)hdGo(x);break}
+  case'hdclose':if(t.classList.contains('cfm')&&ev.target.closest('[data-stop]'))break;S.hdx=null;render();break;
+  case'hd2todo':{const x=S.hdx,r=(x&&x.ref)||{};S.hdx=null;S.tdn={t:String(r.text||x.t||'').replace(/^👉 /,'').slice(0,140),a:'Büro',w:tdWho()||'beide',d:todayK(),i:0};render();const el=document.getElementById('todoCard');if(el)el.scrollIntoView({block:'start'});break}
+  case'tdms':hdGo({t:v,ref:{k:'ms',text:v}});break;
   case'tdf':{const[k,x]=String(v).split(':');S.tdf=Object.assign({a:'alle',w:'alle'},S.tdf||{},{[k]:x});render();break}
-  case'tdnew':S.tdn={t:'',a:'Büro',w:tdWho()||'beide',d:'',i:0};render();setTimeout(()=>{const el=document.querySelector('[data-td="t"]');if(el)el.focus()},50);break;
+  case'tdnew':S.tdn={t:'',a:'Büro',w:'',d:'',i:0};render();setTimeout(()=>{const el=document.querySelector('[data-td="t"]');if(el)el.focus()},50);break;
   case'tdna':S.tdn.a=v;render();break;
-  case'tdnw':S.tdn.w=v;render();break;
+  case'tdnw':S.tdn.w=S.tdn.w===v?'':v;render();break;
   case'tdni':S.tdn.i=S.tdn.i?0:1;render();break;
   case'tdcancel':S.tdn=null;render();break;
-  case'tdedit':{const t=tdList().find(x=>x.id===v);if(t){S.tdn={id:t.id,t:t.title,a:t.area,w:t.who||'beide',d:t.due||'',i:t.imp?1:0};render();const el=document.getElementById('todoCard');if(el)el.scrollIntoView({block:'start'})}break}
-  case'tdsave':{const n=S.tdn,t=(n.t||'').trim().slice(0,140);if(!t){toast('Bitte die Aufgabe eintragen');break}tdPut(L=>{const rec={title:t,area:n.a==='Praktisch'?'Praktisch':'Büro',who:['Mathis','Flo'].includes(n.w)?n.w:'beide',due:/^\d{4}-\d\d-\d\d$/.test(n.d||'')?n.d:'',imp:n.i?1:0};if(n.id){const i=L.findIndex(x=>x.id===n.id);if(i>=0)L[i]=Object.assign({},L[i],rec)}else L.push(Object.assign({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now()},rec))});S.tdn=null;render();toast('Gespeichert');break}
-  case'tddone':tdPut(L=>{const i=L.findIndex(x=>x.id===v);if(i>=0)L[i]=Object.assign({},L[i],{done:1,dts:Date.now()})});toast('Erledigt');break;
+  case'tdedit':{const t=tdList().find(x=>x.id===v);if(t){S.tdn={id:t.id,t:t.title,a:t.area,w:t.who||'',d:t.due||'',i:t.imp?1:0};render();const el=document.getElementById('todoCard');if(el)el.scrollIntoView({block:'start'})}break}
+  case'tdsave':{const n=S.tdn,t=(n.t||'').trim().slice(0,140);if(!t){toast('Bitte die Aufgabe eintragen');break}tdPut(L=>{const rec={title:t,area:n.a==='Praktisch'?'Praktisch':'Büro',who:['Mathis','Flo','beide'].includes(n.w)?n.w:'',due:/^\d{4}-\d\d-\d\d$/.test(n.d||'')?n.d:'',imp:n.i?1:0};if(n.id){const i=L.findIndex(x=>x.id===n.id);if(i>=0)L[i]=Object.assign({},L[i],rec)}else L.push(Object.assign({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now()},rec))});S.tdn=null;render();toast('Gespeichert');break}
+  case'tddone':{const x=tdList().find(y=>y.id===v);tdPut(L=>{const i=L.findIndex(y=>y.id===v);if(i>=0)L[i]=Object.assign({},L[i],{done:1,dts:Date.now(),by:tdWho()||''})});toast('Erledigt');
+   if(x)notify(['chef'],'Erledigt: '+String(x.title).slice(0,60),(tdWho()||'Einer von euch')+' hat die Aufgabe abgehakt.','./?tab=heute','td-'+v,true);break}
+  case'tdwho':{const[id,w]=String(v).split('|');tdPut(L=>{const i=L.findIndex(y=>y.id===id);if(i>=0)L[i]=Object.assign({},L[i],{who:L[i].who===w?'':w})});break}
   case'tdundo':tdPut(L=>{const i=L.findIndex(x=>x.id===v);if(i>=0){const x=Object.assign({},L[i]);delete x.done;delete x.dts;L[i]=x}});break;
   case'tddel':if(!confirmOk('Aufgabe löschen?'))break;tdPut(L=>{const i=L.findIndex(x=>x.id===v);if(i>=0)L[i]=Object.assign({},L[i],{del:1})});S.tdn=null;render();break;
   case'efcl':{const w=+v,c=S.ev.closed||(S.ev.closed=[]),i=c.indexOf(w);if(i>=0)c.splice(i,1);else c.push(w);render();break}
@@ -5196,6 +5233,7 @@ app.addEventListener('input',ev=>{
  if(t.dataset.pf&&!['d','o'].includes(t.dataset.pf)){S.pf[t.dataset.pf]=t.value;return}
  if(t.dataset.prevk){const v=parseInt(t.value.replace(/\D/g,''),10);S.pp.rev[t.dataset.prevk]=isNaN(v)?0:v;return}
  if(t.dataset.td&&S.tdn){S.tdn[t.dataset.td]=t.value;return}
+ if(t.dataset.tddue){const id=t.dataset.tddue,d=/^\d{4}-\d\d-\d\d$/.test(t.value)?t.value:'';const D=DB.todos&&Array.isArray(DB.todos.list)?{list:DB.todos.list.slice()}:{list:[]};const i=D.list.findIndex(y=>y.id===id);if(i>=0&&D.list[i].due!==d){D.list[i]=Object.assign({},D.list[i],{due:d});DB.todos=D;save();setTimeout(()=>{S.needR=1;const a=document.activeElement;if(!(a&&a.dataset&&a.dataset.tddue))render()},400)}return}
  if(t.dataset.ef){S.ev[t.dataset.ef]=t.value;return}
  if(t.dataset.fin){S.fin=S.fin||finCfg();S.fin[t.dataset.fin]=t.value;return}
  if(t.dataset.mf&&t.dataset.mf!=='k'){S.mf[t.dataset.mf]=t.value;const el=document.getElementById('mfh');if(el)el.textContent=fmt(hoursOf(S.mf.b,S.mf.e,S.mf.pa),2)+' h';const w=document.getElementById('mfw');if(w)w.textContent=maWarn(S.mf);return}
