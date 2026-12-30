@@ -389,7 +389,7 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .tdr.hl{background:var(--em2);margin:0 -14px;padding:11px 14px;border-radius:12px}
 .tdc{flex:none;width:24px;height:24px;border-radius:50%;border:1.6px solid var(--sep);background:transparent;transition:.15s}.tdc.od{border-color:var(--red)}.tdc:active{background:var(--soft)}
 .tdc.done{background:var(--em);border-color:var(--em);box-shadow:inset 0 0 0 3px var(--card)}.tdc.ms{border-style:dashed}
-.tdm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.tdm b{font-size:16px;font-weight:500;line-height:1.25}.tdm>span{font-size:13px;color:var(--mute)}
+.tdm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.tdm b{font-size:17px;font-weight:600;line-height:1.25}.tdm>span{font-size:14px;font-weight:500;color:light-dark(#636366,#AEAEB2)}
 .tdimp{font-style:normal;color:var(--em);font-weight:700;margin-right:4px}
 .tddl{position:relative;cursor:pointer}.tddl input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .tdwho{display:flex;gap:4px;flex:none}.tdwho button{min-width:28px;height:28px;padding:0 7px;border-radius:14px;background:var(--soft);color:var(--mute);font-size:12px;font-weight:600}.tdwho button.on{background:var(--em);color:#fff}
@@ -950,7 +950,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231000000';
+const BUILD='20261231001000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -4463,7 +4463,7 @@ function heuteCard(){
  const b=(DB.brief||{})[todayK()];
  const items=S._hd=[];
  const it=(t,ref)=>{items.push({t,ref:ref||null});return items.length-1};
- const sec=(ic,t,L)=>L&&L.length?`<div class="wl" style="align-items:flex-start">${icon(ic,28)}<span class="t"><b>${t}</b>${L.map(x=>`<button class="tx hdl" data-act="hd" data-v="${it(x.t,x.ref)}" style="display:flex;align-items:center;width:100%;text-align:left;padding:7px 0;color:var(--mute);font-size:15px;border-top:1px solid var(--line)"><span style="flex:1">${esc(x.t)}</span>${chev}</button>`).join('')}</span></div>`:'';
+ const sec=(ic,t,L)=>L&&L.length?`<div class="wl" style="align-items:flex-start">${icon(ic,28)}<span class="t"><b>${t}</b>${L.map(x=>`<button class="tx hdl" data-act="hd" data-v="${it(x.t,x.ref)}" style="display:flex;align-items:center;width:100%;text-align:left;padding:9px 0;color:light-dark(#3A3A3C,#D1D1D6);font-size:17px;font-weight:500;line-height:1.3;border-top:1px solid var(--line)"><span style="flex:1">${esc(x.t)}</span>${chev}</button>`).join('')}</span></div>`:'';
  const cl=(((DB.clog||{}).list)||[]).filter(c=>c&&c.ts&&Date.now()-new Date(c.ts).getTime()<864e5).slice(0,6).map(c=>({t:(c.todo?'👉 ':'')+c.text,ref:{k:'claude',ts:c.ts,task:c.task||'',text:c.text}}));
  if(!b){const cb=sec('chef','Von Claude (letzte 24 Std.)',cl);return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>Tagesplan um 7 Uhr</span></div><div class="box">${cb||'<p class="meta" style="margin:0">Der Tagesplan für heute kommt um 7 Uhr.</p>'}</div></div>`}
  const R=b.refs||{},L=a=>(a||[]).map(t=>({t,ref:R[t]||null}));
