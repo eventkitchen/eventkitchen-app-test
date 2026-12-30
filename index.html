@@ -237,6 +237,8 @@ tr.lgh td{font-size:12.5px;font-weight:600;color:var(--mute);text-transform:uppe
 .kpi{background:var(--card);border-radius:12px;padding:11px 13px;min-width:0}
 .kpi span{display:block;font-size:13px;color:var(--mute)}
 .kpi b{display:block;font-size:22px;font-weight:700;letter-spacing:-.3px;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpib{display:block;width:100%;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s ease,box-shadow .2s ease}
+.kpib:active{transform:scale(.97)}
 .kpi small{display:block;font-size:12px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html,body,button,a,label,input,select,textarea,summary,[data-act]{touch-action:manipulation}
 @supports(-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)!important}}
@@ -966,7 +968,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231004000';
+const BUILD='20261231004500';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3374,7 +3376,7 @@ function navBar2(){
 }
 function navGo(k){
  const chef=isChefV();
- S.msel=null;S.cmt=null;S.post=null;S.sf=null;S.pg=null;S.tdhl=null;if(typeof SOC!=='undefined')SOC.play=null;
+ S.kpd=null;S.msel=null;S.cmt=null;S.post=null;S.sf=null;S.pg=null;S.tdhl=null;if(typeof SOC!=='undefined')SOC.play=null;
  if(k==='chat'){S.chats=1;S.chat=null;S.chatNew=0;S.ctab='chats';if(typeof chatLoadList==='function')chatLoadList(true);if(typeof storiesLoad==='function')storiesLoad(true)}
  else if(k==='insta'){S.chats=1;S.chat=null;S.chatNew=0;S.ctab='feed';if(typeof feedLoad==='function')feedLoad()}
  else{
@@ -3621,6 +3623,7 @@ function sfCopy(){
 /* ---------- Hauptschalter (aus render() aufgerufen) ---------- */
 function navMain(){
  if(!S.role)return'';
+ if(S.kpd)return top('Kennzahl','',backTo('kpdclose','Zurück'))+`<main>${vKpd()}</main>`+navBar2();
  const chef=isChefV();
  if(S.chats&&typeof vChatScreen==='function'){const h=vChatScreen();return h+(!S.chat&&!S.chatNew&&!S.cmt&&!S.post?navBar2():'')}
  if(S.jobs||S.pdf||S.hr||S.hrc||S.wk)return'';
@@ -4769,7 +4772,16 @@ function standStats(st,from){
 function unitCost(id,st){const a=id==='semgr'?A.semola:A[id];if(!a||!a.buy)return null;const o=(a.buy[storeOf(st)]||[]).find(x=>x.p!=null)||(a.buy.metro||[]).find(x=>x.p!=null);return o?o.p/o.s:null}
 function costPerDin(st){const items=[];let sum=0;for(const id in KZ){const k=KZ[id][st],u=unitCost(id,st);if(!(k>0)||u==null)continue;const c=k*u;sum+=c;items.push({id,c})}return{sum,items:items.sort((a,b)=>b.c-a.c)}}
 
-function kpi(l,v,s){return`<div class="kpi"><span>${esc(l)}</span><b>${esc(v)}</b>${s?`<small>${esc(s)}</small>`:''}</div>`}
+let KPD={},KPN=0;
+function kpi(l,v,s,d){const inner=`<span>${esc(l)}</span><b>${esc(v)}</b>${s?`<small>${esc(s)}</small>`:''}`;if(!d)return`<div class="kpi">${inner}</div>`;const id='k'+(++KPN);KPD[id]=Object.assign({l,v,s},d);return`<button class="kpi kpib" data-act="kpd" data-v="${id}" aria-label="${esc(l)}: Rechenweg anzeigen">${inner}</button>`}
+/* Kennzahl-Seite: Rechenweg + Einzelwerte hinter jeder Kachel */
+function vKpd(){const d=S.kpd||{},rows=d.rows||[];
+ const row=r=>`<div class="wl"><span class="t" style="flex:1">${esc(r[0])}${r[2]?`<span>${esc(r[2])}</span>`:''}</span><b>${esc(r[1])}</b></div>`;
+ return `<div class="wrap"><div class="hero"><h2>${esc(d.v||'–')}</h2><p>${esc(d.l||'')}${d.s?' · '+esc(d.s):''}</p></div>
+ ${d.how?`<div class="grp"><span>So wird gerechnet</span></div><div class="box" style="padding:16px"><p style="margin:0;font-size:16px;line-height:1.6">${esc(d.how)}</p></div>`:''}
+ ${rows.length?`<div class="grp"><span>${esc(d.rt||'Einzelwerte')}</span><span>${rows.length}</span></div><div class="box">${rows.map(row).join('')}${d.tot?`<div class="wl" style="font-weight:700;border-bottom:0"><span class="t" style="flex:1">${esc(d.tot[0])}</span><b>${esc(d.tot[1])}</b></div>`:''}</div>`:'<div class="empty"><p>Noch keine Einzelwerte vorhanden.</p></div>'}
+ ${d.note?`<p class="meta">${esc(d.note)}</p>`:''}</div>`}
+function kpDays(st,days,f){return days.slice().reverse().map(([k,d])=>f?f(k,d):[dkLabel(k),eur(daySum(d))])}
 function vStat(){
  const sel=S.ss||'alle',from=periodFrom(),per=S.sp||'saison';
  const head=`<div class="wrap"><div class="hero"><h2>Statistik</h2><p>${per==='saison'?'Ganze Saison':'Letzte '+per+' Tage'} · aus dem Abendabschluss</p></div>
@@ -4784,7 +4796,8 @@ function statAll(from){
  const keys=[...new Set(R.flatMap(r=>r.days.map(([k])=>k)))].sort();
  const series=R.filter(r=>r.n).map(r=>{const m=Object.fromEntries(r.days.map(([k,d])=>[k,daySum(d)]));return{st:r.st,v:keys.map(k=>m[k]??null)}});
  const row=(l,f)=>`<tr><td>${l}</td>${R.map(r=>`<td>${r.n?f(r):'–'}</td>`).join('')}</tr>`;
- return `<div class="kpis">${kpi('Umsatz alle Märkte',eur(T.tot),T.n+' Verkaufstage')}${kpi('Dinnele',fmt(T.din,0),'bei '+[...new Set(R.map(r=>priceOf(r.st)))].sort().join(' bzw. ')+' € pro Stück')}${kpi('Mitarbeiterstunden',T.hrs?fmt(T.hrs,0)+' h':'–',T.hrs?'Umsatz pro Std. '+eur(T.hrsRev/T.hrs):'noch keine Stunden')}${kpi('Wareneinsatz ≈',eur(T.waren),T.tot?fmt(T.waren/T.tot*100,0)+' % vom Umsatz':'')}</div>
+ const RN=R.filter(r=>r.n);
+ return `<div class="kpis">${kpi('Umsatz alle Märkte',eur(T.tot),T.n+' Verkaufstage',{how:'Summe aller Abendabschlüsse (Bar + Karte + Gutschein) im gewählten Zeitraum, über alle Märkte.',rt:'Je Markt',rows:RN.map(r=>[stName(r.st),eur(r.tot),r.n+' Verkaufstage']),tot:['Gesamt',eur(T.tot)]})}${kpi('Dinnele',fmt(T.din,0),'bei '+[...new Set(R.map(r=>priceOf(r.st)))].sort().join(' bzw. ')+' € pro Stück',{how:'Geschätzt: Umsatz je Markt ÷ Verkaufspreis des Markts. Pizza und Getränke sind darin mitgezählt.',rt:'Je Markt',rows:RN.map(r=>[stName(r.st),fmt(r.din,0),eur(r.tot)+' ÷ '+priceOf(r.st)+' €']),tot:['Gesamt',fmt(T.din,0)]})}${kpi('Mitarbeiterstunden',T.hrs?fmt(T.hrs,0)+' h':'–',T.hrs?'Umsatz pro Std. '+eur(T.hrsRev/T.hrs):'noch keine Stunden',{how:'Summe der eingetragenen Mitarbeiterstunden (ohne Mathis und Flo). Umsatz pro Stunde = Umsatz der Tage mit Stunden ÷ Stunden.',rt:'Je Markt',rows:RN.map(r=>[stName(r.st),r.hrs?fmt(r.hrs,1)+' h':'–',r.hrs?r.hrsDays+' Tage · '+eur(r.eph)+' pro Std.':'keine Stunden']),tot:['Gesamt',fmt(T.hrs,1)+' h']})}${kpi('Wareneinsatz ≈',eur(T.waren),T.tot?fmt(T.waren/T.tot*100,0)+' % vom Umsatz':'',{how:'Schätzung: Anzahl Dinnele × Warenkosten je Dinnele (Verbrauch × Einkaufspreis netto), ohne Mehl und Holz.',rt:'Je Markt',rows:RN.map(r=>[stName(r.st),eur(r.waren),fmt(r.din,0)+' × '+eur2(r.cpd)]),tot:['Gesamt',eur(T.waren)]})}</div>
  <div class="grp"><span>Umsatz pro Tag</span></div>${legend(series.map(s=>s.st))}${lineChart('cmpDay',keys,series,'Umsatz pro Tag je Markt')}
  <div class="grp"><span>Ø Umsatz nach Wochentag</span></div>${legend(R.filter(r=>r.n).map(r=>r.st))}${groupChart('cmpWd',R.filter(r=>r.n).map(r=>({st:r.st,v:r.wd})),'Durchschnittlicher Umsatz nach Wochentag')}
  <div class="grp"><span>Märkte im Vergleich</span></div>
@@ -4810,7 +4823,8 @@ function statOne(st,from){
  const pay=r.split?[['bar','Bar',r.bar],['karte','Karte',r.karte],['gut','Gutschein',r.gut]].filter(x=>x[2]>0):[];
  const emp=Object.entries(r.emp).sort((a,b)=>b[1].h-a[1].h);
  const u=usage(st);
- return `<div class="kpis">${kpi('Umsatz',eur(r.tot),r.n+' Verkaufstage')}${kpi('Ø pro Tag',eur(r.avg),'≈ '+fmt(r.avg/priceOf(st),0)+' Dinnele')}${kpi('Bester Tag',eur(r.best.v),dkLabel(r.best.k))}${kpi('Dinnele',fmt(r.din,0),'bei 8 € pro Stück')}${kpi('Stunden',r.hrs?fmt(r.hrs,1)+' h':'–',r.hrs?r.hrsDays+' Tage erfasst':'noch keine Stunden')}${kpi('€ pro Stunde',r.hrs?eur(r.eph):'–',r.hrs?'Umsatz ÷ Mitarbeiterstunden':'')}</div>
+ const pr=priceOf(st),dH=k=>dayHours(st,k).reduce((a,h)=>a+(+h.h||0),0),dRows=kpDays(st,r.days);
+ return `<div class="kpis">${kpi('Umsatz',eur(r.tot),r.n+' Verkaufstage',{how:'Summe aller Abendabschlüsse von '+s.n+' im gewählten Zeitraum.',rt:'Je Tag',rows:dRows,tot:['Gesamt',eur(r.tot)]})}${kpi('Ø pro Tag',eur(r.avg),'≈ '+fmt(r.avg/pr,0)+' Dinnele',{how:eur(r.tot)+' Umsatz ÷ '+r.n+' Verkaufstage = '+eur(r.avg)+' pro Tag.',rt:'Je Tag',rows:dRows})}${kpi('Bester Tag',eur(r.best.v),dkLabel(r.best.k),{how:'Tag mit dem höchsten Umsatz im Zeitraum.',rt:'Tage nach Umsatz',rows:r.days.slice().sort((a,b)=>daySum(b[1])-daySum(a[1])).map(([k,d])=>[dkLabel(k),eur(daySum(d))])})}${kpi('Dinnele',fmt(r.din,0),'bei '+pr+' € pro Stück',{how:'Geschätzt: Umsatz ÷ '+pr+' € Verkaufspreis.',rt:'Je Tag',rows:kpDays(st,r.days,(k,d)=>[dkLabel(k),fmt(daySum(d)/pr,0),eur(daySum(d))])})}${kpi('Stunden',r.hrs?fmt(r.hrs,1)+' h':'–',r.hrs?r.hrsDays+' Tage erfasst':'noch keine Stunden',{how:'Summe der eingetragenen Mitarbeiterstunden (ohne Mathis und Flo).',rt:'Je Person',rows:emp.map(([n,e])=>[n,fmt(e.h,1)+' h',e.n+' Schichten']),tot:['Gesamt',fmt(r.hrs,1)+' h']})}${kpi('€ pro Stunde',r.hrs?eur(r.eph):'–',r.hrs?'Umsatz ÷ Mitarbeiterstunden':'',{how:'Umsatz der Tage mit eingetragenen Stunden ('+eur(r.hrsRev)+') ÷ '+fmt(r.hrs,1)+' Stunden.',rt:'Je Tag mit Stunden',rows:kpDays(st,r.days.filter(([k])=>dH(k)>0),(k,d)=>[dkLabel(k),eur(daySum(d)/dH(k)),eur(daySum(d))+' ÷ '+fmt(dH(k),1)+' h'])})}</div>
  ${pay.length?`<div class="grp"><span>Zahlungsarten</span></div><div class="box" style="padding:12px 14px"><div class="pbar">${pay.map(([k,,v])=>`<i style="width:${v/r.split*100}%;background:var(--p-${k})"></i>`).join('')}</div><div class="leg" style="margin:10px 0 0">${pay.map(([k,l,v])=>`<span><i style="background:var(--p-${k})"></i>${l} ${fmt(v/r.split*100,0)} % · ${eur(v)}</span>`).join('')}</div></div>`:''}
  <div class="grp"><span>Umsatz pro Tag</span><span>antippen für Details</span></div><div class="leg"><span><i class="dash"></i>Ø ${eur(r.avg)} pro Tag</span></div>${barChart('oneDay',keys.map(dShort),vals,SC[st],tip,{avg:r.avg,best:bi,label:'Umsatz pro Tag '+s.n})}
  <div class="grp"><span>Ø nach Wochentag</span></div>${groupChart('oneWd',[{st,v:r.wd}],'Durchschnittlicher Umsatz nach Wochentag '+s.n)}
@@ -4864,7 +4878,8 @@ function vEvRep(id){
  const line=(l,v,sub,act,av)=>`<${act?'button':'div'} class="${act?'act':'wl'}" ${act?`data-act="${act}" data-v="${esc(av||'')}"`:''}><span class="t" style="flex:1">${l}${sub?`<span>${sub}</span>`:''}</span><b>${v}</b>${act?`<span class="rt2">${chev}</span>`:''}</${act?'button':'div'}>`;
  return `<div class="wrap">${back}
  <div class="hero"><h2>${esc(stName(id))}</h2><p>${esc([e.ort,p?rangeTxt(p):''].filter(Boolean).join(' · '))}</p></div>
- <div class="kpis">${kpi('Umsatz brutto',eur(C.tot),C.days+' Verkaufstage')}${kpi('Umsatz netto',eur(C.net),'ohne USt')}${kpi('Kosten',eur(C.aus),'netto, Schätzung')}${kpi('Ergebnis',eur(C.erg),'Marge '+pc)}${kpi('Ø pro Tag',C.days?eur(C.tot/C.days):'–','brutto')}${kpi('Stunden',C.hrs?fmt(C.hrs,1)+' h':'–',emp.length+' Personen')}</div>
+ ${(()=>{const dR=kpDays(id,r.days),ust=C.net>0?Math.round((C.tot/C.net-1)*100):7,kr=[['Ware',eur(C.ware+C.wareEst),C.nR?C.nR+' Rechnungen':C.wareEst?'geschätzt':'keine Rechnungen'],['Personal',eur(C.pers),C.hrs?fmt(C.hrs,1)+' h × '+eur2(C.lohnS):'keine Stunden'],['Standmiete & Gebühren',eur(C.miete),''],['Weitere Kosten',eur(C.kost),'']];
+ return `<div class="kpis">${kpi('Umsatz brutto',eur(C.tot),C.days+' Verkaufstage',{how:'Summe aller Abendabschlüsse dieses Events.',rt:'Je Tag',rows:dR,tot:['Gesamt',eur(C.tot)]})}${kpi('Umsatz netto',eur(C.net),'ohne USt',{how:eur(C.tot)+' brutto ÷ (1 + '+ust+' % USt) = '+eur(C.net)+' netto.',rows:[['Umsatz brutto',eur(C.tot)],['Umsatzsteuer '+ust+' %','− '+eur(C.tot-C.net)]],tot:['Umsatz netto',eur(C.net)]})}${kpi('Kosten',eur(C.aus),'netto, Schätzung',{how:'Ware + Personal + Standmiete + weitere Kosten, alles netto. Fehlen Rechnungen, wird die Ware aus dem Verbrauch geschätzt.',rt:'Kostenarten',rows:kr,tot:['Kosten gesamt',eur(C.aus)]})}${kpi('Ergebnis',eur(C.erg),'Marge '+pc,{how:'Umsatz netto − Kosten. Eigene Arbeitszeit von Mathis und Flo zählt nicht als Kosten.',rows:[['Umsatz netto',eur(C.net)],...kr.map(x=>[x[0],'− '+x[1],x[2]])],tot:['Ergebnis',eur(C.erg)]})}${kpi('Ø pro Tag',C.days?eur(C.tot/C.days):'–','brutto',{how:eur(C.tot)+' ÷ '+C.days+' Verkaufstage.',rt:'Je Tag',rows:dR})}${kpi('Stunden',C.hrs?fmt(C.hrs,1)+' h':'–',emp.length+' Personen',{how:'Eingetragene Mitarbeiterstunden (ohne Mathis und Flo). Personalkosten = Stunden × '+eur2(C.lohnS)+'.',rt:'Je Person',rows:emp.map(([n,e])=>[n,fmt(e.h,1)+' h',e.n+' Schichten']),tot:['Gesamt',fmt(C.hrs,1)+' h']})}</div>`})()}
  <div class="grp"><span>Kosten</span><span>netto</span></div>
  <div class="acts">
  ${line('Ware (Metro/Edeka)',eur(C.ware+C.wareEst),C.nR?C.nR+' Rechnungen':C.wareEst?'geschätzt aus Verbrauch – Rechnungen fehlen':'noch keine Rechnungen','asstand',id)}
@@ -4901,7 +4916,8 @@ function vFin(){
  const inp=(k,l,u)=>`<label class="fld" style="margin:0"><span>${l}</span><input type="text" inputmode="decimal" data-fin="${k}" value="${esc(String(F[k]??'').replace('.',','))}" autocomplete="off"></label>`;
  return `<div class="wrap"><div class="hero"><h2>Finanzen ${esc(String(F.jahr))}</h2><p>Umsatz, Gewinn, Steuern und Rücklagen – Schätzung aus der App</p></div>
  <div class="seg" style="margin-top:0">${[2026,2027,2028].map(y=>`<button class="${+F.jahr===y?'on':''}" data-act="finy" data-v="${y}">${y}</button>`).join('')}</div>
- <div class="kpis">${kpi('Umsatz brutto',eur(R.U),R.ev.length+' Events')}${kpi('Umsatz netto',eur(R.N),'ohne USt')}${kpi('Ausgaben',eur(R.K+(+F.fix||0)),'netto')}${kpi('Gewinn',eur(R.G),R.N>0?'Marge '+fmt(R.G/R.N*100,0)+' %':'')}</div>
+ ${(()=>{const evs=R.ev.slice().sort((a,b)=>b.tot-a.tot),ca=[['Ware',eur(R.cat.ware)],['Personal',eur(R.cat.pers)],['Standmiete & Gebühren',eur(R.cat.miete)],['Weitere Kosten',eur(R.cat.kost)],['Fixkosten (Jahr)',eur(R.cat.fix)]];
+ return `<div class="kpis">${kpi('Umsatz brutto',eur(R.U),R.ev.length+' Events',{how:'Summe der Umsätze aller Events im Jahr '+F.jahr+' aus dem Abendabschluss.',rt:'Je Event',rows:evs.map(x=>[stName(x.id),eur(x.tot),x.days+' Verkaufstage']),tot:['Gesamt',eur(R.U)]})}${kpi('Umsatz netto',eur(R.N),'ohne USt',{how:'Je Event: Umsatz brutto ÷ (1 + USt-Satz des Events), dann zusammengezählt.',rt:'Je Event',rows:evs.map(x=>[stName(x.id),eur(x.net),'brutto '+eur(x.tot)]),tot:['Gesamt',eur(R.N)]})}${kpi('Ausgaben',eur(R.K+(+F.fix||0)),'netto',{how:'Kosten aller Events (Ware, Personal, Miete, weitere) + Fixkosten des Jahres. Netto, teils geschätzt.',rt:'Kostenarten',rows:ca,tot:['Gesamt',eur(R.K+(+F.fix||0))]})}${kpi('Gewinn',eur(R.G),R.N>0?'Marge '+fmt(R.G/R.N*100,0)+' %':'',{how:'Umsatz netto − Ausgaben. Vor Steuern und Krankenversicherung.',rows:[['Umsatz netto',eur(R.N)],...ca.map(x=>[x[0],'− '+x[1]])],tot:['Gewinn',eur(R.G)]})}</div>`})()}
  <div class="grp"><span>Wofür ausgegeben</span><span>netto</span></div>
  <div class="box">${[['Ware',R.cat.ware],['Personal',R.cat.pers],['Standmiete & Gebühren',R.cat.miete],['Weitere Event-Kosten',R.cat.kost],['Fixkosten (Versicherung, Fahrzeuge, Büro …)',R.cat.fix]].map(([l,v])=>`<div class="wl"><span class="t" style="flex:1">${l}<span>${R.K+(+F.fix||0)>0?fmt(v/(R.K+(+F.fix||0))*100,0)+' %':''}</span></span><b>${eur(v)}</b></div>`).join('')}</div>
  <div class="grp"><span>Events</span><span>antippen für Auswertung</span></div>
@@ -5142,7 +5158,7 @@ function vBedarf(){
 
 /* ================= Rendern ================= */
 function render(){
- const y=window.scrollY;let h='';
+ const y=window.scrollY;let h='';KPD={};KPN=0;
  if(S.role&&S.loading){app.innerHTML=`<div class="loadsc"><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen"><span>Daten werden geladen …</span></div>`;return}
  if(!S.role){h=!LIVE?vStart()+(S.pinFor?vPin():''):S.auth==='setpw'?vSetPw():S.auth==='mfa'?vMfa():S.auth==='net'?vNet():S.auth==='wait'?`<div class="loadsc"><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen"><span>Anmeldung wird geprüft …</span></div>`:(S.auth==='gate'||(!AUTH&&!gateOk()&&S.auth!=='setup'))?vGate():isIOS&&!isApp()&&!S.skipInst?vInstall():S.auth==='setup'?vSetup():vLogin()}
  else if(typeof navMain==='function'&&(h=navMain())){}
@@ -5289,6 +5305,8 @@ app.addEventListener('click',ev=>{
   case'apman':{const e=edFor(v);e.lines=[];e.skip=Object.keys(A).filter(id=>A[id].buy).map(id=>({a:A[id],why:'manuell hinzufügen'}));e.man=1;render();window.scrollTo(0,0);break}
   case'evrep':{S.evrep=v;S.ev=null;if(isChefV&&isChefV())S.tab='events';render();window.scrollTo(0,0);break}
   case'evrepclose':{S.evrep=null;render();window.scrollTo(0,0);break}
+  case'kpd':{const d=KPD[v];if(!d)break;S.kpdY=window.scrollY;S.kpd=d;render();window.scrollTo(0,0);break}
+  case'kpdclose':{const y=S.kpdY||0;S.kpd=null;render();window.scrollTo(0,y);break}
   case'zfin':{S.zfin=+v?1:0;S.fin=null;render();window.scrollTo(0,0);break}
   case'finy':{S.fin=Object.assign(finCfg(),S.fin||{},{jahr:+v});render();break}
   case'finsave':{const F=S.fin||finCfg(),o={};for(const k in FIN_DEF){const n=parseFloat(String(F[k]??'').replace(/\./g,'').replace(',','.'));if(!isNaN(n))o[k]=n}DB.evk=Object.assign({},DB.evk||{},{_fin:o});save();S.fin=finCfg();toast('Gespeichert');break}
