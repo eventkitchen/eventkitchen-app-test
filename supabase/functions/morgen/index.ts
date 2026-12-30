@@ -52,6 +52,23 @@ async function graph(path: string, init: RequestInit = {}): Promise<any> {
 }
 const msOn = () => !!(MS.tenant && MS.client && MS.secret);
 
+// ---------- Microsoft To Do spiegeln (nur lesen) → kv "mstodo" ----------
+async function syncToDo() {
+  if (!msOn()) return null;
+  const lists = await graph(`/todo/lists?$select=id,displayName`);
+  const l = (lists?.value || []).find((x: any) => x.displayName === TODO_LIST);
+  if (!l) return null;
+  const out: any[] = [];
+  let url: string | null = `/todo/lists/${l.id}/tasks?$filter=status ne 'completed'&$select=title,dueDateTime,importance,categories&$top=100`;
+  while (url && out.length < 400) {
+    const t: any = await graph(url);
+    for (const x of t?.value || []) out.push({ title: x.title, area: (x.categories || []).includes("Praktisch") ? "Praktisch" : "Büro", due: x.dueDateTime?.dateTime?.slice(0, 10) || "", imp: x.importance === "high" ? 1 : 0 });
+    url = t?.["@odata.nextLink"] || null;
+  }
+  await kvSet("mstodo", { ts: new Date().toISOString(), list: out });
+  return out;
+}
+
 // ---------- Rechnungen ablegen ----------
 async function rechnungen() {
   if (!msOn()) return { skipped: "kein Microsoft-Zugang" };
@@ -98,7 +115,10 @@ async function morgen(force: boolean) {
   const termine: string[] = [], buero: string[] = [], praktisch: string[] = [], hinweise: string[] = [], err: string[] = [];
 
   // App: Events/Märkte
-  const head = (await q(`kv?select=k,v&k=in.(cfg,events,todos)`)) as { k: string; v: any }[];
+  const head = (await q(`kv?select=k,v&k=in.(cfg,events,todos,evk,claude_log)`)) as { k: string; v: any }[];
+  const evk: Record<string, any> = head.find((x) => x.k === "evk")?.v || {};
+  const inDays = (n: number) => ymd(new Date(now.getTime() + n * 864e5));
+  const isMon = new Date(today + "T12:00:00Z").getUTCDay() === 1;
   const cfg = head.find((x) => x.k === "cfg")?.v || {};
   const evList: any[] = head.find((x) => x.k === "events")?.v?.list || [];
   const NAMES: Record<string, string> = { ...MARKETS }, plan: Record<string, any> = { ...(cfg.plan || {}) };
@@ -106,7 +126,13 @@ async function morgen(force: boolean) {
     if (!e?.id) continue;
     NAMES[e.id] = MARKETS[e.id] || String(e.n || "Event");
     if (e.from) plan[e.id] = { from: e.from, to: e.to || e.from, closed: e.closed || [], off: e.off || [] };
-    if (e.frist && (e.frist === today || e.frist === tomorrow)) buero.push(`Bewerbungsfrist ${NAMES[e.id]} ${e.frist === today ? "heute" : "morgen"}${e.weg ? " (" + e.weg + ")" : ""}`);
+  }
+  // Bewerbungsfristen (Eventblatt „Bewerbung“): heute, morgen, in 7 Tagen – nur wenn noch nicht beworben
+  for (const id of Object.keys(evk)) {
+    const k = evk[id] || {}, fr = /^\d{4}-\d\d-\d\d$/.test(k.frist || "") ? k.frist : "";
+    if (!fr || k.sent) continue;
+    const nm = NAMES[id] || evList.find((e) => e?.id === id)?.n || id;
+    if (fr === today || fr === tomorrow || fr === inDays(7)) buero.push(`Bewerbung ${nm}: Frist ${fr === today ? "heute" : fr === tomorrow ? "morgen" : "in 7 Tagen"}${k.weg ? " (" + k.weg + ")" : ""}`);
   }
   const wd = (d: string) => new Date(d + "T12:00:00Z").getUTCDay();
   const openOn = (st: string, d: string) => { const p = plan[st]; return p && d >= p.from && d <= p.to && !(p.closed || []).includes(wd(d)) && !(p.off || []).includes(d); };
@@ -121,15 +147,35 @@ async function morgen(force: boolean) {
     const rows = (await q(`kv?select=k,v&k=in.(${dayKeys.join(",")})`)) as any[];
     for (const k of dayKeys) if (!(rows.find((r) => r.k === k)?.v || {})[yesterday]) buero.push(`Abschluss gestern fehlt: ${NAMES[k.slice(5)]}`);
   }
-  // App-Schichten heute (Anzahl)
+  // App-Schichten heute (Anzahl) + Schichtplan leer vor Eventstart (14/7/3/1 Tage vorher)
   const sch = (await q("kv?select=k,v&k=like.schicht:*")) as any[];
   let nSch = 0;
   for (const d of sch) nSch += (d.v?.l || []).filter((s: any) => s.d === today).length;
   if (nSch) termine.push(`${nSch} Schicht${nSch > 1 ? "en" : ""} eingeteilt`);
+  for (const st of Object.keys(plan)) {
+    const n = [14, 7, 3, 1].find((x) => plan[st].from === inDays(x));
+    if (!n) continue;
+    const L = sch.find((d) => d.k === "schicht:" + st)?.v?.l || [];
+    if (!L.length) buero.push(`Schichtplan leer: ${NAMES[st] || st} startet in ${n} Tag${n > 1 ? "en" : ""}`);
+  }
+  // Wochenbericht montags: Umsatz Vorwoche + Fristen der nächsten 14 Tage
+  if (isMon) {
+    const from = inDays(-7), keys = Object.keys(plan).map((st) => "days:" + st);
+    let sum = 0;
+    if (keys.length) for (const r of (await q(`kv?select=k,v&k=in.(${keys.join(",")})`)) as any[]) for (const [d, x] of Object.entries(r.v || {})) {
+      if (d >= from && d < today && x) sum += (x as any).sum != null ? +(x as any).sum : (+(x as any).bar || 0) + (+(x as any).karte || 0) + (+(x as any).gut || 0);
+    }
+    if (sum > 0) hinweise.push(`Vorwoche: ${Math.round(sum).toLocaleString("de-DE")} € Umsatz`);
+    const fr = Object.keys(evk).filter((id) => { const k = evk[id] || {}; return !k.sent && k.frist > tomorrow && k.frist <= inDays(14) && k.frist !== inDays(7); });
+    if (fr.length) hinweise.push("Fristen bald: " + fr.map((id) => (NAMES[id] || evList.find((e) => e?.id === id)?.n || id) + " " + evk[id].frist.slice(8, 10) + "." + evk[id].frist.slice(5, 7) + ".").join(", "));
+  }
+  // Meldungen der geplanten Claude-Aufgaben mit Handlungsbedarf (kv "claude_log", letzte 24 h)
+  for (const c of (head.find((x) => x.k === "claude_log")?.v?.list || [])) if (c?.todo && c.ts > new Date(now.getTime() - 864e5).toISOString()) buero.push("Claude: " + String(c.text).slice(0, 120));
+  const personal: { who: string; area: string; line: string }[] = [];
   // App-Aufgaben (kv "todos", kommt mit A1)
   for (const t of head.find((x) => x.k === "todos")?.v?.list || []) {
     if (t.done || !t.due || t.due > today) continue;
-    (t.area === "Praktisch" ? praktisch : buero).push(t.title + (t.due < today ? " (überfällig)" : ""));
+    personal.push({ who: t.who || "beide", area: t.area, line: t.title + (t.due < today ? " (überfällig)" : "") });
   }
 
   // Microsoft: Kalender, To Do, Mails
@@ -139,16 +185,9 @@ async function morgen(force: boolean) {
       for (const e of cal?.value || []) termine.push((e.isAllDay ? "" : e.start.dateTime.slice(11, 16) + " ") + e.subject);
     } catch (e) { err.push("Kalender"); console.error(e); }
     try {
-      const lists = await graph(`/todo/lists?$select=id,displayName`);
-      const l = (lists?.value || []).find((x: any) => x.displayName === TODO_LIST);
-      if (l) {
-        const t = await graph(`/todo/lists/${l.id}/tasks?$filter=status ne 'completed'&$select=title,dueDateTime,importance,categories&$top=100`);
-        for (const x of t?.value || []) {
-          const due = x.dueDateTime?.dateTime?.slice(0, 10);
-          if (!due || due > today) continue; // nur fällig heute oder überfällig
-          const line = x.title + (due < today ? " (überfällig)" : "");
-          ((x.categories || []).includes("Praktisch") ? praktisch : buero).push(line);
-        }
+      for (const x of (await syncToDo()) || []) {
+        if (!x.due || x.due > today) continue; // nur fällig heute oder überfällig
+        personal.push({ who: "beide", area: x.area, line: x.title + (x.due < today ? " (überfällig)" : "") });
       }
     } catch (e) { err.push("To Do"); console.error(e); }
     try {
@@ -164,28 +203,41 @@ async function morgen(force: boolean) {
   if (ok) hinweise.push(`${ok} Rechnung${ok > 1 ? "en" : ""} abgelegt`);
   if (bad) buero.push(`${bad} Rechnung${bad > 1 ? "en" : ""} von Hand ablegen (zu groß)`);
 
-  const todo = termine.length + buero.length + praktisch.length;
-  const brief = { day: today, termine, buero, praktisch, hinweise, err, ts: now.toISOString(), sent: false };
-  if (!todo && !hinweise.length) { await kvSet("brief:" + today, brief); return { today, sent: 0, leer: true }; }
-
-  const parts: string[] = [];
-  if (termine.length) parts.push("📅 " + termine.join(" · "));
-  if (buero.length) parts.push("🗂 " + buero.slice(0, 4).join(" · ") + (buero.length > 4 ? ` (+${buero.length - 4})` : ""));
-  if (praktisch.length) parts.push("🔧 " + praktisch.slice(0, 4).join(" · ") + (praktisch.length > 4 ? ` (+${praktisch.length - 4})` : ""));
-  if (hinweise.length) parts.push("✉️ " + hinweise.join(" · "));
-  const title = todo ? `Heute: ${todo} Punkt${todo > 1 ? "e" : ""}` : "Guten Morgen";
+  // je Person: gemeinsame Punkte + eigene Aufgaben (wer = Mathis/Flo/beide)
+  const forWho = (w: string) => {
+    const mine = personal.filter((p) => p.who === "beide" || !w || p.who === w);
+    const b = [...buero, ...mine.filter((p) => p.area !== "Praktisch").map((p) => p.line)];
+    const pr = [...praktisch, ...mine.filter((p) => p.area === "Praktisch").map((p) => p.line)];
+    return { termine, buero: b, praktisch: pr, hinweise };
+  };
+  const msg = (x: ReturnType<typeof forWho>) => {
+    const n = x.termine.length + x.buero.length + x.praktisch.length, parts: string[] = [];
+    if (x.termine.length) parts.push("📅 " + x.termine.join(" · "));
+    if (x.buero.length) parts.push("🗂 " + x.buero.slice(0, 4).join(" · ") + (x.buero.length > 4 ? ` (+${x.buero.length - 4})` : ""));
+    if (x.praktisch.length) parts.push("🔧 " + x.praktisch.slice(0, 4).join(" · ") + (x.praktisch.length > 4 ? ` (+${x.praktisch.length - 4})` : ""));
+    if (x.hinweise.length) parts.push("✉️ " + x.hinweise.join(" · "));
+    return { n, title: n ? `Heute: ${n} Punkt${n > 1 ? "e" : ""}` : "Guten Morgen", body: parts.join("\n"), empty: !n && !x.hinweise.length };
+  };
+  const all = forWho("");
+  const brief: any = { day: today, termine, buero, praktisch, hinweise, personal, err, ts: now.toISOString(), sent: false };
 
   const sec: Record<string, string> = Object.fromEntries(((await q("app_secret?select=k,v")) as any[]).map((x) => [x.k, x.v]));
   webpush.setVapidDetails(sec.vapid_subject || "https://github.com/eventkitchen/eventkitchen-app", sec.vapid_public, sec.vapid_private);
-  const subs = (await q("push_subs?select=endpoint,st,sub&st=eq.chef")) as any[];
+  const subs = (await q("push_subs?select=endpoint,st,uid,sub&st=eq.chef")) as any[];
+  const prof = (await q("profiles?select=id,name&role=eq.admin")) as any[];
+  const whoOf = (uid: string) => { const n = (prof.find((p) => p.id === uid)?.name || "").toLowerCase(); return /flo/.test(n) ? "Flo" : /mathis/.test(n) ? "Mathis" : ""; };
   let sent = 0;
+  const out: any[] = [];
   for (const s of subs) {
-    try { await webpush.sendNotification(s.sub, JSON.stringify({ title, body: parts.join("\n"), url: "./?tab=heute", tag: "morgen-" + today }), { TTL: 6 * 3600 }); sent++; }
+    const m = msg(forWho(whoOf(s.uid)));
+    if (m.empty) continue; // nichts zu tun → keine Meldung
+    out.push({ who: whoOf(s.uid), title: m.title });
+    try { await webpush.sendNotification(s.sub, JSON.stringify({ title: m.title, body: m.body, url: "./?tab=heute", tag: "morgen-" + today }), { TTL: 6 * 3600 }); sent++; }
     catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await q("push_subs?endpoint=eq." + encodeURIComponent(s.endpoint), { method: "DELETE" }); }
   }
-  brief.sent = sent > 0;
+  brief.sent = sent > 0 || !subs.length;
   await kvSet("brief:" + today, brief);
-  return { today, title, body: parts, sent };
+  return { today, brief: msg(all), out, sent };
 }
 
 Deno.serve(async (req) => {
@@ -194,7 +246,7 @@ Deno.serve(async (req) => {
   let body: any = {};
   try { body = await req.json(); } catch { /* leer */ }
   try {
-    if (body.mode === "rechnungen") return Response.json(await rechnungen());
+    if (body.mode === "rechnungen") { const r = await rechnungen(); try { await syncToDo(); } catch (e) { console.error(e); } return Response.json(r); }
     return Response.json(await morgen(!!body.force));
   } catch (e) {
     console.error(e);

@@ -526,7 +526,7 @@ const CFG={url:'https://qdmnajlenrfoxsndqagh.supabase.co',key:'eyJhbGciOiJIUzI1N
 const LIVE=/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(CFG.url);
 const LSK='ek2-app',LSA='ek2-auth',EPOCH='1970-01-01T00:00:00Z';
 const PERST=['counts','hist','buys','lists','days','photos','check','seen','rev','waste','rech','beleg','prepset'];
-const GLOB={notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all'};
+const GLOB={todos:'chef',notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all'};
 const blankDB=()=>({vorb:{},counts:{},hist:{},buys:{},lists:{},days:{},photos:{},check:{},seen:{},rev:{},waste:[],notes:[],soll:{schmand:50,kaese:20,speck:7},prepc:null,img:{},emp:[],cfg:null,events:null,team:null,codes:{},cmp:null,zert:{},zeit:{},rech:{},beleg:{},prepset:{},msg:{},schicht:{}});
 const newSY=()=>({since:EPOCH,h:{},pend:{},hv:3});
 let DB=blankDB(),SY=newSY(),AUTH=null,NET=true;
@@ -552,6 +552,7 @@ function docsOf(){
 function applyDoc(k,v){
  const[f,st]=k.split(':');
  if(f==='brief'){if(!DB.brief)DB.brief={};DB.brief[st]=v;return}
+ if(f==='mstodo'){DB.mstodo=v;return}
  if(f==='cfg'){applyCfg(v);return}
  if(f==='events'){DB.events=v;applyEvents();return}
  if(st){if(f==='vorb'&&!DB.vorb)DB.vorb={};if(f==='waste')DB.waste=DB.waste.filter(x=>x.st!==st).concat(Array.isArray(v)?v:[]).sort((a,b)=>a.ts-b.ts);else if(DB[f]){if(v==null)delete DB[f][st];else DB[f][st]=v}}
@@ -903,7 +904,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261230171000';
+const BUILD='20261230180000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -4401,10 +4402,38 @@ function heuteCard(){
  const b=(DB.brief||{})[todayK()];
  const sec=(ic,t,L)=>L&&L.length?`<div class="wl">${icon(ic,28)}<span class="t"><b>${t}</b>${L.map(x=>`<span>${esc(x)}</span>`).join('')}</span></div>`:'';
  if(!b)return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>Tagesplan um 7 Uhr</span></div><div class="box"><p class="meta" style="margin:0">Der Tagesplan für heute kommt um 7 Uhr.</p></div></div>`;
- const n=(b.termine||[]).length+(b.buero||[]).length+(b.praktisch||[]).length;
- const body=sec('cal','Termine',b.termine)+sec('note','Büro',b.buero)+sec('flame','Praktisch',b.praktisch)+sec('list','Mails und Rechnungen',b.hinweise);
+ const w=tdWho(),mine=(b.personal||[]).filter(p=>p.who==='beide'||!w||p.who===w);
+ const bu=(b.buero||[]).concat(mine.filter(p=>p.area!=='Praktisch').map(p=>p.line)),pr=(b.praktisch||[]).concat(mine.filter(p=>p.area==='Praktisch').map(p=>p.line));
+ const n=(b.termine||[]).length+bu.length+pr.length;
+ const body=sec('cal','Termine',b.termine)+sec('note','Büro',bu)+sec('flame','Praktisch',pr)+sec('list','Mails, Rechnungen, Woche',b.hinweise);
  return `<div id="heuteCard"><div class="grp"><span>Heute</span><span>${n?n+' Punkt'+(n>1?'e':''):'nichts Dringendes'} · Stand ${esc(String(b.ts||'').slice(11,16)?new Date(b.ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'')}</span></div><div class="box">${body||'<p class="meta" style="margin:0">Heute steht nichts Dringendes an.</p>'}${(b.err||[]).length?`<p class="meta">Nicht erreichbar: ${esc(b.err.join(', '))}</p>`:''}</div></div>`;
 }
+// A1 Aufgaben (kv "todos", nur Chefs) + Spiegel aus Microsoft To Do (kv "mstodo", nur lesen)
+function tdList(){return ((DB.todos||{}).list||[]).filter(t=>t&&!t.del)}
+function tdWho(){const n=(LIVE&&AUTH&&AUTH.nm||'').toLowerCase();return /flo/.test(n)?'Flo':/mathis/.test(n)?'Mathis':''}
+function todoCard(){
+ const f=S.tdf||{a:'alle',w:'alle'},tk=todayK();
+ const ms=(((DB.mstodo||{}).list)||[]).map(t=>({...t,ms:1}));
+ const L=tdList().filter(t=>!t.done).concat(ms).filter(t=>(f.a==='alle'||t.area===f.a)&&(f.w==='alle'||!t.who||t.who==='beide'||t.who===f.w))
+  .sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(b.imp?1:0)-(a.imp?1:0));
+ const dl=t=>!t.due?'':t.due<tk?'überfällig ('+t.due.slice(8,10)+'.'+t.due.slice(5,7)+'.)':t.due===tk?'heute':'bis '+t.due.slice(8,10)+'.'+t.due.slice(5,7)+'.';
+ const seg=(k,opts)=>`<div class="seg" style="margin-top:0">${opts.map(([v,l])=>`<button class="${f[k]===v?'on':''}" data-act="tdf" data-v="${k}:${v}">${l}</button>`).join('')}</div>`;
+ const n=S.tdn;
+ const form=n?`<div class="box"><label class="fld"><span>Aufgabe</span><input type="text" data-td="t" value="${esc(n.t||'')}" placeholder="z. B. Chevy zum TÜV" autocomplete="off"></label>
+ <div class="fld"><span>Bereich</span><div class="chips">${['Büro','Praktisch'].map(x=>`<button class="chip ${n.a===x?'on':''}" data-act="tdna" data-v="${x}">${x}</button>`).join('')}</div></div>
+ <div class="fld"><span>Wer</span><div class="chips">${['Mathis','Flo','beide'].map(x=>`<button class="chip ${n.w===x?'on':''}" data-act="tdnw" data-v="${x}">${x==='beide'?'Beide':x}</button>`).join('')}</div></div>
+ <label class="fld"><span>Fällig am (dann kommt sie in den Tagesplan)</span><input type="date" data-td="d" value="${esc(n.d||'')}"></label>
+ <div class="fld"><div class="chips"><button class="chip ${n.i?'on':''}" data-act="tdni">Wichtig</button></div></div>
+ <button class="btn" data-act="tdsave">${n.id?'Speichern':'Aufgabe anlegen'}</button>${n.id?`<button class="tx" style="display:block;margin:14px auto 0;color:var(--red)" data-act="tddel" data-v="${esc(n.id)}">Aufgabe löschen</button>`:''}<button class="tx" style="display:block;margin:10px auto 0" data-act="tdcancel">Abbrechen</button></div>`:'';
+ const row=t=>`<div class="wl">${t.ms?icon('list',28):`<button class="tx" data-act="tddone" data-v="${esc(t.id)}" aria-label="erledigt" style="width:28px;height:28px;border-radius:50%;border:2px solid var(--line,#ccc);flex:none"></button>`}<span class="t" ${t.ms?'':`data-act="tdedit" data-v="${esc(t.id)}" style="cursor:pointer"`}><b>${t.imp?'❗ ':''}${esc(t.title)}</b><span>${[t.area,t.who&&t.who!=='beide'?t.who:'',dl(t),t.ms?'aus To Do':''].filter(Boolean).join(' · ')}</span></span></div>`;
+ const done=tdList().filter(t=>t.done).sort((a,b)=>(b.dts||0)-(a.dts||0)).slice(0,5);
+ return `<div id="todoCard"><div class="grp"><span>Aufgaben</span><span>${L.length} offen</span></div>
+ ${seg('a',[['alle','Alle'],['Büro','Büro'],['Praktisch','Praktisch']])}${seg('w',[['alle','Alle'],['Mathis','Mathis'],['Flo','Flo']])}
+ ${form}${n?'':`<button class="btn ghost" style="margin:10px 0" data-act="tdnew">+ Neue Aufgabe</button>`}
+ <div class="box">${L.map(row).join('')||'<p class="meta" style="margin:0">Keine offenen Aufgaben.</p>'}</div>
+ ${done.length?`<p class="meta">Zuletzt erledigt: ${done.map(t=>`<a href="#" data-act="tdundo" data-v="${esc(t.id)}">${esc(t.title)}</a>`).join(', ')} (antippen = wieder offen)</p>`:''}</div>`;
+}
+function tdPut(fn){const D=DB.todos&&Array.isArray(DB.todos.list)?{list:DB.todos.list.slice()}:{list:[]};fn(D.list);DB.todos=D;save();render()}
 function vOverview(){
  const now=new Date(),tk=todayK(),h=now.getHours(),todo=[];
  updCmp();const AS=actStands();
@@ -4423,6 +4452,7 @@ function vOverview(){
  const w=(k,v,cl)=>`<div><span>${k}</span><b class="${cl||''}">${esc(v)}</b></div>`;
  return `<div class="wrap"><div class="hero"><h2>Hallo ${esc(myFirst())}</h2><p>${WDL[now.getDay()]}, ${p2(now.getDate())}.${p2(now.getMonth()+1)}.</p></div>
  ${heuteCard()}
+ ${todoCard()}
  ${pushRow()}
  ${codeHint()}
  ${typeof chefEvCards==='function'?chefEvCards():''}
@@ -5027,6 +5057,17 @@ app.addEventListener('click',ev=>{
   case'zclose':S.zv=null;render();break;
   case'evopen':{const e=v?(evOf(v)||(isBase(v)?{id:v,n:SN[v].n,base:1,...(periodOf(v)||{})}:null)):null;S.ev=evDraft(e);render();window.scrollTo(0,0);break}
   case'evclose':S.ev=null;render();window.scrollTo(0,0);break;
+  case'tdf':{const[k,x]=String(v).split(':');S.tdf=Object.assign({a:'alle',w:'alle'},S.tdf||{},{[k]:x});render();break}
+  case'tdnew':S.tdn={t:'',a:'Büro',w:tdWho()||'beide',d:'',i:0};render();setTimeout(()=>{const el=document.querySelector('[data-td="t"]');if(el)el.focus()},50);break;
+  case'tdna':S.tdn.a=v;render();break;
+  case'tdnw':S.tdn.w=v;render();break;
+  case'tdni':S.tdn.i=S.tdn.i?0:1;render();break;
+  case'tdcancel':S.tdn=null;render();break;
+  case'tdedit':{const t=tdList().find(x=>x.id===v);if(t){S.tdn={id:t.id,t:t.title,a:t.area,w:t.who||'beide',d:t.due||'',i:t.imp?1:0};render();const el=document.getElementById('todoCard');if(el)el.scrollIntoView({block:'start'})}break}
+  case'tdsave':{const n=S.tdn,t=(n.t||'').trim().slice(0,140);if(!t){toast('Bitte die Aufgabe eintragen');break}tdPut(L=>{const rec={title:t,area:n.a==='Praktisch'?'Praktisch':'Büro',who:['Mathis','Flo'].includes(n.w)?n.w:'beide',due:/^\d{4}-\d\d-\d\d$/.test(n.d||'')?n.d:'',imp:n.i?1:0};if(n.id){const i=L.findIndex(x=>x.id===n.id);if(i>=0)L[i]=Object.assign({},L[i],rec)}else L.push(Object.assign({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now()},rec))});S.tdn=null;render();toast('Gespeichert');break}
+  case'tddone':tdPut(L=>{const i=L.findIndex(x=>x.id===v);if(i>=0)L[i]=Object.assign({},L[i],{done:1,dts:Date.now()})});toast('Erledigt');break;
+  case'tdundo':tdPut(L=>{const i=L.findIndex(x=>x.id===v);if(i>=0){const x=Object.assign({},L[i]);delete x.done;delete x.dts;L[i]=x}});break;
+  case'tddel':if(!confirmOk('Aufgabe löschen?'))break;tdPut(L=>{const i=L.findIndex(x=>x.id===v);if(i>=0)L[i]=Object.assign({},L[i],{del:1})});S.tdn=null;render();break;
   case'efcl':{const w=+v,c=S.ev.closed||(S.ev.closed=[]),i=c.indexOf(w);if(i>=0)c.splice(i,1);else c.push(w);render();break}
   case'efslot':S.ev.slot=+v;render();break;
   case'efstore':S.ev.store=v;render();break;
@@ -5152,6 +5193,7 @@ app.addEventListener('input',ev=>{
  if(t.dataset.ae){S.ad[t.dataset.ae]=t.value;return}
  if(t.dataset.pf&&!['d','o'].includes(t.dataset.pf)){S.pf[t.dataset.pf]=t.value;return}
  if(t.dataset.prevk){const v=parseInt(t.value.replace(/\D/g,''),10);S.pp.rev[t.dataset.prevk]=isNaN(v)?0:v;return}
+ if(t.dataset.td&&S.tdn){S.tdn[t.dataset.td]=t.value;return}
  if(t.dataset.ef){S.ev[t.dataset.ef]=t.value;return}
  if(t.dataset.fin){S.fin=S.fin||finCfg();S.fin[t.dataset.fin]=t.value;return}
  if(t.dataset.mf&&t.dataset.mf!=='k'){S.mf[t.dataset.mf]=t.value;const el=document.getElementById('mfh');if(el)el.textContent=fmt(hoursOf(S.mf.b,S.mf.e,S.mf.pa),2)+' h';const w=document.getElementById('mfw');if(w)w.textContent=maWarn(S.mf);return}
