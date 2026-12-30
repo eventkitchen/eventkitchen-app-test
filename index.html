@@ -526,7 +526,7 @@ const CFG={url:'https://qdmnajlenrfoxsndqagh.supabase.co',key:'eyJhbGciOiJIUzI1N
 const LIVE=/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(CFG.url);
 const LSK='ek2-app',LSA='ek2-auth',EPOCH='1970-01-01T00:00:00Z';
 const PERST=['counts','hist','buys','lists','days','photos','check','seen','rev','waste','rech','beleg','prepset'];
-const GLOB={todos:'chef',notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all'};
+const GLOB={todos:'chef',evinfo:'chef',notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all'};
 const blankDB=()=>({vorb:{},counts:{},hist:{},buys:{},lists:{},days:{},photos:{},check:{},seen:{},rev:{},waste:[],notes:[],soll:{schmand:50,kaese:20,speck:7},prepc:null,img:{},emp:[],cfg:null,events:null,team:null,codes:{},cmp:null,zert:{},zeit:{},rech:{},beleg:{},prepset:{},msg:{},schicht:{}});
 const newSY=()=>({since:EPOCH,h:{},pend:{},hv:3});
 let DB=blankDB(),SY=newSY(),AUTH=null,NET=true;
@@ -905,7 +905,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261230210000';
+const BUILD='20261230213000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -4939,6 +4939,26 @@ function vEvents(){
  ${past.length?`<details style="margin-top:6px" open><summary class="grp" style="cursor:pointer">Vergangene Events – Auswertung (${past.length})</summary><div class="acts">${past.map(x=>row(x).replace('data-act="evopen"','data-act="evrep"')).join('')}</div></details>`:''}
  <p class="meta">Wer ein Event in der App sieht, legt ihr unter „Team“ fest. Manager zählen, kaufen ein und machen den Abendabschluss – wie bei den Märkten. Mitarbeiter sehen nur Stunden, Mitteilungen und Wetter.</p></div>`;
 }
+// Alles zum Event: gesammelte Infos aus Mails/Verträgen (kv "evinfo", nur Chefs) + Frage-Chat (Funktion "evfrage")
+function evInfoBox(E){
+ const I=((DB.evinfo||{})[E.id])||{},K=evkOf(E.id),cs=(I.kontakte||[]).slice();
+ if(K.kon||K.tel||K.mail){if(!cs.some(c=>(c.mail&&c.mail===K.mail)||(c.tel&&c.tel===K.tel)))cs.unshift({n:K.kon||K.org||'Kontakt',rolle:K.org&&K.kon?K.org:'',tel:K.tel,mail:K.mail})}
+ const tel=x=>String(x||'').replace(/[^\d+]/g,''),mo=S.evio||{};
+ const kont=cs.map((c,i)=>`<div class="wl" style="align-items:flex-start">${ini(c.n||'?')}<span class="t"><b>${esc(c.n||'')}</b><span>${esc(c.rolle||'')}</span><span style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${c.tel?`<a class="chip" style="text-decoration:none;color:var(--ink)" href="tel:${esc(tel(c.tel))}">📞 ${esc(c.tel)}</a>`:''}${c.mail&&mailOk(c.mail)?`<a class="chip" style="text-decoration:none;color:var(--ink)" href="mailto:${esc(c.mail)}">✉️ ${esc(c.mail)}</a>`:''}</span></span></div>`).join('');
+ const adr=I.adresse?`<a class="wl" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(I.adresse)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${icon('store',28)}<span class="t"><b>Adresse / Anfahrt</b><span>${esc(I.adresse)}</span></span>${chev}</a>`:'';
+ const fl=(I.felder||[]).map((f,i)=>{const open=mo[E.id+':'+i];return `<button class="tx wl" data-act="evio" data-v="${esc(E.id)}:${i}" style="display:flex;width:100%;text-align:left;align-items:flex-start">${icon(/aufbau|anreise|anliefer/i.test(f.k)?'cal':/abbau|abreise/i.test(f.k)?'moon':/strom|wasser/i.test(f.k)?'flame':/geld|miete|geb|kosten|umsatz|abrechn/i.test(f.k)?'coins':/park|stell|fahr|zufahr/i.test(f.k)?'card':'note',28)}<span class="t" style="flex:1;min-width:0"><b style="color:var(--ink)">${esc(f.k)}</b><span style="${open?'white-space:pre-wrap':'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden'}">${esc(f.v)}</span></span><span style="transform:rotate(${open?90:0}deg);transition:.15s">${chev}</span></button>`}).join('');
+ const qu=(I.quellen||[]).map(q=>`<a class="wl" href="${/^https:\/\/outlook\.office/.test(q.link||'')?q.link:'https://outlook.office.com/mail/'}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${icon('list',26)}<span class="t"><b style="font-size:15px">${esc(q.betreff||'Mail')}</b><span>${esc([q.von,q.d].filter(Boolean).join(' · '))}</span></span>${chev}</a>`).join('');
+ const Q=(S.evq||{})[E.id]||[],busy=S.evqBusy===E.id;
+ const add=S.evadd===E.id;
+ return `<div class="grp"><span>Alles zum Event</span><span>${I.ts?'Stand '+new Date(I.ts).toLocaleDateString('de-DE'):'aus Mails & Verträgen'}</span></div>
+ <div class="box">${kont||adr||fl?`${kont}${adr}${fl}`:'<p class="meta" style="margin:0">Noch keine Infos gesammelt. Claude trägt sie aus euren Mails ein.</p>'}
+ ${add?`<label class="fld"><span>Was</span><input type="text" data-evadd="k" placeholder="z. B. Strom" maxlength="40"></label><label class="fld"><span>Info</span><textarea class="jta" data-evadd="v" maxlength="600" placeholder="z. B. 32 A CEE, Verteiler bringt der Veranstalter"></textarea></label><button class="btn" data-act="evaddsave" data-v="${esc(E.id)}">Speichern</button>`:`<button class="tx" data-act="evaddopen" data-v="${esc(E.id)}" style="margin-top:8px">+ Info ergänzen</button>`}</div>
+ <div class="grp"><span>Frage zum Event</span><span>Antwort aus den Infos</span></div>
+ <div class="box">${Q.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.q)}</b><div style="white-space:pre-wrap;color:var(--mute);margin-top:4px">${esc(x.a)}</div></div>`).join('')}
+ <label class="fld" style="margin-top:6px"><input type="text" data-evq="1" placeholder="z. B. Wann ist Aufbau? Wer ist vor Ort Ansprechpartner?" maxlength="300" autocomplete="off"></label>
+ <button class="btn" data-act="evqsend" data-v="${esc(E.id)}" ${busy?'disabled':''}>${busy?'Moment …':'Fragen'}</button></div>
+ ${qu?`<div class="grp"><span>Quellen</span><span>antippen öffnet die Mail</span></div><div class="box">${qu}</div>`:''}`;
+}
 function vEvEdit(){
  const E=S.ev,base=isBase(E.id||''),ex=!!E.id&&(base||!!evOf(E.id)),zs=S.zs;
  const hasData=ex&&(Object.keys(DB.days[E.id]||{}).length||DB.counts[E.id]||(DB.hist[E.id]||[]).length);
@@ -4957,6 +4977,7 @@ function vEvEdit(){
  ${typeof evPlanBox==='function'?evPlanBox(E):''}
  <button class="btn" data-act="efsave">${ex?'Speichern':'Event anlegen'}</button>
  </div>
+ ${ex&&typeof evInfoBox==='function'?evInfoBox(E):''}
  ${ex&&hasData?`<button class="btn ghost" style="margin-top:14px" data-act="evrep" data-v="${esc(E.id)}">${icon('chart',26)} Auswertung: Umsatz, Kosten, Gewinn</button>`:''}
  ${ex?`<button class="btn ghost" style="margin-top:14px" data-act="planopen" data-v="${esc(E.id)}">${icon('cal',26)} Schichtplan</button>
  ${typeof evAppsBox==='function'?evAppsBox(E):''}
@@ -5107,6 +5128,12 @@ app.addEventListener('click',ev=>{
   case'clgo':{const c=((((DB.clog||{}).list)||[])[+v]),t=c&&tdList().find(y=>y.src==='claude'&&y.cts===c.ts);if(t)pgAufg(t.id);break}
     case'hd2todo':{const x=S.pg&&S.pg.x,r=(x&&x.ref)||{};const id='t'+Date.now().toString(36);tdPut(L=>L.push({id,ts:Date.now(),title:String(r.text||(x&&x.t)||'').replace(/^👉 /,'').slice(0,140),area:'Büro',who:'',due:'',imp:0}));toast('Übernommen');pgAufg(id);break}
   case'tdms':hdGo({t:v,ref:{k:'ms',text:v}});break;
+  case'evio':{S.evio=S.evio||{};S.evio[v]=!S.evio[v];render();break}
+  case'evaddopen':S.evadd=v;S.evaddv={};render();break;
+  case'evaddsave':{const a=S.evaddv||{},k=String(a.k||'').trim().slice(0,40),x=String(a.v||'').trim().slice(0,600);if(!k||!x){toast('Bitte „Was“ und „Info“ ausfüllen');break}
+   const D=Object.assign({},DB.evinfo||{}),I=Object.assign({},D[v]||{});I.felder=(I.felder||[]).concat([{k,v:x,by:tdWho()||'App'}]);D[v]=I;DB.evinfo=D;save();S.evadd=null;render();toast('Gespeichert');break}
+  case'evqsend':{const el=document.querySelector('[data-evq]'),q=String((el&&el.value)||'').trim();if(!q){toast('Bitte eine Frage eingeben');break}
+   S.evqBusy=v;render();fn('evfrage',{ev:v,q},1).then(j=>{S.evq=S.evq||{};(S.evq[v]=S.evq[v]||[]).push({q,a:j.a||'Keine Antwort.'})}).catch(e=>{S.evq=S.evq||{};(S.evq[v]=S.evq[v]||[]).push({q,a:e.status===403?'Nur für Chefs mit Bestätigung (2FA).':'Gerade nicht erreichbar – bitte später nochmal.'})}).finally(()=>{S.evqBusy=null;render()});break}
   case'tdf':{const[k,x]=String(v).split(':');S.tdf=Object.assign({a:'alle',w:'alle'},S.tdf||{},{[k]:x});render();break}
   case'tdnew':if(!S.pg||S.pg.k!=='aufg')S.pg={k:'aufg'};S.tdn={t:'',a:'Büro',w:'',d:'',i:0};render();setTimeout(()=>{const el=document.querySelector('[data-td="t"]');if(el)el.focus()},50);break;
   case'tdna':S.tdn.a=v;render();break;
@@ -5246,6 +5273,7 @@ app.addEventListener('input',ev=>{
  if(t.dataset.pf&&!['d','o'].includes(t.dataset.pf)){S.pf[t.dataset.pf]=t.value;return}
  if(t.dataset.prevk){const v=parseInt(t.value.replace(/\D/g,''),10);S.pp.rev[t.dataset.prevk]=isNaN(v)?0:v;return}
  if(t.dataset.td&&S.tdn){S.tdn[t.dataset.td]=t.value;return}
+ if(t.dataset.evadd){S.evaddv=S.evaddv||{};S.evaddv[t.dataset.evadd]=t.value;return}
  if(t.dataset.tddue){const id=t.dataset.tddue,d=/^\d{4}-\d\d-\d\d$/.test(t.value)?t.value:'';const D=DB.todos&&Array.isArray(DB.todos.list)?{list:DB.todos.list.slice()}:{list:[]};const i=D.list.findIndex(y=>y.id===id);if(i>=0&&D.list[i].due!==d){D.list[i]=Object.assign({},D.list[i],{due:d});DB.todos=D;save();setTimeout(()=>{S.needR=1;const a=document.activeElement;if(!(a&&a.dataset&&a.dataset.tddue))render()},400)}return}
  if(t.dataset.ef){S.ev[t.dataset.ef]=t.value;return}
  if(t.dataset.fin){S.fin=S.fin||finCfg();S.fin[t.dataset.fin]=t.value;return}
