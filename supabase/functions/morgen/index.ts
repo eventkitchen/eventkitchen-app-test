@@ -127,12 +127,21 @@ async function morgen(force: boolean) {
     NAMES[e.id] = MARKETS[e.id] || String(e.n || "Event");
     if (e.from) plan[e.id] = { from: e.from, to: e.to || e.from, closed: e.closed || [], off: e.off || [] };
   }
-  // Bewerbungsfristen (Eventblatt „Bewerbung“): heute, morgen, in 7 Tagen – nur wenn noch nicht beworben
+  // Datum minus n Monate (Monatsende wird gekappt, z. B. 31.03. − 1 Monat = 28./29.02.)
+  const minusMonths = (d: string, n: number) => {
+    const [y, m, dd] = d.split("-").map(Number), t = new Date(Date.UTC(y, m - 1 - n, 1));
+    const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+    return t.getUTCFullYear() + "-" + String(t.getUTCMonth() + 1).padStart(2, "0") + "-" + String(Math.min(dd, last)).padStart(2, "0");
+  };
+  const minusDays = (d: string, n: number) => new Date(new Date(d + "T12:00:00Z").getTime() - n * 864e5).toISOString().slice(0, 10);
+  const dm = (d: string) => d.slice(8, 10) + "." + d.slice(5, 7) + ".";
+  // Bewerbungsfristen (Bewerbungsblatt kv „evk“): Erinnerung 2 Monate, 1 Monat, 2 Wochen, 1 Woche vorher – nur wenn noch nicht beworben (Mathis 30.12.)
   for (const id of Object.keys(evk)) {
     const k = evk[id] || {}, fr = /^\d{4}-\d\d-\d\d$/.test(k.frist || "") ? k.frist : "";
     if (!fr || k.sent) continue;
     const nm = NAMES[id] || evList.find((e) => e?.id === id)?.n || id;
-    if (fr === today || fr === tomorrow || fr === inDays(7)) buero.push(`Bewerbung ${nm}: Frist ${fr === today ? "heute" : fr === tomorrow ? "morgen" : "in 7 Tagen"}${k.weg ? " (" + k.weg + ")" : ""}`);
+    const when = minusMonths(fr, 2) === today ? "in 2 Monaten" : minusMonths(fr, 1) === today ? "in 1 Monat" : minusDays(fr, 14) === today ? "in 2 Wochen" : minusDays(fr, 7) === today ? "in 1 Woche" : "";
+    if (when) buero.push(`Bewerbung ${nm}: Frist ${when} (${dm(fr)})${k.weg ? " – " + k.weg : ""}`);
   }
   const wd = (d: string) => new Date(d + "T12:00:00Z").getUTCDay();
   const openOn = (st: string, d: string) => { const p = plan[st]; return p && d >= p.from && d <= p.to && !(p.closed || []).includes(wd(d)) && !(p.off || []).includes(d); };
@@ -140,23 +149,29 @@ async function morgen(force: boolean) {
     const p = plan[st];
     if (p.from === today) termine.push(`${NAMES[st] || st}: erster Tag`);
     else if (p.to === today) termine.push(`${NAMES[st] || st}: letzter Tag, Abbau`);
-    else if (p.from === tomorrow) praktisch.push(`${NAMES[st] || st} startet morgen: packen, laden`);
   }
   const dayKeys = Object.keys(plan).filter((st) => openOn(st, yesterday)).map((st) => "days:" + st);
   if (dayKeys.length) {
     const rows = (await q(`kv?select=k,v&k=in.(${dayKeys.join(",")})`)) as any[];
     for (const k of dayKeys) if (!(rows.find((r) => r.k === k)?.v || {})[yesterday]) buero.push(`Abschluss gestern fehlt: ${NAMES[k.slice(5)]}`);
   }
-  // App-Schichten heute (Anzahl) + Schichtplan leer vor Eventstart (14/7/3/1 Tage vorher)
+  // App-Schichten heute (Anzahl)
   const sch = (await q("kv?select=k,v&k=like.schicht:*")) as any[];
   let nSch = 0;
   for (const d of sch) nSch += (d.v?.l || []).filter((s: any) => s.d === today).length;
   if (nSch) termine.push(`${nSch} Schicht${nSch > 1 ? "en" : ""} eingeteilt`);
+  // Personal planen: 1 Monat und 3 Wochen vor Eventstart (Mathis 30.12.)
   for (const st of Object.keys(plan)) {
-    const n = [14, 7, 3, 1].find((x) => plan[st].from === inDays(x));
-    if (!n) continue;
-    const L = sch.find((d) => d.k === "schicht:" + st)?.v?.l || [];
-    if (!L.length) buero.push(`Schichtplan leer: ${NAMES[st] || st} startet in ${n} Tag${n > 1 ? "en" : ""}`);
+    const f = plan[st].from;
+    if (!f || f <= today) continue;
+    if (minusMonths(f, 1) === today) buero.push(`Personal planen: ${NAMES[st] || st} startet in 1 Monat (${dm(f)})`);
+    else if (minusDays(f, 21) === today) buero.push(`Personal planen: ${NAMES[st] || st} startet in 3 Wochen (${dm(f)})`);
+  }
+  // Saison-Personalplanung: erster Montag im Januar (Sommersaison) und im September (Wintersaison)
+  {
+    const [, mo, dd] = today.split("-").map(Number);
+    if (isMon && dd <= 7 && mo === 1) buero.push("Personal für die Sommersaison planen: ehemalige Mitarbeiter anschreiben, Verfügbarkeiten abfragen");
+    if (isMon && dd <= 7 && mo === 9) buero.push("Personal für die Wintersaison (Weihnachtsmärkte) planen: ehemalige Mitarbeiter anschreiben, Verfügbarkeiten abfragen");
   }
   // Wochenbericht montags: Umsatz Vorwoche + Fristen der nächsten 14 Tage
   if (isMon) {
@@ -166,7 +181,7 @@ async function morgen(force: boolean) {
       if (d >= from && d < today && x) sum += (x as any).sum != null ? +(x as any).sum : (+(x as any).bar || 0) + (+(x as any).karte || 0) + (+(x as any).gut || 0);
     }
     if (sum > 0) hinweise.push(`Vorwoche: ${Math.round(sum).toLocaleString("de-DE")} € Umsatz`);
-    const fr = Object.keys(evk).filter((id) => { const k = evk[id] || {}; return !k.sent && k.frist > tomorrow && k.frist <= inDays(14) && k.frist !== inDays(7); });
+    const fr = Object.keys(evk).filter((id) => { const k = evk[id] || {}; return !k.sent && k.frist >= today && k.frist <= inDays(14); });
     if (fr.length) hinweise.push("Fristen bald: " + fr.map((id) => (NAMES[id] || evList.find((e) => e?.id === id)?.n || id) + " " + evk[id].frist.slice(8, 10) + "." + evk[id].frist.slice(5, 7) + ".").join(", "));
   }
   // Meldungen der geplanten Claude-Aufgaben mit Handlungsbedarf (kv "claude_log", letzte 24 h)
