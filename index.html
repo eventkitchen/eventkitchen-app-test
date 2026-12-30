@@ -905,7 +905,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261230200000';
+const BUILD='20261230210000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3313,7 +3313,7 @@ function navBar2(){
 }
 function navGo(k){
  const chef=isChefV();
- S.msel=null;S.cmt=null;S.post=null;S.sf=null;if(typeof SOC!=='undefined')SOC.play=null;
+ S.msel=null;S.cmt=null;S.post=null;S.sf=null;S.pg=null;S.tdhl=null;if(typeof SOC!=='undefined')SOC.play=null;
  if(k==='chat'){S.chats=1;S.chat=null;S.chatNew=0;S.ctab='chats';if(typeof chatLoadList==='function')chatLoadList(true);if(typeof storiesLoad==='function')storiesLoad(true)}
  else if(k==='insta'){S.chats=1;S.chat=null;S.chatNew=0;S.ctab='feed';if(typeof feedLoad==='function')feedLoad()}
  else{
@@ -4420,27 +4420,36 @@ function hdGo(x){
  if(['ev','bew','pers'].includes(r.k)&&r.id){openEv(r.id);if(r.k==='bew')setTimeout(()=>{const el=document.querySelector('[data-evk="frist"]');if(el)el.scrollIntoView({block:'center'})},80);return}
  if(r.k==='sch'&&r.id){S.chats=0;S.tab='events';S.plan=r.id;S.pw=null;S.pf=null;render();window.scrollTo(0,0);return}
  if(r.k==='abs'&&r.id){Object.assign(S,{role:'stand',st:r.id,tab:'heute',asChef:1,draft:{},sent:false,miss:false,pp:null,ab:null,abSent:false,ledit:false,ladd:false});render();window.scrollTo(0,0);return}
- if(r.k==='todo'&&r.id){const t=tdList().find(y=>y.id===r.id);if(t){S.tdn={id:t.id,t:t.title,a:t.area,w:t.who||'beide',d:t.due||'',i:t.imp?1:0};render();const el=document.getElementById('todoCard');if(el)el.scrollIntoView({block:'start'})}return}
+ if(r.k==='todo'&&r.id){pgAufg(r.id);return}
  if(r.k==='team'){S.chats=0;S.tab='team';render();window.scrollTo(0,0);if(typeof acctLoad==='function')acctLoad();return}
  if(r.k==='zahlen'){S.chats=0;S.tab='zahlen';render();window.scrollTo(0,0);return}
  if(r.k==='bewlist'){S.chats=0;S.tab='events';S.ev=null;render();window.scrollTo(0,0);return}
- S.hdx=x;render();
+ S.pg={k:r.k||'info',x};render();window.scrollTo(0,0);
 }
-function vHd(){const x=S.hdx;if(!x)return'';const r=x.ref||{};
- const rows=L=>(L||[]).map(y=>`<div style="padding:9px 0;border-top:1px solid var(--line)"><b>${esc(y.von||y.datei||'')}</b><br><span style="color:var(--mute);font-size:14px">${esc(y.betreff||y.ordner||'')}</span></div>`).join('');
- const t={mail:'Neue Mails',rech:'Rechnungen',cal:'Termin',claude:'Meldung von Claude',ms:'Aufgabe aus To Do'}[r.k]||'Details';
- const link=r.k==='mail'?['https://outlook.office.com/mail/','Postfach öffnen']:r.k==='cal'?['https://outlook.office.com/calendar/','Kalender öffnen']:r.k==='rech'?[OD_RECH,'Ordner „Rechnungen rein“ öffnen']:r.k==='ms'?['https://to-do.office.com/tasks/','In To Do öffnen']:null;
- const sub=r.k==='claude'?[r.task?'Aufgabe: '+r.task:'',r.ts?new Date(r.ts).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr':''].filter(Boolean).join(' · '):'';
- return `<div class="cfm" data-act="hdclose"><div data-stop="1" style="text-align:left;max-height:80vh;overflow:auto"><h3 style="text-align:center">${t}</h3><p style="margin:6px 0 10px">${esc(r.text||x.t)}</p>${sub?`<p class="meta" style="margin:0 0 8px">${esc(sub)}</p>`:''}${rows(r.list)}
- ${link?`<a class="btn" href="${link[0]}" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">${link[1]}</a>`:''}${r.k==='claude'||r.k==='ms'?`<button class="btn ghost" style="margin-top:10px" data-act="hd2todo">Als Aufgabe übernehmen</button>`:''}<button class="btn ghost" style="margin-top:10px" data-act="hdclose">Schließen</button></div></div>`}
+function pgAufg(hl){S.chats=0;S.tab='uebersicht';S.ev=null;S.pg={k:'aufg'};S.tdhl=hl||null;render();window.scrollTo(0,0);if(hl)setTimeout(()=>{const el=document.querySelector('[data-tdrow="'+hl+'"]');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})},80)}
+function vPage(){const P=S.pg;if(!P)return'';
+ const head=(t,sub)=>`<div class="wrap"><button class="tx backl" data-act="pgclose">${ui.back}Übersicht</button><div class="hero"><h2>${esc(t)}</h2>${sub?`<p>${esc(sub)}</p>`:''}</div>`;
+ if(P.k==='aufg')return head('Aufgaben','Mathis · Flo · Zusammen antippen = zuteilen, Datum = bis wann')+todoCard(1)+'</div>';
+ const r=(P.x&&P.x.ref)||{};
+ const card=(L)=>`<div class="box">${L.join('')||'<p class="meta" style="margin:0">Nichts da.</p>'}</div>`;
+ const lnk=(href,ic,t,sub)=>`<a class="wl" href="${href}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${icon(ic,28)}<span class="t"><b>${esc(t)}</b><span>${esc(sub||'')}</span></span>${chev}</a>`;
+ if(P.k==='mail')return head('Neue Mails',r.list?r.list.length+' ungelesen, antippen öffnet die Mail':'')+card((r.list||[]).map(m=>lnk(/^https:\/\/outlook\.office/.test(m.link||'')?m.link:'https://outlook.office.com/mail/','note',m.von||'',m.betreff||'')))+`<a class="btn ghost" href="https://outlook.office.com/mail/" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">Ganzes Postfach öffnen</a></div>`;
+ if(P.k==='rech')return head('Rechnungen','automatisch in „Rechnungen rein“ abgelegt')+card((r.list||[]).map(m=>lnk(OD_RECH,'list',m.datei||'',m.ordner||'')))+'</div>';
+ if(P.k==='cal')return head('Termin',P.x.t)+`<a class="btn" href="https://outlook.office.com/calendar/" target="_blank" rel="noopener" style="display:block;text-align:center">Kalender öffnen</a></div>`;
+ if(P.k==='ms')return head('Aufgabe aus To Do',r.text||P.x.t)+`<button class="btn" data-act="hd2todo">In die App-Aufgaben übernehmen</button><a class="btn ghost" href="https://to-do.office.com/tasks/" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:10px">In To Do öffnen</a></div>`;
+ if(P.k==='claude'){const L=(((DB.clog||{}).list)||[]).slice(0,30),cur=r.ts;
+  return head('Meldungen von Claude','aus den automatischen Läufen')+`<div class="box">${L.map((c,i)=>{const on=c.ts===cur,have=tdList().some(t=>t.src==='claude'&&t.cts===c.ts);return `<div class="wl" style="align-items:flex-start;${on?'background:rgba(232,80,40,.08);border-radius:12px;padding:10px':''}">${icon(c.todo?'alert':'chef',28)}<span class="t"><b style="white-space:normal">${esc(c.text)}</b><span>${esc([c.task,c.ts?new Date(c.ts).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr':''].filter(Boolean).join(' · '))}</span>${c.todo?(have?`<button class="tx" data-act="clgo" data-v="${i}" style="color:var(--accent,#e85028);margin-top:6px;text-align:left">Zur Aufgabe →</button>`:`<button class="chip" data-act="cltodo" data-v="${i}" style="margin-top:8px">Als Aufgabe anlegen</button>`):''}</span></div>`}).join('')||'<p class="meta" style="margin:0">Noch keine Meldungen.</p>'}</div></div>`}
+ return head('Details',P.x&&P.x.t)+'</div>';
+}
 // A1 Aufgaben (kv "todos", nur Chefs) + Spiegel aus Microsoft To Do (kv "mstodo", nur lesen)
 function tdList(){return ((DB.todos||{}).list||[]).filter(t=>t&&!t.del)}
 function tdWho(){const n=(LIVE&&AUTH&&AUTH.nm||'').toLowerCase();return /flo/.test(n)?'Flo':/mathis/.test(n)?'Mathis':''}
-function todoCard(){
+function todoCard(full){
  const f=S.tdf||{a:'alle',w:'alle'},tk=todayK();
  const have=new Set(tdList().map(t=>String(t.title).trim().toLowerCase())),ms=(((DB.mstodo||{}).list)||[]).filter(t=>!have.has(String(t.title).trim().toLowerCase())).map((t,i)=>({...t,ms:1,mi:i}));
- const L=tdList().filter(t=>!t.done).concat(ms).filter(t=>(f.a==='alle'||t.area===f.a)&&(f.w==='alle'||(f.w==='offen'?(!t.ms&&!t.who):(!t.who||t.who==='beide'||t.who===f.w))))
+ const L0=tdList().filter(t=>!t.done).concat(ms).filter(t=>(f.a==='alle'||t.area===f.a)&&(f.w==='alle'||(f.w==='offen'?(!t.ms&&!t.who):(!t.who||t.who==='beide'||t.who===f.w))))
   .sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(b.imp?1:0)-(a.imp?1:0));
+ const L=full?L0:L0.slice(0,5);
  const dl=t=>!t.due?'':t.due<tk?'überfällig ('+t.due.slice(8,10)+'.'+t.due.slice(5,7)+'.)':t.due===tk?'heute':'bis '+t.due.slice(8,10)+'.'+t.due.slice(5,7)+'.';
  const seg=(k,opts)=>`<div class="seg" style="margin-top:0">${opts.map(([v,l])=>`<button class="${f[k]===v?'on':''}" data-act="tdf" data-v="${k}:${v}">${l}</button>`).join('')}</div>`;
  const n=S.tdn;
@@ -4453,13 +4462,14 @@ function todoCard(){
  const whoL=w=>w==='beide'?'Zusammen':w;
  const row=t=>{if(t.ms)return `<div class="wl">${icon('list',28)}<span class="t" data-act="tdms" data-v="${esc(t.title)}" style="cursor:pointer"><b>${esc(t.title)}</b><span>${esc(t.area||'')} · aus To Do (antippen für mehr)</span></span>${chev}</div>`;
   const od=t.due&&t.due<tk,td=t.due===tk,col=od?'var(--red)':td?'#e8890c':'';
-  return `<div class="wl" style="align-items:flex-start;padding:10px 0"><button class="tx" data-act="tddone" data-v="${esc(t.id)}" aria-label="erledigt" style="width:28px;height:28px;border-radius:50%;border:2px solid ${od?'var(--red)':'var(--line,#ccc)'};flex:none;margin-top:2px"></button>
+  return `<div class="wl" data-tdrow="${esc(t.id)}" style="align-items:flex-start;padding:10px ${S.tdhl===t.id?'10px;background:rgba(232,80,40,.10);border-radius:12px':'0'}"><button class="tx" data-act="tddone" data-v="${esc(t.id)}" aria-label="erledigt" style="width:28px;height:28px;border-radius:50%;border:2px solid ${od?'var(--red)':'var(--line,#ccc)'};flex:none;margin-top:2px"></button>
   <span class="t" style="flex:1;min-width:0"><b data-act="tdedit" data-v="${esc(t.id)}" style="cursor:pointer;${col?'color:'+col:''}">${t.imp?'❗ ':''}${esc(t.title)}</b>
   <span style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px">${['Mathis','Flo','beide'].map(w=>`<button class="chip ${t.who===w?'on':''}" style="padding:4px 10px;font-size:13px" data-act="tdwho" data-v="${esc(t.id)}|${w}">${whoL(w)}</button>`).join('')}
   <input type="date" data-tddue="${esc(t.id)}" value="${esc(t.due||'')}" aria-label="erledigen bis" style="font-size:13px;padding:3px 6px;border:1px solid ${od?'var(--red)':'var(--line,#ccc)'};border-radius:8px;${col?'color:'+col:''}"></span>
   <span style="font-size:13px;${col?'color:'+col:''}">${[t.area,dl(t)].filter(Boolean).join(' · ')}</span></span></div>`};
  const done=tdList().filter(t=>t.done).sort((a,b)=>(b.dts||0)-(a.dts||0)).slice(0,5);
- return `<div id="todoCard"><div class="grp"><span>Aufgaben</span><span>${L.length} offen</span></div>
+ if(!full)return `<div id="todoCard"><div class="grp"><span>Aufgaben</span><span>${L0.length} offen</span></div><div class="box">${L.map(row).join('')||'<p class="meta" style="margin:0">Keine offenen Aufgaben.</p>'}</div><button class="btn ghost" style="margin:10px 0" data-act="pgaufg">Alle Aufgaben (${L0.length}) →</button></div>`;
+ return `<div id="todoCard"><div class="grp"><span>Offen</span><span>${L0.length}</span></div>
  ${seg('a',[['alle','Alle'],['Büro','Büro'],['Praktisch','Praktisch']])}${seg('w',[['alle','Alle'],['Mathis','Mathis'],['Flo','Flo'],['offen','Nicht verteilt']])}
  ${form}${n?'':`<button class="btn ghost" style="margin:10px 0" data-act="tdnew">+ Neue Aufgabe</button>`}
  <div class="box">${L.map(row).join('')||'<p class="meta" style="margin:0">Keine offenen Aufgaben.</p>'}</div>
@@ -4467,6 +4477,7 @@ function todoCard(){
 }
 function tdPut(fn){const D=DB.todos&&Array.isArray(DB.todos.list)?{list:DB.todos.list.slice()}:{list:[]};fn(D.list);DB.todos=D;save();render()}
 function vOverview(){
+ if(S.pg)return vPage();
  const now=new Date(),tk=todayK(),h=now.getHours(),todo=[];
  updCmp();const AS=actStands();
  AS.forEach(s=>{const x=status(s.id),c=DB.counts[s.id],l=DB.lists[s.id];
@@ -4484,7 +4495,7 @@ function vOverview(){
  const w=(k,v,cl)=>`<div><span>${k}</span><b class="${cl||''}">${esc(v)}</b></div>`;
  return `<div class="wrap"><div class="hero"><h2>Hallo ${esc(myFirst())}</h2><p>${WDL[now.getDay()]}, ${p2(now.getDate())}.${p2(now.getMonth()+1)}.</p></div>
  ${heuteCard()}
- ${todoCard()}
+ ${todoCard(0)}
  ${pushRow()}
  ${codeHint()}
  ${typeof chefEvCards==='function'?chefEvCards():''}
@@ -5020,7 +5031,6 @@ function render(){
  if(S.newVer)h+=`<button class="updbar" data-act="reload">Neue Version da – antippen zum Laden</button>`;
  if(S.cfm)h+=vCfm();
  if(S.wxd)h+=vWxD();
- if(S.hdx)h+=vHd();
  if(S.role&&LIVE&&!NET)h+=`<div class="offl">Offline · wird übertragen, sobald wieder Netz da ist</div>`;
  if(S.toast)h+=`<div class="toast">${esc(S.toast)}</div>`;
  app.innerHTML=h;
@@ -5044,7 +5054,7 @@ app.addEventListener('click',ev=>{
   case'asstand':Object.assign(S,{role:'stand',st:v,tab:'heute',asChef:1,draft:{},sent:false,miss:false,pp:null,ab:null,abSent:false,ledit:false,ladd:false});render();window.scrollTo(0,0);break;
   case'tochef':Object.assign(S,{role:'chef',st:null,tab:'uebersicht',asChef:0,detail:null,draft:{},ab:null,abSent:false,pp:null,ledit:false,ladd:false});render();window.scrollTo(0,0);break;
   case'logout':doLogout();break;
-  case'tab':S.ledit=false;S.ladd=false;S.tab=v;S.tm=null;S.ev=null;if(v==='zaehlen')S.sent=false;render();window.scrollTo(0,0);break;
+  case'tab':S.pg=null;S.ledit=false;S.ladd=false;S.tab=v;S.tm=null;S.ev=null;if(v==='zaehlen')S.sent=false;render();window.scrollTo(0,0);break;
   case'mfst':S.mf.st=v;render();break;
   case'mfpa':S.mf.pa=+v;render();break;
   case'mfnew':S.mf=null;render();break;
@@ -5091,16 +5101,19 @@ app.addEventListener('click',ev=>{
   case'evopen':{const e=v?(evOf(v)||(isBase(v)?{id:v,n:SN[v].n,base:1,...(periodOf(v)||{})}:null)):null;S.ev=evDraft(e);render();window.scrollTo(0,0);break}
   case'evclose':S.ev=null;render();window.scrollTo(0,0);break;
   case'hd':{const x=(S._hd||[])[+v];if(x)hdGo(x);break}
-  case'hdclose':if(t.classList.contains('cfm')&&ev.target.closest('[data-stop]'))break;S.hdx=null;render();break;
-  case'hd2todo':{const x=S.hdx,r=(x&&x.ref)||{};S.hdx=null;S.tdn={t:String(r.text||x.t||'').replace(/^👉 /,'').slice(0,140),a:'Büro',w:tdWho()||'beide',d:todayK(),i:0};render();const el=document.getElementById('todoCard');if(el)el.scrollIntoView({block:'start'});break}
+  case'pgclose':S.pg=null;S.tdhl=null;S.tdn=null;render();window.scrollTo(0,0);break;
+  case'pgaufg':pgAufg(null);break;
+  case'cltodo':{const c=((((DB.clog||{}).list)||[])[+v]);if(c){const id='c'+Date.now().toString(36);tdPut(L=>L.push({id,ts:Date.now(),title:String(c.text).replace(/^👉 /,'').slice(0,140),area:'Büro',who:'',due:todayK(),imp:0,src:'claude',cts:c.ts}));toast('Als Aufgabe angelegt');pgAufg(id)}break}
+  case'clgo':{const c=((((DB.clog||{}).list)||[])[+v]),t=c&&tdList().find(y=>y.src==='claude'&&y.cts===c.ts);if(t)pgAufg(t.id);break}
+    case'hd2todo':{const x=S.pg&&S.pg.x,r=(x&&x.ref)||{};const id='t'+Date.now().toString(36);tdPut(L=>L.push({id,ts:Date.now(),title:String(r.text||(x&&x.t)||'').replace(/^👉 /,'').slice(0,140),area:'Büro',who:'',due:'',imp:0}));toast('Übernommen');pgAufg(id);break}
   case'tdms':hdGo({t:v,ref:{k:'ms',text:v}});break;
   case'tdf':{const[k,x]=String(v).split(':');S.tdf=Object.assign({a:'alle',w:'alle'},S.tdf||{},{[k]:x});render();break}
-  case'tdnew':S.tdn={t:'',a:'Büro',w:'',d:'',i:0};render();setTimeout(()=>{const el=document.querySelector('[data-td="t"]');if(el)el.focus()},50);break;
+  case'tdnew':if(!S.pg||S.pg.k!=='aufg')S.pg={k:'aufg'};S.tdn={t:'',a:'Büro',w:'',d:'',i:0};render();setTimeout(()=>{const el=document.querySelector('[data-td="t"]');if(el)el.focus()},50);break;
   case'tdna':S.tdn.a=v;render();break;
   case'tdnw':S.tdn.w=S.tdn.w===v?'':v;render();break;
   case'tdni':S.tdn.i=S.tdn.i?0:1;render();break;
   case'tdcancel':S.tdn=null;render();break;
-  case'tdedit':{const t=tdList().find(x=>x.id===v);if(t){S.tdn={id:t.id,t:t.title,a:t.area,w:t.who||'',d:t.due||'',i:t.imp?1:0};render();const el=document.getElementById('todoCard');if(el)el.scrollIntoView({block:'start'})}break}
+  case'tdedit':{const t=tdList().find(x=>x.id===v);if(t){if(!S.pg||S.pg.k!=='aufg'){S.pg={k:'aufg'};S.tdhl=t.id}S.tdn={id:t.id,t:t.title,a:t.area,w:t.who||'',d:t.due||'',i:t.imp?1:0};render();const el=document.getElementById('todoCard');if(el)el.scrollIntoView({block:'start'})}break}
   case'tdsave':{const n=S.tdn,t=(n.t||'').trim().slice(0,140);if(!t){toast('Bitte die Aufgabe eintragen');break}tdPut(L=>{const rec={title:t,area:n.a==='Praktisch'?'Praktisch':'Büro',who:['Mathis','Flo','beide'].includes(n.w)?n.w:'',due:/^\d{4}-\d\d-\d\d$/.test(n.d||'')?n.d:'',imp:n.i?1:0};if(n.id){const i=L.findIndex(x=>x.id===n.id);if(i>=0)L[i]=Object.assign({},L[i],rec)}else L.push(Object.assign({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now()},rec))});S.tdn=null;render();toast('Gespeichert');break}
   case'tddone':{const x=tdList().find(y=>y.id===v);tdPut(L=>{const i=L.findIndex(y=>y.id===v);if(i>=0)L[i]=Object.assign({},L[i],{done:1,dts:Date.now(),by:tdWho()||''})});toast('Erledigt');
    if(x)notify(['chef'],'Erledigt: '+String(x.title).slice(0,60),(tdWho()||'Einer von euch')+' hat die Aufgabe abgehakt.','./?tab=heute','td-'+v,true);break}
