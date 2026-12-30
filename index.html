@@ -4518,12 +4518,12 @@ function tdPut(fn){const D=DB.todos&&Array.isArray(DB.todos.list)?{list:DB.todos
 const CL={msgs:lsGet('ek2-claudi')||[],busy:false,voice:false,rec:null,listening:false};
 function clSave(){lsSet('ek2-claudi',CL.msgs.slice(-40))}
 function vClaudi(){
- const A=(((DB.auftr||{}).list)||[]).slice(0,8),open=A.filter(a=>a.status!=='erledigt').length;
+ const A=(((DB.auftr||{}).list)||[]).slice(0,8),open=A.filter(a=>a.status==='offen').length;
  const sug=['Was steht heute an?','Wann ist Aufbau beim Summer Breeze?','Wer ist Ansprechpartner beim Sea You?','Leg mir eine Aufgabe an: …','Wie lief Leverkusen bisher?'];
  const bub=m=>`<div class="clm ${m.role==='user'?'me':''}"><div>${esc(m.content).replace(/\n/g,'<br>')}${(m.tools||[]).map(t=>`<small>✓ ${esc(t)}</small>`).join('')}</div></div>`;
  return `<div class="wrap clw">${CL.msgs.length?'':`<div class="clhero"><span class="cldo big">✦</span><h2>Hallo ${esc(myFirst())}</h2><p>Ich kenne eure Events, Aufgaben, Kontakte und Zahlen – nur Firmensachen. Frag mich oder gib mir einen Auftrag.</p><div class="clsug">${sug.map(x=>`<button class="chip" data-act="clsug" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`}
  <div class="clmsgs">${CL.msgs.map(bub).join('')}${CL.busy?'<div class="clm"><div class="cldots"><i></i><i></i><i></i></div></div>':''}</div>
- ${A.length?`<details class="claf"><summary>Aufträge an Claude${open?` · ${open} offen`:''}</summary>${A.map(a=>`<div class="clai"><b>${esc(a.text)}</b><span>${a.status==='erledigt'?'✓ '+esc(a.antwort||'erledigt'):'⏳ wird im nächsten Lauf erledigt'} · ${esc(a.von||'')}</span></div>`).join('')}</details>`:''}
+ ${A.length?`<details class="claf"><summary>Aufträge an Claude${open?` · ${open} offen`:''}</summary>${A.map(a=>`<div class="clai"><b>${esc(a.text)}</b><span>${a.status==='offen'?'⏳ wird im nächsten Lauf erledigt':(a.status==='erledigt'?'✓ ':a.status==='braucht_freigabe'?'👉 ':'✕ ')+esc(a.antwort||a.status)} · ${esc(a.von||'')}</span></div>`).join('')}</details>`:''}
  ${CL.msgs.length?`<button class="tx" data-act="clnew" style="display:block;margin:6px auto 0;color:var(--mute);font-size:14px">Neues Gespräch</button>`:''}
  </div>
  <div class="clbar"><button class="clvb ${CL.voice?'on':''}" data-act="clvmode" aria-label="Sprachmodus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/>${CL.voice?'<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>':'<path d="M16 9l5 6M21 9l-5 6"/>'}</svg></button><textarea data-cl="1" rows="1" placeholder="${CL.listening?'Ich höre zu …':'Nachricht an Claudi'}">${esc(CL.draft||'')}</textarea>
