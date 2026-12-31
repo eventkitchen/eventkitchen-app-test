@@ -34,18 +34,39 @@ function dims(b: Uint8Array, ct: string): number[] {
   } catch (_) { /* */ }
   return [0, 1];
 }
-async function img(url: string) {
+async function img(url: string, max = 1_500_000) {
   try {
     const r = await get(url); if (!r.ok) return null;
     const ct = (r.headers.get("content-type") || "").toLowerCase();
     const b = new Uint8Array(await r.arrayBuffer());
-    if (b.length < 200 || b.length > 1_500_000) return null;
+    if (b.length < 200 || b.length > max) return null;
     if (!/image|octet|icon/.test(ct) && !(b[0] === 0x89 || b[0] === 0xff || b[0] === 0x47 || (b[0] === 0 && b[2] === 1) || b[0] === 0x52)) return null;
     const [d, ar] = dims(b, ct); const type = ct.includes("svg") || d === 999 ? "image/svg+xml" : ct.startsWith("image/") ? ct.split(";")[0] : b[0] === 0x89 ? "image/png" : b[0] === 0xff ? "image/jpeg" : b[0] === 0 ? "image/x-icon" : "image/png";
     return { b, d, ar, type, url };
   } catch (_) { return null; }
 }
 const attr = (tag: string, a: string) => (tag.match(new RegExp(`\\b${a}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, "i")) || [])[2] ?? (tag.match(new RegExp(`\\b${a}\\s*=\\s*('([^']*)')`, "i")) || [])[2] ?? (tag.match(new RegExp(`\\b${a}\\s*=\\s*([^\\s>"']+)`, "i")) || [])[1] ?? "";
+
+// Titelbilder (Mathis 31.12.): schöne breite Bilder/Muster je Event (og:image, twitter:image, große Bühnen-/Header-Bilder)
+async function coverOf(domain: string) {
+  const home = domain.startsWith("http") ? domain : "https://" + domain;
+  let html = "", base = home;
+  try { const r = await get(home, 10000); if (r.ok) { base = r.url; html = (await r.text()).slice(0, 600_000); } } catch (_) { /* */ }
+  if (!html) return null;
+  const C: { u: string; p: number }[] = []; const add = (h: string, p: number) => { if (!h || /^data:/.test(h)) return; try { C.push({ u: new URL(h.replace(/&amp;/g, "&").trim(), base).href, p }); } catch (_) { /* */ } };
+  for (const t of html.match(/<meta\b[^>]*>/gi) || []) { const pr = (attr(t, "property") || attr(t, "name")).toLowerCase();
+    if (pr === "og:image" || pr === "og:image:url" || pr === "og:image:secure_url") add(attr(t, "content"), 300); else if (pr === "twitter:image" || pr === "twitter:image:src") add(attr(t, "content"), 260); }
+  for (const t of (html.match(/<img\b[^>]*>/gi) || []).slice(0, 60)) { const src = attr(t, "data-src") || attr(t, "src") || (attr(t, "srcset").split(",").pop() || "").trim().split(" ")[0];
+    if (!src || /logo|icon|sponsor|partner|avatar|favicon|\.svg/i.test(src + attr(t, "class") + attr(t, "alt"))) continue;
+    const w = +attr(t, "width") || 0; add(src, /hero|header|banner|key|visual|slider|stage|bg|background|cover/i.test(src + attr(t, "class")) ? 220 : w >= 800 ? 180 : 80); }
+  for (const m of html.matchAll(/background(?:-image)?\s*:\s*url\((['"]?)([^'")]+)\1\)/gi)) if (!/logo|icon|sponsor/i.test(m[2])) add(m[2], 150);
+  const seen = new Set<string>(); const L = C.filter((c) => !seen.has(c.u) && seen.add(c.u)).sort((a, b) => b.p - a.p).slice(0, 8);
+  let pick: any = null;
+  for (const c of L) { const i = await img(c.u, 4_000_000); if (!i || i.type.includes("svg") || i.type.includes("icon")) continue;
+    let sc = c.p + (i.d >= 600 ? 80 : i.d >= 350 ? 20 : -300); if (i.ar < 1.1) sc -= 40; if (i.ar > 3.2) sc -= 120;
+    if (!pick || sc > pick.score) pick = { ...i, score: sc, src: c.u }; if (pick.score >= 380) break; }
+  return pick && pick.score > 100 ? pick : null;
+}
 async function best(domain: string) {
   const home = domain.startsWith("http") ? domain : "https://" + domain;
   const cands: { u: string; p: number }[] = [];
@@ -84,6 +105,24 @@ Deno.serve(async (req) => {
   if (!tok || req.headers.get("x-cron") !== tok) return new Response("forbidden", { status: 403 });
   try {
     const body = await req.json().catch(() => ({}));
+    if (body.covers) {
+      const src: Record<string, string[]> = (await kvGet("logo_src")) || {}; const logos: Record<string, any> = (await kvGet("logos")) || {};
+      const ids = (body.ids as string[]) || Object.keys(src); const out: Record<string, string> = {};
+      const extra: Record<string, string[]> = body.urls || {};
+      await Promise.all(ids.map(async (id) => {
+        if (logos[id]?.cm && !body.force) { out[id] = "manuell"; return; }
+        if (logos[id]?.c && !body.force && !extra[id]) { out[id] = "vorhanden"; return; }
+        for (const d of [...(extra[id] || []), ...(src[id] || [])]) {
+          const p = /\.(jpe?g|png|webp)(\?|$)/i.test(d) ? await img(d, 4_000_000).then((i) => i ? { ...i, src: d } : null) : await coverOf(d); if (!p) continue;
+          const ext = p.type.includes("png") ? "png" : p.type.includes("webp") ? "webp" : "jpg"; const path = `c_${id}.${ext}`;
+          const r = await fetch(`${BASE}/storage/v1/object/logos/${path}`, { method: "POST", headers: { ...H, "Content-Type": p.type, "x-upsert": "true", "Cache-Control": "max-age=86400" }, body: p.b });
+          if (!r.ok) { out[id] = "speichern " + r.status; return; }
+          logos[id] = { ...(logos[id] || {}), c: `${BASE}/storage/v1/object/public/logos/${path}`, cv: Date.now(), csrc: p.src, cpx: p.d, car: Math.round(p.ar * 100) / 100 };
+          if (extra[id]) logos[id].cm = 1; out[id] = `${p.d}px ar${Math.round(p.ar * 100) / 100} ${p.src}`; return; }
+        out[id] = "nichts gefunden";
+      }));
+      await kvSet("logos", "all", logos); return Response.json(out);
+    }
     if (body.copy) { // vorhandene Logos zusätzlich unter /logos/<id> ablegen
       const lg: Record<string, any> = (await kvGet("logos")) || {}; const o: Record<string, number> = {};
       for (const [id, x] of Object.entries(lg)) { if (!x?.u || x.m) continue; const r = await fetch(x.u); if (!r.ok) { o[id] = r.status; continue; }
@@ -120,7 +159,7 @@ Deno.serve(async (req) => {
         if (!r.ok) { out[id] = "speichern " + r.status; return; }
         // zusätzlich ohne Endung ablegen: die App lädt /logos/<id> direkt, auch ohne Datenabgleich und für Mitarbeiter
         await fetch(`${BASE}/storage/v1/object/logos/${id}`, { method: "POST", headers: { ...H, "Content-Type": p.type, "x-upsert": "true", "Cache-Control": "max-age=86400" }, body: p.b });
-        logos[id] = { u: `${BASE}/storage/v1/object/public/logos/${path}`, v: Date.now(), px: p.d, von: p.src };
+        logos[id] = { ...(logos[id] || {}), u: `${BASE}/storage/v1/object/public/logos/${path}`, v: Date.now(), px: p.d, von: p.src };
         out[id] = `${p.d}px ${p.src}`; return;
       }
       out[id] = "nichts gefunden";
