@@ -224,7 +224,7 @@ async function morgen(force: boolean, nopush = false) {
       if (d < 0) line = t.title + " (überfällig seit " + tdDm(bis) + ")";
       else if (d === 0) line = t.title + " (heute letzter Tag)";
       else if (d === 1) line = t.title + " (bis morgen)";
-      else if (d <= 7 || d === 14 || d === 30) line = t.title + ` (bis ${tdDm(bis)}, noch ${d} Tage)`; // Mathis 31.12.: die letzte Woche täglich, damit nichts durchrutscht
+      else if (d <= 7 || d === 14 || d === 30 || (t.imp && d <= 21)) line = t.title + ` (bis ${tdDm(bis)}, noch ${d} Tage)`; // Mathis 31.12.: die letzte Woche täglich, damit nichts durchrutscht
     } else if (am && am < today) line = t.title + " (war am " + tdDm(am) + " geplant)";
     if (line) personal.push({ who: t.who || "beide", area: t.area, line, ref: { k: "todo", id: t.id } });
   }
