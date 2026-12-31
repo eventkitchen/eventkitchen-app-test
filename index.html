@@ -1103,7 +1103,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231322000';
+const BUILD='20261231323000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2168,7 +2168,7 @@ function evAppsBox(E){
  const y=evYearOf(E),A=(JB.apps||[]).filter(a=>a.ev===E.id&&a.yr===y),rank={offen:0,angenommen:1,abgelehnt:2,zurueck:3};
  A.sort((a,b)=>rank[a.status]-rank[b.status]||(a.created_at<b.created_at?-1:1));
  const acc=A.filter(a=>a.status==='angenommen'),n=+E.need||0,pubSaved=pubOn(evOf(E.id));
- const days=a=>!a.days||!a.days.length?'alle Tage':a.days.map(d=>dShort(d)).join(', ');
+ const days=a=>'ganzes Event';
  const row=a=>`<div class="wl" style="align-items:flex-start;padding:12px 0">${ini(pplName(a.uid))}<span class="t">${esc(pplName(a.uid))}<span>${esc(days(a))}${a.note?' · „'+esc(a.note)+'“':''}</span>
   ${a.status==='offen'?`<span class="chips" style="margin:8px 0 0"><button class="chip on" data-act="appdec" data-v="${a.id}:angenommen">Annehmen</button><button class="chip" data-act="appdec" data-v="${a.id}:abgelehnt">Absagen</button></span>`:a.status==='zurueck'?'':`<span class="chips" style="margin:8px 0 0"><button class="chip" data-act="appdec" data-v="${a.id}:offen">Zurücksetzen</button></span>`}</span>
   <span class="tag ${a.status==='angenommen'?'ok':a.status==='offen'?'w':'n'}">${{offen:'Neu',angenommen:'Angenommen',abgelehnt:'Abgesagt',zurueck:'Zurückgezogen'}[a.status]}</span></div>`;
@@ -4946,6 +4946,10 @@ function planBtn(){const tk=todayK(),w=tdWho()||'beide',n=planItems(tk,addD(tk,6
 function vorList(){return (((DB.vorschlaege||{}).list)||[]).filter(x=>x&&x.id&&x.t)}
 function vorOpen(){return vorList().filter(x=>!x.status)}
 // Ideen vom Team (Mathis 31.12.): Mitarbeiter schicken über Claudi Verbesserungsvorschläge → hier annehmen/ablehnen
+// Neue Bewerbungen direkt auf der Übersicht (Mathis 31.12.)
+function appsCard(){if(!jbChef())return'';jobsChefLoad();if(typeof acctLoad==='function')acctLoad();const L=(JB.apps||[]).filter(a=>a.status==='offen');if(!L.length)return'';
+ const evn=id=>{const e=evOf(id);return e?(e.n||stName(id)):stName(id)},uns=id=>{const e=evOf(id);return e&&(e.stat||'zugesagt')!=='zugesagt'};
+ return `<div class="grp"><span>Neue Bewerbungen</span><span>${L.length}</span></div><div class="box">${L.slice(0,10).map(a=>`<div class="mvi"><b>${esc(pplName(a.uid))} · ${esc(evn(a.ev))} ${a.yr}</b><span>${uns(a.ev)?'🤞 Event noch unsicher · ':''}ganzes Event${a.note?' – „'+esc(a.note)+'“':''}</span><small>${esc(when(Date.parse(a.created_at)))}</small><div class="mvb"><button class="btn ghost" data-act="appdec" data-v="${a.id}:abgelehnt">Absagen</button><button class="btn" data-act="appdec" data-v="${a.id}:angenommen">Annehmen</button></div></div>`).join('')}${L.length>10?`<p class="meta">+ ${L.length-10} weitere – im jeweiligen Event unter „Bewerbungen“.</p>`:''}</div>`}
 function abwCard(){const L=((DB.ma_abwesend||{}).list||[]).filter(v=>v.status==='offen');if(!L.length)return'';
  return `<div class="grp"><span>Abwesenheiten</span><span>${L.length}</span></div><div class="box">${L.slice(0,8).map(v=>`<div class="mvi"><b>${esc(String(v.von||'').split(' ')[0]||'Mitarbeiter')} · ${esc(v.evn||stName(v.ev))}</b><span>kann am ${esc(dkLabel(v.d))} nicht${v.grund?' – „'+esc(v.grund)+'“':''}</span><small>${esc(when(Date.parse(v.ts)))}</small><div class="mvb"><button class="btn ghost" data-act="abwnein" data-v="${esc(v.id)}">Geht nicht</button><button class="btn" data-act="abwja" data-v="${esc(v.id)}">Genehmigen</button></div></div>`).join('')}</div>`}
 async function abwDecide(id,st){const A=DB.ma_abwesend||{list:[]},v=(A.list||[]).find(x=>x.id===id);if(!v)return;v.status=st;render();try{await fn('claudi',{messages:[{role:'user',content:'-'}],decideAbw:{id,status:st}},1);toast((st==='ja'?'Genehmigt':'Abgelehnt')+' – '+String(v.von||'').split(' ')[0]+' bekommt Bescheid')}catch(e){v.status='offen';render();toast('Ging gerade nicht – bitte nochmal')}}
@@ -5091,6 +5095,7 @@ function vOverview(){
  ${heuteBtn()}
  ${planBtn()}
  ${vorBtn()}
+ ${appsCard()}
  ${abwCard()}
  ${mvCard()}
  ${pushRow()}
