@@ -322,6 +322,7 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .tourc small{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}.tourc b{display:block;font-size:17px;margin-bottom:4px}.tourc p{margin:0 0 10px;font-size:15px;line-height:1.4}
 .tourb{display:flex;gap:10px}.tourb .btn{flex:1;margin:0}.tourx{display:block;margin:6px auto 0;font-size:13px;color:var(--mute)}
 .cllearn{display:flex;gap:6px;margin-top:6px}.cllearn input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--sep);background:var(--bg);font:inherit;font-size:15px}.cllearn .btn{margin:0;padding:10px 14px;width:auto}
+.remx{display:flex;align-items:center;gap:12px;margin:2px 0 16px;cursor:pointer;text-align:left}.remx input{position:absolute;opacity:0;pointer-events:none}.remx .sw{flex:none;width:51px;height:31px;border-radius:16px;background:var(--soft);position:relative;transition:background .2s}.remx .sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}.remx input:checked+.sw{background:var(--pine)}.remx input:checked+.sw::after{transform:translateX(20px)}.remx .t{font-size:17px;line-height:1.25}.remx small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .pimg{border-radius:23%;object-fit:cover;flex:none;display:block}
 .evav{position:relative;border-radius:50%;flex:none;display:block;overflow:hidden;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12)}.evav img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8%;box-sizing:border-box;background:#fff}
 .evav i{display:none;position:absolute;inset:0;place-items:center;font-style:normal;font-weight:700;color:#fff;letter-spacing:.02em;background:linear-gradient(150deg,color-mix(in srgb,var(--evc) 70%,#fff),var(--evc))}.evav.evx i{display:grid}.evav.evx{box-shadow:none}
@@ -622,6 +623,11 @@ const newSY=()=>({since:EPOCH,h:{},pend:{},hv:3,gv:typeof GLOB==='object'?Object
 let DB=blankDB(),SY=newSY(),AUTH=null,NET=true;
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+// „Angemeldet bleiben“ (Mathis 31.12.): an = Anmeldung bleibt im Gerät gespeichert; aus = nur bis die App geschlossen wird
+const remOn=()=>{try{return localStorage.getItem('ek2-remember')!=='0'}catch(e){return true}};
+function authSave(a){try{if(remOn()){localStorage.setItem('ek2-auth',JSON.stringify(a));sessionStorage.removeItem('ek2-auth')}else{sessionStorage.setItem('ek2-auth',JSON.stringify(a));localStorage.removeItem('ek2-auth')}}catch(e){}}
+function authLoad(){try{return JSON.parse(localStorage.getItem('ek2-auth')||sessionStorage.getItem('ek2-auth')||'null')}catch(e){return null}}
+function authDrop(){try{localStorage.removeItem('ek2-auth');sessionStorage.removeItem('ek2-auth')}catch(e){}}
 function stab(v){if(v===undefined||v===null||typeof v!=='object')return v===undefined?'null':JSON.stringify(v);if(Array.isArray(v))return'['+v.map(stab).join(',')+']';return'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stab(v[k])).join(',')+'}'}
 function hsh(x){let h=5381;for(let i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return x.length+'.'+h.toString(36)}
 const roleOf=w=>w==='chef'?'chef':w==='mgr'?'stand':/^ma\d+$/.test(w||'')?'ma':'';
@@ -668,7 +674,7 @@ function setNet(v){if(NET!==v){NET=v;softRender()}}
 function softRender(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){S.needR=1;return}render()}
 document.addEventListener('focusout',()=>{if(S.needR)setTimeout(()=>{const a=document.activeElement;if(S.needR&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){S.needR=0;render()}},350)});
 function jwtC(t){try{const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(p+'='.repeat((4-p.length%4)%4)))))}catch(e){return{}}}
-function setAuth(j){const u=j.user||{},c=jwtC(j.access_token||'');AUTH=Object.assign(AUTH||{},{at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:u.id||c.sub||(AUTH&&AUTH.uid)||'',email:u.email||c.email||(AUTH&&AUTH.email)||'',aal:c.aal||'aal1'});lsSet(LSA,AUTH)}
+function setAuth(j){const u=j.user||{},c=jwtC(j.access_token||'');AUTH=Object.assign(AUTH||{},{at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,uid:u.id||c.sub||(AUTH&&AUTH.uid)||'',email:u.email||c.email||(AUTH&&AUTH.email)||'',aal:c.aal||'aal1'});authSave(AUTH)}
 const isReady=()=>!!(AUTH&&AUTH.role&&!AUTH.mustpw&&(AUTH.role!=='admin'||AUTH.aal==='aal2')&&(AUTH.role!=='ma'||AUTH.tm));
 let rfP=null;
 function refresh(){
@@ -740,7 +746,7 @@ async function loadMe(){
  const M=await api('/rest/v1/event_members?select=ev&uid=eq.'+encodeURIComponent(AUTH.uid));
  const evs=(Array.isArray(M)?M:[]).map(x=>x.ev).sort();
  Object.assign(AUTH,{role:p.role,nm:p.name,tm:p.tm||'',zk:p.zk||'',mustpw:!!p.must_set_pw,until:p.temp_until||null,evs,who:p.role==='admin'?'chef':p.role==='manager'?'mgr':(p.tm||'')});
- lsSet(LSA,AUTH);
+ authSave(AUTH);
  if(p.must_set_pw)return'setpw';
  if(p.role==='admin'&&AUTH.aal!=='aal2')return'mfa';
  if(p.role==='ma'&&!p.tm)return'none';
@@ -769,7 +775,7 @@ async function afterAuth(){
  S.pinFor=null;DB=blankDB();SY=newSY();meAt=Date.now();lsSet('ek2-gate',{email:AUTH.email,at:Date.now()});if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}enter();S.loading=true;render();window.scrollTo(0,0);
  const ok=await pull();S.loading=false;fixEv();persist();render();if(!ok)toast('Daten konnten nicht geladen werden');ensurePush();
 }
-async function logoutSilent(){try{if(AUTH&&AUTH.at)await fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+AUTH.at}})}catch(e){}AUTH=null;try{localStorage.removeItem(LSA)}catch(e){}}
+async function logoutSilent(){try{if(AUTH&&AUTH.at)await fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+AUTH.at}})}catch(e){}AUTH=null;authDrop()}
 async function authStep(){
  let st;try{st=await loadMe()}catch(e){st=e.status?'err':'net'}
  S.busy=false;
@@ -813,7 +819,7 @@ async function doLogout(){
  try{await fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+AUTH.at}})}catch(e){}
  signOutLocal();
 }
-function signOutLocal(){try{[LSA,LSK,'ek2-push','ek2-push2','ek2-mseen','ek2-ev'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.replace(location.pathname)}
+function signOutLocal(){authDrop();try{[LSK,'ek2-push','ek2-push2','ek2-mseen','ek2-ev'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.replace(location.pathname)}
 const b64u=x=>{const p='='.repeat((4-x.length%4)%4),r=atob((x+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -919,7 +925,9 @@ function vLogin(){
  return pwHead('Anmelden')+pwMsg('Mit deiner E-Mail und deinem Passwort')+`
  <form data-form="login" novalidate><label class="fld"><span>E-Mail</span><input type="email" name="email" data-lf="email" value="${esc(em)}" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"></label>
  <label class="fld"><span>Passwort</span><input type="password" name="password" data-lf="pw" autocomplete="current-password" value="${esc(LINKPW)}"></label>
- ${LINKPW?'<p class="meta" style="margin:-4px 0 12px;color:var(--green,#1f9d55)">✓ Einmalpasswort ist schon eingetragen – einfach auf Anmelden tippen.</p>':''}<button class="btn" type="submit">Anmelden</button></form>
+ ${LINKPW?'<p class="meta" style="margin:-4px 0 12px;color:var(--green,#1f9d55)">✓ Einmalpasswort ist schon eingetragen – einfach auf Anmelden tippen.</p>':''}
+ <label class="remx"><input type="checkbox" data-rem ${remOn()?'checked':''}><span class="sw"></span><span class="t">Angemeldet bleiben<small>Auf deinem eigenen Handy an lassen.</small></span></label>
+ <button class="btn" type="submit">Anmelden</button></form>
  <p class="meta" style="text-align:left;margin-top:18px">Neu im Team? Melde dich mit deiner E-Mail und dem Startpasswort aus der Einladung an.<br>Passwort vergessen? Mathis oder Flo geben dir ein neues Startpasswort.</p></div></div>`;
 }
 function vSetup(){
@@ -970,7 +978,7 @@ function bindAuth(){
   const g=k=>{const e=f.querySelector(`[data-lf="${k}"]`);return e?e.value:''},bad=m=>{S.lerr=m;buzz();render()};
   const kind=f.dataset.form;
   if(kind==='gate'){const raw=String(g('gcode')).toUpperCase().replace(/[^A-Z0-9]/g,'');if(raw.length===12){gateCheck(raw,1);return}const c=normG(raw);if(!c)return bad('Bitte den Code aus deiner Einladung eingeben');gateCheck(c);return}
-  if(kind==='login'){const em=g('email').trim().toLowerCase(),pw=g('pw');if(!em||!pw)return bad('Bitte E-Mail und Passwort eingeben');LINKPW='';askPush();doLogin(em,pw);return}
+  if(kind==='login'){const em=g('email').trim().toLowerCase(),pw=g('pw');if(!em||!pw)return bad('Bitte E-Mail und Passwort eingeben');{const rb=app.querySelector('[data-rem]');try{localStorage.setItem('ek2-remember',rb&&!rb.checked?'0':'1')}catch(e){}}LINKPW='';askPush();doLogin(em,pw);return}
   if(kind==='setup'){const em=g('email').trim().toLowerCase(),nm=g('name').trim(),tok=g('tok').trim().toUpperCase(),pw=g('pw'),pw2=g('pw2');
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return bad('Bitte E-Mail eingeben');if(nm.length<3)return bad('Bitte Vor- und Nachname eingeben');if(!tok)return bad('Bitte Einrichtungscode eingeben');
    if(!strongPw(pw))return bad(pwRule);if(pw!==pw2)return bad('Passwörter sind nicht gleich');if(await pwPwned(pw))return bad(PWLEAK);
@@ -980,7 +988,7 @@ function bindAuth(){
   if(kind==='setpw'){const pw=g('pw'),pw2=g('pw2');if(!strongPw(pw))return bad(pwRule);if(pw!==pw2)return bad('Passwörter sind nicht gleich');if(await pwPwned(pw))return bad(PWLEAK);
    S.busy=true;S.lerr='';render();
    try{await fn('konto2',{action:'setpw',password:pw},1)}catch(e){S.busy=false;return bad(e.code==='abgelaufen'?'Startpasswort ist abgelaufen – bitte Mathis oder Flo um ein neues bitten':e.code==='schwach'?pwRule:!e.status?'Keine Verbindung':'Fehler: '+(e.code||e.status))}
-   const em=AUTH.email;AUTH=null;try{localStorage.removeItem(LSA)}catch(x){}S.auth=null;doLogin(em,pw);return}
+   const em=AUTH.email;AUTH=null;authDrop();S.auth=null;doLogin(em,pw);return}
   if(kind==='mfa'){const c=g('code').replace(/\D/g,'');if(c.length!==6)return bad('Bitte die 6 Ziffern eingeben');if(!S.mfa)return;
    S.busy=true;S.lerr='';render();
    try{await mfaVerify(c)}catch(e){S.busy=false;bad(e.status===422?'Code stimmt nicht – bitte den aktuellen Code eingeben':!e.status?'Keine Verbindung':'Fehler ('+e.status+')')}return}
@@ -1003,14 +1011,14 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231253000';
+const BUILD='20261231260000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
 function boot(){
  const c=lsGet(LSK);
  if(LIVE){
-  AUTH=lsGet(LSA);if(!(AUTH&&AUTH.uid&&AUTH.rt))AUTH=null;
+  AUTH=authLoad();if(!(AUTH&&AUTH.uid&&AUTH.rt))AUTH=null;
   if(AUTH&&isReady()){
    if(c&&c.uid===AUTH.uid&&c.DB){DB=Object.assign(blankDB(),c.DB);SY=Object.assign(newSY(),c.SY||{});const gv=Object.keys(GLOB).sort().join(',');if(SY.hv!==3||SY.gv!==gv){SY.h={};SY.since=EPOCH;SY.hv=3;SY.gv=gv}if(DB.cfg)applyCfg(DB.cfg);applyEvents()}
    enter();fixEv();if(!(c&&c.uid===AUTH.uid))S.loading=true;
