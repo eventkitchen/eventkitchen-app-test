@@ -24,7 +24,7 @@ async function kvSet(k: string, v: unknown) { await admin.from("kv").upsert([{ k
 
 async function loadAll() {
   const today = ymd(new Date());
-  const { data: rows } = await admin.from("kv").select("k,v").or(`k.in.(events,evk,evinfo,todos,claude_log,auftraege,termine,zahlungen,bewrecherche,vorschlaege,"brief:${today}"),k.like.days:*`);
+  const { data: rows } = await admin.from("kv").select("k,v").or(`k.in.(events,evk,evinfo,todos,claude_log,auftraege,termine,zahlungen,bewrecherche,vorschlaege,claudi_wissen,"brief:${today}"),k.like.days:*`);
   const get = (k: string) => rows?.find((r: any) => r.k === k)?.v;
   return { today, rows: rows || [], get };
 }
@@ -60,6 +60,18 @@ async function runTool(name: string, x: any, who: string) {
     const D = (await kvGet("auftraege")) || { list: [] }; const id = "a" + Date.now().toString(36);
     D.list.unshift({ id, ts: nowIso(), von: who, text: String(x.auftrag).slice(0, 1500), status: "offen" }); D.list = D.list.slice(0, 80);
     await kvSet("auftraege", D); return `Auftrag an Claude übergeben (nächster Lauf 8:13, 11:13, 14:13, 19:13 oder 22:13 Uhr).`;
+  }
+  if (name === "wissen_lernen") { // Claudi lernt (Mathis 31.12.)
+    const D = (await kvGet("claudi_wissen")) || { list: [] }; const qq = String(x.q || "").slice(0, 300), aa = String(x.a || "").slice(0, 800);
+    D.list = (D.list || []).filter((y: any) => String(y.q).toLowerCase() !== qq.toLowerCase()); D.list.push({ id: "w" + Date.now().toString(36), q: qq, a: aa, von: who, ts: nowIso() });
+    await kvSet("claudi_wissen", D);
+    const O = (await kvGet("claudi_offen")) || { list: [] }; const n0 = (O.list || []).length; O.list = (O.list || []).filter((y: any) => String(y.q).toLowerCase() !== qq.toLowerCase()); if (O.list.length !== n0) await kvSet("claudi_offen", O);
+    return "Gelernt.";
+  }
+  if (name === "frage_offen") { // unbeantwortete Fragen sammeln → in der App beibringen
+    const O = (await kvGet("claudi_offen")) || { list: [] }; const qq = String(x.q || "").slice(0, 300);
+    if (!(O.list || []).some((y: any) => String(y.q).toLowerCase() === qq.toLowerCase())) { O.list = [{ id: "o" + Date.now().toString(36), q: qq, von: who, ts: nowIso() }, ...(O.list || [])].slice(0, 60); await kvSet("claudi_offen", O); }
+    return "Frage gemerkt.";
   }
   return "Unbekanntes Werkzeug.";
 }

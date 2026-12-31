@@ -279,6 +279,19 @@ const HELP: Help[] = [
 ];
 const HELPTXT = "Ich bin Claudi und kenne alles, was in der App steht. Frag mich zum Beispiel:\n• „Was steht heute an?“ / „Meine Woche“ / „Flos Monat“\n• „Wann ist Summer Breeze?“ / „Kontakt Open Flair“ / „Wie ist der Stand bei Rock am Ring?“\n• „Welche Events sind zugesagt?“ / „Was ist im August los?“ / „Saisonplan 2027“\n• „Welche Fristen laufen?“ / „Wo können wir uns bewerben?“\n• „Wie viel Umsatz hatte Leverkusen?“\n• „Erinnere mich Freitag an Holz bestellen“ / „Holz bestellen ist erledigt“\n• „Wo finde ich die Dateien?“ – oder „Einführung“ für einen Rundgang durch die App.";
 
+// ---------------- Gelerntes Wissen (Mathis 31.12.: „die KI soll immer mehr können und lernen“) ----------------
+// kv „claudi_wissen“ = {list:[{id,q,a,von,ts}]}: Fragen/Fakten, die Mathis, Flo oder Claude Claudi beigebracht haben.
+const STOP = new Set(["wann", "wer", "was", "wie", "wo", "ist", "sind", "der", "die", "das", "den", "dem", "ein", "eine", "einen", "und", "oder", "fuer", "mit", "bei", "von", "zum", "zur", "wir", "ich", "du", "ihr", "uns", "mir", "mich", "haben", "hat", "habe", "kann", "koennen", "soll", "sollen", "muss", "muessen", "bitte", "mal", "denn", "noch", "schon", "auch", "nicht", "kein", "keine", "unser", "unsere", "unseren", "welche", "welcher", "welches", "gibt", "es"]);
+const keyw = (s: string) => toks(s).filter((w) => w.length > 2 && !STOP.has(w));
+export function wissen(D: Data, text: string) {
+  const L = D.get("claudi_wissen")?.list || [], T = keyw(text); if (!T.length) return null;
+  let best: any = null, bs = 0;
+  for (const x of L) { const K = keyw(x.q); if (!K.length) continue;
+    const hit = K.filter((k) => T.some((w) => wm(w, k))).length, back = T.filter((w) => K.some((k) => wm(w, k))).length;
+    const sc = (hit / K.length) * 0.6 + (back / T.length) * 0.4; if (sc > bs) { bs = sc; best = x; } }
+  return best ? { x: best, s: bs } : null;
+}
+
 // ---------------- Hauptfunktion ----------------
 export async function answer(D: Data, text: string, who: string, hist: { role: string; content: string }[], run: Run, role = "admin", forceEv = ""): Promise<Out> {
   todayG = D.today;
@@ -286,6 +299,10 @@ export async function answer(D: Data, text: string, who: string, hist: { role: s
   const L = events(D);
   const R = (a: string, x: Partial<Out> = {}): Out => ({ a, tools, ...x });
 
+  // Beibringen: „Wenn ich frage …, antworte …“ / „Frage: … Antwort: …“
+  const mL = raw.match(/^wenn (?:ich|man|jemand|flo|mathis)(?: dich)? (?:frag(?:e|t)?|wissen will)[,:]?\s*[„"]?(.+?)[“"]?[,;:]?\s*(?:dann )?(?:sag|antworte|antwort|ist die antwort)\w*[,:]?\s*[„"]?(.+?)[“"]?\.?$/i) || raw.match(/^frage\s*:\s*(.+?)\s*antwort\s*:\s*(.+)$/i);
+  if (mL && role === "admin") { tools.push(await run("wissen_lernen", { q: mL[1].trim(), a: mL[2].trim() })); return R(`Gelernt! Auf „${mL[1].trim()}“ antworte ich ab jetzt: ${mL[2].trim()}`); }
+  if (role === "admin" && !/^(merk|notier|speicher|wenn |frage\s*:)/i.test(raw)) { const W = wissen(D, raw); if (W && W.s >= 0.8 && keyw(W.x.q).length >= 2) return R(W.x.a); }
   // Smalltalk
   if (/^ *(hallo|hi|hey|servus|moin|guten (morgen|tag|abend)|gruess gott|na) *$/.test(f)) return R(`Hallo ${who}! Was kann ich für dich tun? Zum Beispiel „Was steht heute an?“`);
   if (/^ *(danke|merci|super|top|perfekt|passt|ok|okay|alles klar|cool)( dir| schoen| sehr)? *$/.test(f)) return R("Gerne! 👍");
@@ -339,6 +356,7 @@ export async function answer(D: Data, text: string, who: string, hist: { role: s
   // Event-Info merken: „Merk dir: Summer Breeze Strom 32A“
   const mM = raw.match(/^(?:merk(?:e)?\s+dir|notier(?:e)?|speicher(?:e)?)\s*[:,-]?\s*(.+)$/i);
   if (mM) { const hit = findEvents(L, mM[1], today)[0]; if (hit && hit.s >= 8) { const rest = mM[1]; const a = attrsOf(toks(rest))[0]; const was = a ? (ATTR.find((x) => x.k === a)!.w[0]).replace(/^\w/, (c) => c.toUpperCase()) : "Notiz"; tools.push(await run("event_info_ergaenzen", { event_id: hit.e.id, was, info: rest })); return R(`Gespeichert bei ${hit.e.n} unter „${was}“.`, { ev: hit.e.id }); } }
+  if (mM && role === "admin") { tools.push(await run("wissen_lernen", { q: mM[1].trim(), a: mM[1].trim() })); return R(`Gemerkt: „${mM[1].trim()}“. Frag mich einfach danach.`); }
   // ToDo erledigt
   const mDone = raw.match(/^(?:hak|haken|markier)\w*\s+(.+?)\s+(?:ab|als erledigt)\.?$|^(.+?)\s+(?:ist|sind|hab ich|haben wir)\s+(?:erledigt|gemacht|fertig|abgehakt)\.?$|^(?:erledigt|fertig)[:,]?\s+(.+)$/i);
   if (mDone) {
@@ -370,7 +388,8 @@ export async function answer(D: Data, text: string, who: string, hist: { role: s
   if (forceEv && !hits.some((h) => h.s >= 10)) ctxEv = L.find((x) => x.id === forceEv) || null;
 
   const at = attrsOf(T);
-  const listWords = has(T, "welche", "alle", "liste", "uebersicht", "wie viele", "wieviele", "anzahl", "zeig", "zeige", "nenn", "saisonplan", "saison", "events", "festivals", "maerkte");
+  const evNoun = has(T, "events", "event", "festival", "festivals", "maerkte", "markt", "weihnachtsmaerkte", "veranstaltungen", "zusagen", "absagen", "bewerbungen", "saison", "saisonplan", "mitarbeiter", "personal");
+  const listWords = has(T, "welche", "alle", "liste", "uebersicht", "zeig", "zeige", "nenn", "saisonplan", "saison", "events", "festivals", "maerkte") || (has(T, "wie viele", "wieviele", "anzahl") && evNoun);
 
   // Globale Fragen (nur wenn kein bestimmtes Event gemeint ist)
   const rg = range(raw, today);
@@ -505,5 +524,7 @@ export async function answer(D: Data, text: string, who: string, hist: { role: s
 
   // App-Hilfe auch ohne „wo/wie“
   if (bestH && bs > 0 && bestH.a !== "HELP" && bestH.a !== "TOUR") return R(bestH.a);
+  { const W = wissen(D, raw); if (W && W.s >= 0.5) return R(W.x.a); }
+  if (raw.length > 6) { tools.push(await run("frage_offen", { q: raw })); return R(`Das weiß ich noch nicht – ich habe mir die Frage gemerkt und lerne sie. Du kannst sie mir direkt beibringen: „Wenn ich frage ${cut(raw, 40)}, antworte …“. Oder frag z. B. „Wann ist Summer Breeze?“, „Meine Woche“, „Wo finde ich die Dateien?“.`); }
   return R(`Das habe ich nicht verstanden. ${raw.length > 40 ? "Versuch es kürzer, z. B." : "Frag mich z. B."} „Wann ist Summer Breeze?“, „Welche Events sind zugesagt?“, „Meine Woche“ oder „Wo finde ich die Dateien?“. Wenn Claude etwas erledigen soll, fang mit „Such …“, „Schreib …“ oder „Prüf …“ an.`);
 }
