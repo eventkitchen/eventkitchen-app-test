@@ -91,6 +91,15 @@ Deno.serve(async (req) => {
       return Response.json(o);
     }
     const src: Record<string, string[]> = (await kvGet("logo_src")) || {};
+    // neue Events: Website aus Bewerbungsdaten (evk.web) und Mail-Domains der Event-Infos ableiten
+    const evs: any[] = ((await kvGet("events")) || {}).list || [], evk = (await kvGet("evk")) || {}, evi = (await kvGet("evinfo")) || {};
+    const FREE = /^(gmx|web|gmail|googlemail|outlook|hotmail|yahoo|t-online|icloud|me|aol|freenet|posteo|mail|office365|live|bluewin|gmx\.at)\./i;
+    const SKIP = /(outlook\.office365|wikipedia|google|facebook|instagram|forms\.office|jotform|eventbrite|festivalhopper|regioactive|gastrogang|ra\.co|technoairlines|eventkitchen)/i;
+    for (const e of evs) { if (!e?.id || src[e.id]) continue;
+      const doms = new Set<string>(); const w = evk[e.id]?.web; if (w) { try { doms.add(new URL(w).hostname.replace(/^www\./, "")); } catch (_) { /* */ } }
+      for (const m of JSON.stringify(evi[e.id] || {}).matchAll(/(?:@|https?:\/\/(?:www\.)?)([a-z0-9.-]+\.[a-z]{2,})/gi)) doms.add(m[1].toLowerCase());
+      const L = [...doms].filter((d) => !FREE.test(d) && !SKIP.test(d)); if (L.length) src[e.id] = L.slice(0, 3); }
+    await kvSet("logo_src", "chef", src);
     const logos: Record<string, any> = (await kvGet("logos")) || {};
     const ids = (body.ids as string[]) || Object.keys(src);
     const out: Record<string, string> = {};

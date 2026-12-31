@@ -441,11 +441,13 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 
 /* Goldener Schnitt (Mathis 30.12.2026): φ = 1,618 · Schriftstufen 10 · 16 · 26 · 42 px · Abstände 6 · 10 · 16 · 26 · 42 px */
 :root{--phi:1.618}
-.hero h2{font-size:min(42px,9.2vw);line-height:1.1;white-space:nowrap}.hero p{font-size:16px}
+.hero h2{font-size:30px;line-height:1.15;white-space:normal;font-weight:700;letter-spacing:0}.hero p{font-size:15px;color:var(--mute)}
+.hero.sub{margin-top:8px}.hero.sub p{margin:0}
+.top h1{overflow:hidden;text-overflow:ellipsis;max-width:62vw}
 .grp{margin:26px 16px 10px}
 .box{border-radius:16px;padding:0 16px;margin:10px 0}
 .clring{margin:16px auto 10px}.clcap{font-size:16px;margin:6px 26px 16px}
-.hdbtn{margin:16px 0 10px;padding:16px 26px 16px 16px;border-radius:26px;gap:16px}.hdday{width:52px;height:52px;border-radius:16px}.hdday b{font-size:26px}.hdtx b{font-size:26px;line-height:1.1}.hdtx span{font-size:16px}
+.hdbtn{margin:16px 0 10px;padding:16px 26px 16px 16px;border-radius:26px;gap:16px}.hdday{width:52px;height:52px;border-radius:16px}.hdday b{font-size:22px}.hdtx b{font-size:17px;font-weight:600;line-height:1.2}.hdtx span{font-size:14px}
 .hdmore{margin:26px 0 10px;padding:16px 26px;border-radius:26px}.hdmore b{font-size:16px}
 .tdtile,.tdadd{border-radius:16px}.tdr{padding:10px 0}.tdc{width:26px;height:26px}
 .evfacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 10px}.evfacts>button:active{transform:scale(.95)}.evfacts>button{color:inherit;transition:transform .2s cubic-bezier(.2,.8,.2,1);background:var(--card);border-radius:16px;padding:16px 6px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:68px}.evfacts b{font-size:16px;font-weight:600;line-height:1.2;hyphens:auto;-webkit-hyphens:auto;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.evfacts b .tag{margin:0}.evfacts span{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -994,7 +996,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231233000';
+const BUILD='20261231234500';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -5442,9 +5444,20 @@ function render(){
  if(S.wxd)h+=vWxD();
  if(S.role&&LIVE&&!NET)h+=`<div class="offl">Offline · wird übertragen, sobald wieder Netz da ist</div>`;
  if(S.toast)h+=`<div class="toast">${esc(S.toast)}</div>`;
- app.innerHTML=h;
+ app.innerHTML=h;navFix();
  window.scrollTo(0,y);
 }
+// Einheitliche Navigation wie in iOS-Apps (Mathis 31.12.): Zurück-Pfeil IMMER oben links im Kopf, Seitentitel in der Kopfzeile.
+// Unterseiten zeigen keinen großen Titel mehr im Inhalt; nur Startseiten der Reiter haben den großen Titel.
+function navFix(){try{
+ const hd=app.querySelector('header.top');if(!hd||hd.classList.contains('wa-ch')||hd.classList.contains('ig-hd'))return;
+ const main=app.querySelector('main')||app,l=hd.querySelector('.l'),h1=hd.querySelector('h1');
+ const bl=main.querySelector('.backl');
+ if(bl&&l){const b=document.createElement('button');b.className='ib';b.dataset.act=bl.dataset.act||'';if(bl.hasAttribute('data-v'))b.dataset.v=bl.dataset.v;b.setAttribute('aria-label','zurück');b.innerHTML=ui.back;l.innerHTML='';l.append(b)}
+ main.querySelectorAll('.backl').forEach(x=>x.remove());
+ const sub=!!(l&&l.querySelector('button'));
+ if(sub&&h1){const hh=main.querySelector('.hero h2');if(hh){h1.textContent=hh.textContent.trim();const hr=hh.closest('.hero');hr.classList.add('sub');hh.remove();if(!hr.textContent.trim()&&!hr.querySelector('img,.evav,label'))hr.remove()}}
+}catch(e){}}
 function setDraft(id,v){S.draft[id]=v;const r=document.getElementById('r-'+id);if(r){r.outerHTML=rowHTML(A[id]);const inp=document.querySelector(`[data-in="${id}"]`);if(inp)inp.classList.add('pop')}const f=document.getElementById('foot');if(f)f.outerHTML=footCount();const cp=document.getElementById('cprog');if(cp){const p=progress();cp.textContent=p.done+' von '+p.all+' erfasst · Einheit steht unter dem Namen'}}
 function readPhoto(file){const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const m=900,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.draft._holz=c.toDataURL('image/jpeg',.72);render()};img.src=fr.result};fr.readAsDataURL(file)}
 
