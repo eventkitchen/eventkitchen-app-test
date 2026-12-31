@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231345000';
+const BUILD='20261231346000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2345,8 +2345,8 @@ function vJobs(J){
  const emo=j=>{const t=(j.n||'').toLowerCase();return /weihnacht|advent|christkind|hafenweihnacht/.test(t)?'🎄':/festival|open ?air|rock|reggae|breeze|forest|leaves|sea you|liebe|szene|jam|pop|summer/.test(t)?'🎶':/stadtfest|kirmes|volksfest|mess|seehasen|rutenfest/.test(t)?'🎡':/street ?food|schlemmer/.test(t)?'🍕':'🔥'};
  const row=j=>{const d=j.from?new Date(+j.from.slice(0,4),+j.from.slice(5,7)-1,+j.from.slice(8,10)):null,n=+j.need||0,free=n?Math.max(0,n-(+j.taken||0)):null,mt=jobMineTag(j.mine);
   const tags=[j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt',free!==null?(free?'noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'):''].filter(Boolean);
-  return `<button class="jobc" style="--jc:${typeof evColor==='function'?evColor(j.id):'#e8590c'}" data-act="jobopen" data-v="${esc(j.id)}">${evBg(j.id)}${evLogoUrl(j.id)?`<span class="jlg">${evAv(j.id,44)}</span>`:`<span class="je">${emo(j)}</span>`}${d?`<span class="jd"><b>${d.getDate()}</b><small>${MONS[d.getMonth()].slice(0,3)}</small></span>`:'<span class="jd"><b>?</b><small>Termin</small></span>'}<h3>${esc(j.n||'Event')}</h3><div class="jm">${esc(j.ort||'')}</div>
-  <div class="jr"><span class="jt">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</span><span class="jb">${mt?'Ansehen':'Bewerben'}</span></div>${mt?`<div style="margin-top:8px">${mt}</div>`:''}</button>`};
+  // Gleicher Stil wie die Chef-Eventkarten (Mathis 31.12.)
+  return `<button class="evc jrow" style="--evc:${evColor(j.id)}" data-act="jobopen" data-v="${esc(j.id)}">${evBg(j.id)}${evLogoUrl(j.id)?evAv(j.id,44):`<span class="jemo">${emo(j)}</span>`}<span class="et"><b>${esc(j.n||'Event')}</b><span>${esc([j.ort,j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt'].filter(Boolean).join(' · '))}</span>${free!==null?`<span class="jfree">${free?'noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'}</span>`:''}</span><span class="ew">${mt||'<span class="tag jgo">Bewerben</span>'}</span></button>`};
  const nMine=J.filter(j=>j.mine&&j.mine.status!=='zurueck').length;
  return `<div class="wrap"><div class="jobhero"><h2>Sei dabei! 🔥</h2><p>${J.length} ${J.length===1?'Event sucht':'Events suchen'} Leute für unser Team. Tippe auf ein Event und bewirb dich – fertig. ${nMine?'Du hast dich schon für '+nMine+' beworben.':'Du entscheidest selbst, wann du kannst.'}</p></div>
  ${(()=>{const M=J.filter(j=>j.mine&&j.mine.status!=='zurueck');if(!M.length)return'';const st=j=>j.mine.status==='angenommen'?['✅','Du bist dabei','ok']:j.mine.status==='abgelehnt'?['🙏','Diesmal leider nicht','n']:!j.conf?['🤞','Beworben · noch unsicher','s']:['⏳','Beworben','s'];
@@ -6327,6 +6327,9 @@ html .ecov{position:absolute;right:0;top:0;bottom:0;width:62%;background-size:co
 html .evc .ecov,html .act.evr .ecov{border-radius:0 inherit inherit 0}
 html .evc>*:not(.ecov):not(.evbg),html .act.evr>*:not(.ecov):not(.evbg){position:relative}
 html .act.evr:has(.ecov) .tag,html .evc:has(.ecov) .tag{background:rgba(255,255,255,.9)}
+html .jrow{margin:0 0 10px}html .jrow .et b{white-space:normal}html .jrow .jfree{color:var(--em);font-weight:600;font-size:13px}
+html .jrow .jemo{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--card);font-size:24px;flex:none;position:relative;box-shadow:0 0 0 2px color-mix(in srgb,var(--evc,#888) 35%,transparent)}
+html .jrow .tag.jgo{background:linear-gradient(145deg,#FFA552,#EC6A12);color:#fff}
 </style>
 </body>
 </html>
