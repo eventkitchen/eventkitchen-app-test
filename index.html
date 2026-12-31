@@ -1103,7 +1103,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231323000';
+const BUILD='20261231324000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2330,6 +2330,8 @@ function vJobs(J){
   <div class="jr"><span class="jt">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</span><span class="jb">${mt?'Ansehen':'Bewerben'}</span></div>${mt?`<div style="margin-top:8px">${mt}</div>`:''}</button>`};
  const nMine=J.filter(j=>j.mine&&j.mine.status!=='zurueck').length;
  return `<div class="wrap"><div class="jobhero"><h2>Sei dabei! 🔥</h2><p>${J.length} ${J.length===1?'Event sucht':'Events suchen'} Leute für unser Team. Tippe auf ein Event und bewirb dich – fertig. ${nMine?'Du hast dich schon für '+nMine+' beworben.':'Du entscheidest selbst, wann du kannst.'}</p></div>
+ ${(()=>{const M=J.filter(j=>j.mine&&j.mine.status!=='zurueck');if(!M.length)return'';const st=j=>j.mine.status==='angenommen'?['✅','Du bist dabei','ok']:j.mine.status==='abgelehnt'?['🙏','Diesmal leider nicht','n']:!j.conf?['🤞','Beworben – Event noch unsicher','s']:['⏳','Beworben – wir melden uns','s'];
+  return `<div class="grp"><span>Meine Bewerbungen</span><span>${M.length}</span></div><div class="box">${M.map(j=>{const x=st(j);return `<button class="wl" data-act="jobopen" data-v="${esc(j.id)}" style="width:100%;text-align:left;background:none;border:0;padding:12px 0;font:inherit;color:inherit"><span style="font-size:26px;width:34px;text-align:center">${x[0]}</span><span class="t">${esc(j.n||'Event')}<span>${j.from?rngShort(j.from,j.to):'Termin folgt'}${j.ort?' · '+esc(j.ort):''}</span></span><span class="tag ${x[2]}">${x[1]}</span></button>`}).join('')}</div>`})()}
  ${Object.keys(months).sort().map(k=>`<div class="grp"><span>${MONS[+k.slice(5)-1]} ${k.slice(0,4)}</span><span>${months[k].length}</span></div>${months[k].map(row).join('')}`).join('')}
  ${und.length?`<div class="grp"><span>Termin folgt</span></div>${und.map(row).join('')}`:''}
  ${JU.length?`<div class="jun"><b>🤞 Noch unsicher</b><small>Hier warten wir noch auf die Zusage vom Veranstalter. Du kannst dich trotzdem schon bewerben – kommt die Zusage, bist du direkt eingeplant und bekommst eine Mitteilung.</small></div>${JU.slice().sort((a,b)=>(a.from||'9')<(b.from||'9')?-1:1).map(row).join('')}`:''}
