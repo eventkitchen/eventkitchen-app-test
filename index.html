@@ -217,6 +217,7 @@ tr.lgh td{font-size:12.5px;font-weight:600;color:var(--mute);text-transform:uppe
 .done-big p{color:var(--mute);margin:0 0 26px;font-size:15px}
 .wl{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:.5px solid var(--sep)}
 .wl:last-child{border-bottom:0}
+button.wlb{width:100%;background:none;border:0;border-bottom:.5px solid var(--sep);font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}button.wlb:last-child{border-bottom:0}button.wlb:active{opacity:.6}
 .wl .q{font-size:16px;font-weight:600;min-width:60px}
 .wl .t{flex:1}
 .wl .t span{display:block;font-size:13px;color:var(--mute)}
@@ -996,7 +997,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231234500';
+const BUILD='20261231235900';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3466,7 +3467,7 @@ function navBar2(){
 }
 function navGo(k){
  const chef=isChefV();
- S.kpd=null;S.msel=null;S.cmt=null;S.post=null;S.sf=null;S.pg=null;S.tdhl=null;S.ntpg=0;S.evnew=0;S.tm=null;S.tmd=null;S.inv=null;S.ad=null;S.ev=null;S.evsub=null;S.evrep=null;S.zfin=0;S.zsub='';S.fp='';S.fq='';if(typeof SOC!=='undefined')SOC.play=null;
+ S.kpd=null;S.kpr=null;S.msel=null;S.cmt=null;S.post=null;S.sf=null;S.pg=null;S.tdhl=null;S.ntpg=0;S.evnew=0;S.tm=null;S.tmd=null;S.inv=null;S.ad=null;S.ev=null;S.evsub=null;S.evrep=null;S.zfin=0;S.zsub='';S.fp='';S.fq='';if(typeof SOC!=='undefined')SOC.play=null;
  if(k==='chat'){S.chats=1;S.chat=null;S.chatNew=0;S.ctab='chats';if(typeof chatLoadList==='function')chatLoadList(true);if(typeof storiesLoad==='function')storiesLoad(true)}
  else if(k==='insta'){S.chats=1;S.chat=null;S.chatNew=0;S.ctab='feed';if(typeof feedLoad==='function')feedLoad()}
  else{
@@ -3733,6 +3734,7 @@ function sfCopy(){
 /* ---------- Hauptschalter (aus render() aufgerufen) ---------- */
 function navMain(){
  if(!S.role)return'';
+ if(S.kpd&&S.kpr!=null)return top('Einzelwert','',backTo('kprclose','Zurück'))+`<main>${vKpr()}</main>`+navBar2();
  if(S.kpd)return top('Kennzahl','',backTo('kpdclose','Zurück'))+`<main>${vKpd()}</main>`+navBar2();
  const chef=isChefV();
  if(S.chats&&typeof vChatScreen==='function'){const h=vChatScreen();return h+(!S.chat&&!S.chatNew&&!S.cmt&&!S.post?navBar2():'')}
@@ -4957,11 +4959,26 @@ let KPD={},KPN=0;
 function kpi(l,v,s,d){const inner=`<span>${esc(l)}</span><b>${esc(v)}</b>${s?`<small>${esc(s)}</small>`:''}`;if(!d)return`<div class="kpi">${inner}</div>`;const id='k'+(++KPN);KPD[id]=Object.assign({l,v,s},d);return`<button class="kpi kpib" data-act="kpd" data-v="${id}" aria-label="${esc(l)}: Rechenweg anzeigen">${inner}</button>`}
 /* Kennzahl-Seite: Rechenweg + Einzelwerte hinter jeder Kachel */
 function vKpd(){const d=S.kpd||{},rows=d.rows||[];
- const row=r=>`<div class="wl"><span class="t" style="flex:1">${esc(r[0])}${r[2]?`<span>${esc(r[2])}</span>`:''}</span><b>${esc(r[1])}</b></div>`;
+ const row=(r,i)=>`<button class="wl wlb" data-act="kpr" data-v="${i}" aria-label="${esc(r[0])}: ${esc(r[1])}"><span class="t" style="flex:1">${esc(r[0])}${r[2]?`<span>${esc(r[2])}</span>`:''}</span><b>${esc(r[1])}</b></button>`;
  return `<div class="wrap"><div class="hero"><h2>${esc(d.v||'–')}</h2><p>${esc(d.l||'')}${d.s?' · '+esc(d.s):''}</p></div>
  ${d.how?`<div class="grp"><span>So wird gerechnet</span></div><div class="box" style="padding:16px"><p style="margin:0;font-size:16px;line-height:1.6">${esc(d.how)}</p></div>`:''}
  ${rows.length?`<div class="grp"><span>${esc(d.rt||'Einzelwerte')}</span><span>${rows.length}</span></div><div class="box">${rows.map(row).join('')}${d.tot?`<div class="wl" style="font-weight:700;border-bottom:0"><span class="t" style="flex:1">${esc(d.tot[0])}</span><b>${esc(d.tot[1])}</b></div>`:''}</div>`:'<div class="empty"><p>Noch keine Einzelwerte vorhanden.</p></div>'}
  ${d.note?`<p class="meta">${esc(d.note)}</p>`:''}</div>`}
+/* Einzelwert-Seite: ein Wert aus der Kennzahl-Liste */
+function kpNum(x){if(x==null)return NaN;const m=String(x).replace(/\./g,'').replace(',','.').match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN}
+function vKpr(){const d=S.kpd||{},rows=d.rows||[],i=S.kpr|0,r=rows[i]||[];
+ const nums=rows.map(x=>kpNum(x[1])),sum=nums.every(n=>!isNaN(n))?nums.reduce((a,b)=>a+b,0):NaN,n=kpNum(r[1]);
+ const sorted=nums.every(x=>!isNaN(x))?nums.slice().sort((a,b)=>b-a):null,rank=sorted?sorted.indexOf(n)+1:0;
+ const facts=[['Kennzahl',d.l||'–'],['Gesamtwert',d.v||'–']];
+ if(r[2])facts.push(['Detail',r[2]]);
+ const rate=rows.some(x=>/÷|\/h|%|Ø/.test(String(x[1]||'')+String(x[2]||''))||/Ø|je |pro /.test(d.l||''));
+ if(!rate&&!isNaN(sum)&&sum>0&&!isNaN(n)&&rows.length>1)facts.push(['Anteil am Gesamten',fmt(n/sum*100,1)+' %']);
+ if(rank&&rows.length>1)facts.push(['Rang',rank+' von '+rows.length]);
+ const nb=(j,l)=>rows[j]?`<button class="wl wlb" data-act="kpr" data-v="${j}"><span class="t" style="flex:1">${l}<span>${esc(rows[j][0])}</span></span><b>${esc(rows[j][1])}</b></button>`:'';
+ return `<div class="wrap"><div class="hero"><h2>${esc(r[1]||'–')}</h2><p>${esc(r[0]||'')}</p></div>
+ <div class="box">${facts.map(f=>`<div class="wl"><span class="t" style="flex:1">${esc(f[0])}</span><b style="font-size:16px">${esc(f[1])}</b></div>`).join('')}</div>
+ ${d.how?`<div class="grp"><span>So wird gerechnet</span></div><div class="box" style="padding:16px"><p style="margin:0;font-size:16px;line-height:1.6">${esc(d.how)}</p></div>`:''}
+ ${rows.length>1?`<div class="grp"><span>Daneben</span></div><div class="box">${nb(i-1,'Vorheriger')}${nb(i+1,'Nächster')}</div>`:''}</div>`}
 function kpDays(st,days,f){return days.slice().reverse().map(([k,d])=>f?f(k,d):[dkLabel(k),eur(daySum(d))])}
 function vStat(){
  const sel=S.ss||'alle',from=periodFrom(),per=S.sp||'saison';
@@ -5595,8 +5612,10 @@ app.addEventListener('click',ev=>{
   case'apman':{const e=edFor(v);e.lines=[];e.skip=Object.keys(A).filter(id=>A[id].buy).map(id=>({a:A[id],why:'manuell hinzufügen'}));e.man=1;render();window.scrollTo(0,0);break}
   case'evrep':{S.evrep=v;S.ev=null;if(isChefV&&isChefV())S.tab='events';render();window.scrollTo(0,0);break}
   case'evrepclose':{S.evrep=null;render();window.scrollTo(0,0);break}
-  case'kpd':{const d=KPD[v];if(!d)break;S.kpdY=window.scrollY;S.kpd=d;render();window.scrollTo(0,0);break}
-  case'kpdclose':{const y=S.kpdY||0;S.kpd=null;render();window.scrollTo(0,y);break}
+  case'kpd':{const d=KPD[v];if(!d)break;S.kpdY=window.scrollY;S.kpd=d;S.kpr=null;render();window.scrollTo(0,0);break}
+  case'kpdclose':{const y=S.kpdY||0;S.kpd=null;S.kpr=null;render();window.scrollTo(0,y);break}
+  case'kpr':{S.kprY=S.kpr==null?window.scrollY:S.kprY;S.kpr=+v;render();window.scrollTo(0,0);break}
+  case'kprclose':{const y=S.kprY||0;S.kpr=null;render();window.scrollTo(0,y);break}
   case'zfin':{S.zfin=+v?1:0;S.fin=null;render();window.scrollTo(0,0);break}
   case'finy':{S.fin=Object.assign(finCfg(),S.fin||{},{jahr:+v});render();break}
   case'finsave':{const F=S.fin||finCfg(),o={};for(const k in FIN_DEF){const n=parseFloat(String(F[k]??'').replace(/\./g,'').replace(',','.'));if(!isNaN(n))o[k]=n}DB.evk=Object.assign({},DB.evk||{},{_fin:o});save();S.fin=finCfg();toast('Gespeichert');break}
