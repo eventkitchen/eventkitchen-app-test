@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Event Kitchen Test</title>
-<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#F7F3EE" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231334000';
+const BUILD='20261231336000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -5482,7 +5482,7 @@ function clockCard(z,hNow,mon){const c=z.clk,now=clkNow();
  const run=!!(c&&c.start),inP=run&&(c.pz||[]).some(x=>!x.b);
  const pl=run?[]:maPlaces(todayK()),sel=run?'':(S.clkst||(pl.length===1?pl[0].id:'')),need=!run&&pl.length>1&&!sel;
  const lbl=run?(inP?'PAUSE':'SCHICHT LÄUFT'):'STEMPELUHR';
- const ring=`<svg viewBox="0 0 240 240" width="232" height="232"><defs><linearGradient id="skgr" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="${inP?'#C8742B':'#F07B1E'}"/><stop offset=".45" stop-color="${inP?'#E3A15E':'#FF9F45'}"/><stop offset=".8" stop-color="#FFCB91"/><stop offset="1" stop-color="#FFF3E4"/></linearGradient><path id="skarc" d="M 30 120 A 90 90 0 0 1 210 120"/></defs><circle cx="120" cy="120" r="96.85" fill="none" stroke="url(#skgr)" stroke-width="45.7"/><text font-size="${lbl.length>10?16:19}" font-weight="700" letter-spacing="${lbl.length>10?5:7}" fill="#fff" font-family="-apple-system,system-ui,sans-serif"><textPath href="#skarc" startOffset="50%" text-anchor="middle">${lbl}</textPath></text></svg>`;
+ const ring=`<svg viewBox="0 0 240 240" width="232" height="232"><defs><linearGradient id="skgr" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="${inP?'#F2A33A':'#F07B1E'}"/><stop offset=".45" stop-color="${inP?'#FFC266':'#FF9F45'}"/><stop offset=".8" stop-color="#FFCB91"/><stop offset="1" stop-color="#FFF3E4"/></linearGradient><path id="skarc" d="M 30 120 A 90 90 0 0 1 210 120"/></defs><circle cx="120" cy="120" r="96.85" fill="none" stroke="url(#skgr)" stroke-width="45.7"/><text font-size="${lbl.length>10?16:19}" font-weight="700" letter-spacing="${lbl.length>10?5:7}" fill="#fff" font-family="-apple-system,system-ui,sans-serif"><textPath href="#skarc" startOffset="50%" text-anchor="middle">${lbl}</textPath></text></svg>`;
  let mid,below='';
  if(!run){mid=`<button class="clmc skmc" data-act="clkstart"${need?' disabled':''} aria-label="Schicht starten"><span class="skin"><b class="skic">▶</b><small>Start</small></span></button>`;
   below=`${pl.length>1?`<div class="clkpl skpl">${pl.map(x=>`<button class="clkc ${sel===x.id?'on':''}" data-act="clkst" data-v="${x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
@@ -6240,5 +6240,31 @@ applyEvents();
 boot();
 }
 </script>
+<style id="edel">
+/* Edler Look (Mathis 31.12.): warmes Off-White, ruhige Schatten, leicht getönte Leisten – Farben bleiben Orange/Espresso/Amber */
+:root:root{--bg:light-dark(#F7F3EE,#0D0A08);--card:light-dark(#FFFFFF,#1A1512);--bar:light-dark(rgba(255,248,240,.84),rgba(28,21,16,.84));--sep:light-dark(rgba(120,72,30,.16),rgba(255,190,130,.14));--line:light-dark(rgba(120,72,30,.12),rgba(255,190,130,.12));--mute:light-dark(rgba(70,48,30,.58),rgba(245,232,220,.58));--soft:light-dark(rgba(150,95,45,.09),rgba(255,190,130,.12))}
+html body{background:var(--bg)}
+html .top{background:var(--bar);border-bottom:.5px solid var(--sep)}
+html .tabbar{background:linear-gradient(180deg,light-dark(rgba(255,244,232,.86),rgba(34,25,18,.86)),light-dark(rgba(255,250,244,.92),rgba(22,16,12,.92)));border-top:.5px solid light-dark(rgba(240,123,30,.22),rgba(255,160,90,.2));box-shadow:0 -6px 24px light-dark(rgba(150,80,20,.06),rgba(0,0,0,.3))}
+html .tabbar button{color:light-dark(#9A8270,#9C8B7E)}
+html .tabbar button[aria-current=page]{color:#E8690F}
+html .box,html .acts,html .stdf,html .kday .ki,html .mvi{box-shadow:0 1px 2px light-dark(rgba(80,40,10,.04),rgba(0,0,0,.3)),0 8px 26px light-dark(rgba(80,40,10,.06),rgba(0,0,0,.25))}
+html .box{border:.5px solid light-dark(rgba(120,72,30,.06),rgba(255,190,130,.06))}
+html .hero h2{letter-spacing:-.02em;font-weight:700}
+html .hero p{color:var(--mute);letter-spacing:.005em}
+html .grp{font-size:12px;font-weight:600;letter-spacing:.09em;color:light-dark(rgba(110,70,35,.62),rgba(245,215,185,.55))}
+html .grp span+span{font-weight:500;letter-spacing:.01em}
+html .btn{border-radius:14px;letter-spacing:.01em;box-shadow:0 4px 14px light-dark(rgba(232,89,12,.22),rgba(0,0,0,.35))}
+html .btn.ghost{box-shadow:none}
+html .dcc,html .jobc{border-radius:22px;box-shadow:0 10px 28px light-dark(rgba(180,80,15,.22),rgba(0,0,0,.4))}
+html .chip{letter-spacing:.005em}
+html .dcc.insc{background:linear-gradient(135deg,#FFB066,#F07B1E)}html .inscb{color:#D9480F}
+html .dcc.lc{background:linear-gradient(135deg,#FFB347,#F07B1E)}
+html .dcc.ok{background:linear-gradient(135deg,#FFCB6B,#F59F00)}
+html .jobc{background:linear-gradient(135deg,#FF9A4D,#E8590C)}
+html .grp{color:light-dark(rgba(60,60,67,.55),rgba(235,235,245,.55))}
+html .tabbar button{color:light-dark(#8E8A86,#8E8A86)}
+:root:root{--mute:light-dark(rgba(60,60,67,.6),rgba(235,235,245,.6))}
+</style>
 </body>
 </html>
