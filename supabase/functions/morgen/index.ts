@@ -211,10 +211,22 @@ async function morgen(force: boolean) {
   const personal: { who: string; area: string; line: string; ref?: any }[] = [];
   const appTitles = new Set<string>((head.find((x) => x.k === "todos")?.v?.list || []).filter((t: any) => !t.del).map((t: any) => String(t.title).trim().toLowerCase()));
   // App-Aufgaben (kv "todos", kommt mit A1)
+  // ToDo (Mathis 31.12.): „am“ = fester Tag → an dem Tag; „bis“ (due) = spätestens → 30, 7, 1 Tag vorher, am letzten Tag und danach täglich als überfällig
+  const tdDiff = (d: string) => Math.round((Date.parse(d + "T12:00:00Z") - Date.parse(today + "T12:00:00Z")) / 864e5);
+  const tdDm = (d: string) => d.slice(8, 10) + "." + d.slice(5, 7) + ".";
   for (const t of head.find((x) => x.k === "todos")?.v?.list || []) {
-    if (t.done || !t.due || t.due > today) continue;
-    if (t.del) continue;
-    personal.push({ who: t.who || "beide", area: t.area, line: t.title + (t.due < today ? " (überfällig)" : ""), ref: { k: "todo", id: t.id } });
+    if (!t || t.done || t.del) continue;
+    const am = /^\d{4}-\d\d-\d\d$/.test(t.am || "") ? t.am : "", bis = /^\d{4}-\d\d-\d\d$/.test(t.due || "") ? t.due : "";
+    let line = "";
+    if (am === today) line = t.title + (bis && bis > today ? ` (spätestens ${tdDm(bis)})` : "");
+    else if (bis) {
+      const d = tdDiff(bis);
+      if (d < 0) line = t.title + " (überfällig seit " + tdDm(bis) + ")";
+      else if (d === 0) line = t.title + " (heute letzter Tag)";
+      else if (d === 1) line = t.title + " (bis morgen)";
+      else if (d === 7 || d === 30) line = t.title + ` (bis ${tdDm(bis)}, noch ${d} Tage)`;
+    } else if (am && am < today) line = t.title + " (war am " + tdDm(am) + " geplant)";
+    if (line) personal.push({ who: t.who || "beide", area: t.area, line, ref: { k: "todo", id: t.id } });
   }
 
   // Microsoft: Kalender, To Do, Mails
@@ -222,6 +234,13 @@ async function morgen(force: boolean) {
     try {
       const cal = await graph(`/calendarView?startDateTime=${today}T00:00:00&endDateTime=${today}T23:59:59&$select=subject,start,isAllDay&$orderby=start/dateTime&$top=20`);
       for (const e of cal?.value || []) R(termine, (e.isAllDay ? "" : e.start.dateTime.slice(11, 16) + " ") + e.subject, { k: "cal" });
+      // nächste 31 Tage für „Meine Woche / Mein Monat“ (kv "termine", nur Chefs) – nur Betreff, Zeit, Ort
+      try {
+        const end = ymd(new Date(now.getTime() + 31 * 864e5));
+        const c2 = await graph(`/calendarView?startDateTime=${today}T00:00:00&endDateTime=${end}T23:59:59&$select=subject,start,end,isAllDay,location,categories&$orderby=start/dateTime&$top=150`);
+        const list = (c2?.value || []).filter((e: any) => !/privat/i.test((e.categories || []).join(" "))).map((e: any) => ({ d: String(e.start?.dateTime || "").slice(0, 10), t: e.isAllDay ? "" : String(e.start?.dateTime || "").slice(11, 16), bis: String(e.end?.dateTime || "").slice(0, 10), s: String(e.subject || "").slice(0, 120), ort: String(e.location?.displayName || "").slice(0, 80), ganz: !!e.isAllDay }));
+        await kvSet("termine", { ts: new Date().toISOString(), list });
+      } catch (e) { console.error("termine", e); }
     } catch (e) { err.push("Kalender"); console.error(e); }
     try {
       for (const x of (await syncToDo()) || []) {
