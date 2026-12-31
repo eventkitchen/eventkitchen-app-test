@@ -612,3 +612,94 @@ export async function answer(D: Data, text: string, who: string, hist: { role: s
   if (raw.length > 6) { tools.push(await run("frage_offen", { q: raw })); return R(`Das weiß ich noch nicht – ich habe mir die Frage gemerkt, Claude bringt mir die Antwort bei. Frag mich solange z. B. „Wann ist Summer Breeze?“, „Meine Woche“, „Wo finde ich die Dateien?“.`); }
   return R(`Das habe ich nicht verstanden. ${raw.length > 40 ? "Versuch es kürzer, z. B." : "Frag mich z. B."} „Wann ist Summer Breeze?“, „Welche Events sind zugesagt?“, „Meine Woche“ oder „Wo finde ich die Dateien?“. Wenn Claude etwas erledigen soll, fang mit „Such …“, „Schreib …“ oder „Prüf …“ an.`);
 }
+
+// ======================================================================
+// Claudi für Mitarbeiter (Mathis 31.12.): nur Einsatz-Infos zu den eigenen Events
+// (Ort, Zeiten, Aufbau, Anreise, Parken, Übernachtung, wer arbeitet mit, eigene Schichten, was mitnehmen),
+// App-Hilfe, Verbesserungsvorschläge und Fragen/fehlende Unterlagen an Mathis & Flo. KEINE Zahlen, Mieten, Verträge.
+// ======================================================================
+const MA_OK = /aufbau|abbau|anfahrt|anliefer|einfahrt|zufahrt|park|fahrzeug|öffnungszeit|oeffnungszeit|verkaufszeit|übernacht|uebernacht|bändchen|baendchen|check-in|personal|müll|muell|standplatz|strom|wasser|termin|auflagen|mitbring|mitnehm|kleidung|sonst|ablauf|anreise|camping|duschen|essen|verpflegung/i;
+const MA_NO = /miete|abrechnung|bezahl|kasse|steuer|angebot|vertrag|einkauf|umsatz|preis|gebühr|gebuehr|kosten|rechnung|beteiligung/i;
+export async function answerMa(D: Data & { me: { name: string; uid: string; evs: string[] } }, text: string, hist: { role: string; content: string }[], run: Run): Promise<Out> {
+  todayG = D.today;
+  const tools: string[] = [], today = D.today, raw = text.trim(), T = toks(raw), f = " " + fold(raw) + " ";
+  const R = (a: string, x: Partial<Out> = {}): Out => ({ a, tools, ...x });
+  const first = String(D.me.name || "").split(" ")[0] || "du";
+  const L = events(D).filter((e) => D.me.evs.includes(e.id));
+  // Smalltalk
+  if (/^ *(hallo|hi|hey|servus|moin|guten (morgen|tag|abend)|gruess gott|na) *$/.test(f)) return R(`Hallo ${first}! Frag mich zu deinem Einsatz – z. B. „Wo ist das Festival?“, „Wann muss ich da sein?“ oder „Wer arbeitet noch mit?“`);
+  if (/^ *(danke|merci|super|top|perfekt|passt|ok|okay|alles klar|cool)( dir| schoen| sehr)? *$/.test(f)) return R("Gerne! 👍");
+  // Einführung
+  if (/\b(einfuehrung|tour|rundgang|tutorial)\b/.test(f)) return R("Gern! Ich zeige dir die App Schritt für Schritt.", { act: "tour" });
+  // Verbesserungsvorschlag
+  if (/\b(vorschlag|verbesserungsvorschlag|idee|verbesser\w*|waere (cool|gut|schoen|praktisch|super)|faend\w* (es )?(gut|cool)|wuensch\w*|koennte man|feature|app (sollte|soll|koennte))\b/.test(f) && raw.length > 12) {
+    tools.push(await run("vorschlag_senden", { text: raw }));
+    return R(`Danke, ${first}! Ich habe deinen Vorschlag an Mathis und Flo geschickt. Du bekommst eine Mitteilung, sobald sie entschieden haben.`);
+  }
+  // Fehlende Unterlagen / Frage an die Chefs
+  const unterl = /\b(unterlage\w*|dokument\w*|vertrag|arbeitsvertrag|lohnabrechnung\w*|gehaltsabrechnung\w*|abrechnung|bescheinigung\w*|nachweis\w*|gesundheitszeugnis|belehrung|formular\w*|sozialversicherung\w*|steuer-?id|fehlt mir|fehlen mir|fehlt noch|nicht bekommen|nicht erhalten)\b/.test(f);
+  const anChef = /\b(frag\w* (mathis|flo|florian|die chefs|den chef)|an (mathis|flo|florian|die chefs|den chef)|sag (mathis|flo|florian)|weiterleiten|nachricht an)\b/.test(f);
+  if ((unterl || anChef) && raw.length > 8) {
+    tools.push(await run("frage_an_chef", { text: raw, art: unterl ? "unterlagen" : "frage" }));
+    return R(unterl ? "Ich habe Mathis und Flo Bescheid gegeben, dass dir etwas fehlt. Sie kümmern sich darum und melden sich bei dir." : "Ist weitergeleitet – Mathis und Flo melden sich bei dir.");
+  }
+  // App-Hilfe
+  const helpAsk = /\b(wo finde|wo ist (der|die|das) (knopf|button|seite|bereich)|wo kann ich|wo sehe|wo trage|wie kann ich|wie geht|wie funktioniert|wie mache ich|wie trage|wie schalte|wie lade|was bedeutet|hilfe|app)\b/.test(f);
+  let bestH: Help | null = null, bs = 0;
+  for (const h of HELP) { const s = h.w.reduce((a, w) => a + (has(T, w) ? (w.includes(" ") ? 3 : 1) : 0), 0); if (s > bs) { bs = s; bestH = h; } }
+  if (/stunde|arbeitszeit/.test(f) && /(wie|wo|eintrag|trage)/.test(f)) return R("Deine Stunden trägst du in deinem Event ein: auf der Startseite dein Event antippen → „Arbeitszeit“ → Beginn, Ende und Pause eintragen → Speichern. Vergessen? Du kannst auch den Vortag nachtragen.");
+  if (/mitteilung|benachrichtig|push/.test(f) && /(wie|wo|aus|an|kommen)/.test(f)) return R("Mitteilungen schaltest du beim ersten Öffnen der App ein. Falls keine kommen: iPhone-Einstellungen → Mitteilungen → Event Kitchen → „Mitteilungen erlauben“.");
+  if (MA_NO.test(f) || /\b(gewinn|verdienen wir|einnahmen|lohn der anderen|was verdient)\b/.test(f)) return R("Zahlen, Kosten und Verträge sehen nur Mathis und Flo. Bei Fragen zu deinem eigenen Lohn oder deinen Unterlagen schreib einfach z. B. „Mir fehlt meine Lohnabrechnung“ – ich gebe es weiter.");
+  if (helpAsk && bestH && bs > 0 && bestH.a !== "TOUR" && bestH.a !== "HELP" && !/\b(festival|markt|event|stand)\b/.test(f)) return R(bestH.a);
+  // Event bestimmen
+  if (!L.length) return R("Dir ist noch kein Event zugeordnet. Sobald Mathis oder Flo dich einteilen, kann ich dir alles dazu sagen. Fragen zur App beantworte ich dir gern.");
+  let hit = findEvents(L, raw, today)[0]; let ev: Ev | null = hit && hit.s >= 8 ? hit.e : null;
+  if (!ev) for (const m of [...hist].reverse().slice(0, 6)) { const h = findEvents(L, m.content, today)[0]; if (h && h.s >= 8) { ev = h.e; break; } }
+  if (!ev) { const nx = L.filter((e) => e.to && e.to >= today).sort((a, b) => (a.from < b.from ? -1 : 1)); const mine = nx.find((e) => ((D.get("schicht:" + e.id)?.l || []) as any[]).some((x) => fold(x.n || "") === fold(D.me.name))); ev = mine || nx[0] || L[0]; }
+  const I = D.get("evinfo")?.[ev.id] || {};
+  const F = ((I.felder || []) as any[]).filter((x) => x && MA_OK.test(x.k) && !MA_NO.test(x.k));
+  const fx = (re: RegExp) => F.filter((x) => re.test(x.k)).map((x) => `${x.k}: ${x.v}`);
+  const nm = ev.n, team = (D.get("schicht:" + ev.id)?.l || []) as any[];
+  const firstN = (n: string) => String(n || "").split(" ")[0];
+  // Eigene Schichten
+  if (/\b(meine schicht\w*|wann arbeite ich|wann bin ich|wann muss ich|wann soll ich|mein dienst|wann hab ich|arbeite ich)\b/.test(f)) {
+    const me = team.filter((x) => fold(x.n || "") === fold(D.me.name) || firstN(x.n) === first).filter((x) => !x.d || x.d >= today).sort((a, b) => (a.d < b.d ? -1 : 1));
+    const t0 = fx(/aufbau|anreise|öffnungszeit|oeffnungszeit|verkaufszeit/);
+    return R(me.length ? `Deine Schichten bei ${nm}:\n` + me.slice(0, 10).map((x) => `• ${WD[wdOf(x.d)]} ${dm(x.d)}${x.b ? " " + x.b + (x.e ? "–" + x.e : "") : ""}${x.r ? " (" + x.r + ")" : ""}`).join("\n") + (t0.length ? "\n" + t0.join("\n") : "") : `Für ${nm} ist für dich noch keine Schicht eingetragen.${t0.length ? "\n" + t0.join("\n") : ""} Bei Fragen sag „Frag Mathis, wann ich arbeite“.`, { ev: ev.id });
+  }
+  // Wer kommt mit
+  if (/\b(wer (kommt|ist|arbeitet|faehrt|macht)|wer noch|mit wem|kollegen|team)\b/.test(f)) {
+    const fut = team.filter((x) => !x.d || x.d >= today), names = [...new Set(fut.map((x) => firstN(x.n)).filter((n) => n && n !== first))];
+    const by: Record<string, string[]> = {}; for (const x of fut) if (x.d && firstN(x.n) !== first) (by[x.d] = by[x.d] || []).push(firstN(x.n));
+    return R(names.length ? `Bei ${nm} sind dabei: ${names.join(", ")}.` + (Object.keys(by).length ? "\n" + Object.keys(by).sort().slice(0, 7).map((d) => `• ${WD[wdOf(d)]} ${dm(d)}: ${[...new Set(by[d])].join(", ")}`).join("\n") : "") : `Für ${nm} ist der Schichtplan noch nicht fertig. Mathis oder Flo tragen ihn bald ein.`, { ev: ev.id });
+  }
+  // Mitnehmen
+  if (/\b(mitnehm\w*|mitbring\w*|einpack\w*|packliste|anziehen|kleidung|klamotten|schuhe)\b/.test(f)) {
+    const x = fx(/mitbring|mitnehm|kleidung|bändchen|baendchen|personal/);
+    const W = wissenMa(D, raw);
+    if (x.length || W) return R(`${nm}:\n${[...(W ? [W] : []), ...x].join("\n")}`, { ev: ev.id });
+    tools.push(await run("frage_an_chef", { text: `Was muss ich zu ${nm} mitnehmen? (${raw})`, art: "frage" }));
+    return R(`Für ${nm} steht noch keine Mitbring-Liste in der App. Ich habe Mathis und Flo gefragt – du bekommst die Antwort hier. Grundsätzlich gut: bequeme, geschlossene Schuhe, wetterfeste dunkle Kleidung, Haargummi/Mütze, Ausweis und Handy-Ladekabel.`, { ev: ev.id });
+  }
+  // Ort / Adresse
+  if (/\b(wo|adresse|ort|gelaende|anfahrt|navi|wie komme|hinkommen|anreise|weg)\b/.test(f) && !/\b(parken|park)\b/.test(f)) {
+    const a = I.adresse || ev.ort || ""; const x = fx(/anfahrt|anreise|einfahrt|zufahrt|standplatz/);
+    return R(`${nm}${a ? ": " + a : ""}${ev.from ? ` (${rng(ev.from, ev.to)})` : ""}.${a ? `\nNavi: https://maps.apple.com/?q=${encodeURIComponent(a)}` : ""}${x.length ? "\n" + x.join("\n") : ""}`, { ev: ev.id });
+  }
+  const pick: [RegExp, RegExp, string][] = [
+    [/\b(verkaufszeit\w*|oeffnungszeit\w*|offen|oeffnet|wie lange|bis wann|uhrzeit|zeiten)\b/, /öffnungszeit|oeffnungszeit|verkaufszeit/, "Verkaufszeiten"],
+    [/\b(aufbau|aufbauen|ankommen|da sein|anliefer\w*)\b/, /aufbau|anliefer|anreise/, "Aufbau"],
+    [/\b(abbau|abbauen|fertig)\b/, /abbau/, "Abbau"],
+    [/\b(park\w*|auto|fahrzeug|stellplatz)\b/, /park|fahrzeug|stellplatz|einfahrt/, "Parken"],
+    [/\b(schlafen|uebernacht\w*|hotel|zelt|camping|unterkunft|duschen)\b/, /übernacht|uebernacht|camping/, "Übernachtung"],
+    [/\b(baendchen|check-?in|einlass|ausweis)\b/, /bändchen|baendchen|check-in|personal/, "Bändchen / Check-in"],
+    [/\b(muell|abfall)\b/, /müll|muell/, "Müll"],
+    [/\b(strom|wasser)\b/, /strom|wasser/, "Strom / Wasser"]];
+  for (const [q, k, lab] of pick) if (q.test(f)) { const x = fx(k); if (x.length) return R(`${nm} – ${lab}:\n${x.join("\n")}`, { ev: ev.id }); const W = wissenMa(D, raw); if (W) return R(W, { ev: ev.id }); tools.push(await run("frage_an_chef", { text: `${nm}: ${raw}`, art: "frage" })); return R(`Zu „${lab}“ bei ${nm} steht noch nichts in der App. Ich habe Mathis und Flo gefragt – die Antwort kommt hier.`, { ev: ev.id }); }
+  if (/\b(wann|datum|termin|tage)\b/.test(f)) return R(`${nm}: ${ev.from ? rng(ev.from, ev.to) : "Termin steht noch nicht fest"}${ev.ort ? " in " + ev.ort : ""}.`, { ev: ev.id });
+  if (/\b(welche events|meine events|wo arbeite ich|naechstes event|naechster einsatz)\b/.test(f)) return R("Deine Events:\n" + L.sort((a, b) => ((a.from || "9") < (b.from || "9") ? -1 : 1)).map((e) => `• ${e.n}${e.from ? " – " + rng(e.from, e.to) : ""}${e.ort ? " (" + e.ort + ")" : ""}`).join("\n"));
+  { const W = wissenMa(D, raw); if (W) return R(W); }
+  if (raw.length > 8) { tools.push(await run("frage_an_chef", { text: raw, art: "frage" })); return R("Das weiß ich leider nicht. Ich habe deine Frage an Mathis und Flo weitergegeben – du bekommst die Antwort als Mitteilung. Frag mich gern z. B. „Wo ist das Festival?“, „Wann muss ich da sein?“, „Wer arbeitet noch mit?“"); }
+  return R("Frag mich z. B. „Wo ist das Festival?“, „Wie sind die Verkaufszeiten?“, „Wer arbeitet noch mit?“, „Was muss ich mitnehmen?“ – oder schick mir einen Verbesserungsvorschlag für die App.");
+}
+function wissenMa(D: Data, raw: string) { const W = wissen({ ...D, get: (k: string) => k === "claudi_wissen" ? { list: (D.get("claudi_wissen")?.list || []).filter((x: any) => x.ma) } : D.get(k) } as any, raw); return W && W.s >= 0.6 ? W.x.a : ""; }

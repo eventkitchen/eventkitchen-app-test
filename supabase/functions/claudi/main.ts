@@ -4,7 +4,7 @@
 // (die geplanten Läufe mit Mail/OneDrive-Zugriff) weitergeben. Sendet nie Mails, zahlt nichts, löscht nichts.
 // Mathis 31.12.: KEINE fremde KI – Claudi ist eine eigene kleine KI (brain.ts), kostenlos, Daten bleiben in Supabase.
 // Mitarbeiter (nicht Chefs) bekommen nur App-Hilfe und die Einführung, keine Firmendaten.
-import { answer } from "./brain.ts";
+import { answer, answerMa } from "./brain.ts";
 
 const BASE = Deno.env.get("SUPABASE_URL")!, SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SH = { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json" };
@@ -76,6 +76,32 @@ async function runTool(name: string, x: any, who: string) {
   return "Unbekanntes Werkzeug.";
 }
 
+// Mitteilung an Chefs oder einzelne Nutzer (über die Funktion „chat“, wie ek.notify)
+async function note(to: unknown, title: string, body: string, url: string, tag: string) {
+  try { const tok = ((await rq("app_secret?select=v&k=eq.cron_token")) as any[])[0]?.v; await fetch(`${BASE}/functions/v1/chat`, { method: "POST", headers: { "Content-Type": "application/json", "x-cron": tok }, body: JSON.stringify({ action: "note", to, title: title.slice(0, 80), body: body.slice(0, 200), url, tag: tag.slice(0, 40) }) }); } catch (_) { /* */ }
+}
+async function runMa(name: string, x: any, who: string, uid: string): Promise<string> {
+  const first = String(who).split(" ")[0] || "Mitarbeiter"; const text = String(x.text || "").slice(0, 600);
+  if (name === "vorschlag_senden") {
+    const V = (await kvGet("ma_vorschlaege")) || { list: [] }; V.list = [{ id: "mv" + Date.now().toString(36), text, von: who, uid, ts: nowIso(), status: "offen" }, ...(V.list || [])].slice(0, 200); await kvSet("ma_vorschlaege", V);
+    await note("chef", "💡 Idee von " + first, text, "./?tab=uebersicht&mv=1", "mv"); return "Vorschlag an Mathis & Flo geschickt";
+  }
+  if (name === "frage_an_chef") {
+    const T = (await kvGet("todos")) || { list: [] }; T.list = T.list || [];
+    if (!T.list.some((t: any) => !t.done && t.title === `${first}: ${text}`.slice(0, 160))) T.list.push({ id: "ma-" + Date.now().toString(36), title: `${first}: ${text}`.slice(0, 160), who: "beide", area: "Büro", am: ymd(new Date()), src: "ma", uid, art: x.art || "frage", ts: Date.now() });
+    await kvSet("todos", T);
+    await note("chef", (x.art === "unterlagen" ? "📄 " : "❓ ") + first + (x.art === "unterlagen" ? ": Unterlagen" : " fragt"), text, "./?tab=uebersicht", "maq-" + uid.slice(0, 8)); return "An Mathis & Flo weitergeleitet";
+  }
+  return "nicht erlaubt";
+}
+async function decide(d: any, who: string) {
+  const V = (await kvGet("ma_vorschlaege")) || { list: [] }; const v = (V.list || []).find((y: any) => y.id === d.id); if (!v) return { ok: false };
+  v.status = d.status === "ja" ? "ja" : "nein"; v.entschieden = nowIso(); v.von_chef = who; if (d.antwort) v.antwort = String(d.antwort).slice(0, 300);
+  await kvSet("ma_vorschlaege", V);
+  if (v.status === "ja") { const T = (await kvGet("todos")) || { list: [] }; T.list = T.list || []; T.list.push({ id: "mvt-" + v.id, title: `App-Idee umsetzen: ${String(v.text).slice(0, 120)}`, who: "beide", area: "Büro", src: "ma", ts: Date.now() }); await kvSet("todos", T); }
+  if (v.uid) await note([v.uid], v.status === "ja" ? "👍 Deine Idee wird umgesetzt" : "Danke für deine Idee", (v.status === "ja" ? `${who} hat deinen Vorschlag angenommen: ` : `${who} hat deinen Vorschlag diesmal nicht übernommen: `) + String(v.text).slice(0, 120) + (v.antwort ? " – " + v.antwort : ""), "./", "mvd-" + v.id);
+  return { ok: true, status: v.status };
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -101,8 +127,23 @@ Deno.serve(async (req) => {
     const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-12).filter((m: any) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim()).map((m: any) => ({ role: m.role, content: m.content.slice(0, 2000) }));
     if (!msgs.length || msgs[msgs.length - 1].role !== "user") return json({ error: "bad" }, 400);
     const ev = typeof b.ev === "string" && /^(lev|man|lin|ev\d{4})$/.test(b.ev) ? b.ev : "";
-    const D = chef ? await loadAll() : { today: ymd(new Date()), rows: [], get: () => undefined };
-    const r = await answer(D as any, msgs[msgs.length - 1].content, who, msgs.slice(0, -1), (n, a) => chef ? runTool(n, a, who) : Promise.resolve("nicht erlaubt"), chef ? "admin" : "ma", chef ? ev : "");
+    if (b.decide && chef) return json(await decide(b.decide, who));
+    if (!chef) {
+      // Mitarbeiter/Manager: nur eigene Events, sichere Felder
+      const mem = ((await rq(`event_members?select=ev&uid=eq.${encodeURIComponent(user.id)}`)) as any[]).map((x) => x.ev);
+      const keys = ["events", "evinfo", "claudi_wissen", ...mem.map((e: string) => "schicht:" + e)];
+      const rows = (await rq(`kv?select=k,v&k=in.(${keys.map((k) => `"${k}"`).join(",")})`)) as any[];
+      for (const r of rows) {
+        if (r.k === "events") r.v = { ...r.v, list: (r.v?.list || []).filter((e: any) => mem.includes(e.id)) };
+        if (r.k === "evinfo") { const o: any = {}; for (const id of mem) if (r.v?.[id]) o[id] = { adresse: r.v[id].adresse, felder: r.v[id].felder }; r.v = o; }
+      }
+      const M: Record<string, any> = {}; for (const r of rows) M[r.k] = r.v;
+      const DM: any = { today: ymd(new Date()), rows, get: (k: string) => M[k], me: { name: p.name || "", uid: user.id, evs: mem } };
+      const r = await answerMa(DM, msgs[msgs.length - 1].content, msgs.slice(0, -1), (n, a) => runMa(n, a, p.name || "", user.id));
+      return json({ ...r, mode: "ma" });
+    }
+    const D = await loadAll();
+    const r = await answer(D as any, msgs[msgs.length - 1].content, who, msgs.slice(0, -1), (n, a) => runTool(n, a, who), "admin", ev);
     if (r && typeof r.a === "string") r.a = r.a.replace(/\.\.(\s|$)/g, ".$1");
     return json({ ...r, mode: "lokal" });
   } catch (e) { console.error(e); return json({ error: "server" }, 500); }
