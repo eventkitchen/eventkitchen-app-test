@@ -1123,7 +1123,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231392000';
+const BUILD='20261231402000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -5088,7 +5088,7 @@ function vClaudi(){
  <button class="clmic ${CL.listening?'on':''}" data-act="clmic" aria-label="Sprechen">${CLD_MIC}</button><button class="clsend" data-act="clsend" aria-label="Senden">↑</button></div>`;
 }
 async function clSend(txt){
- txt=String(txt||'').trim();if(!txt||CL.busy)return;CL.draft='';CL.hi='';CL.msgs.push({role:'user',content:txt});CL.busy=true;clSave();render();clScroll();
+ txt=String(txt||'').trim();if(!txt||CL.busy)return;CL.draft='';CL.hi='';if(CL.voice&&/^(stopp?|halt|sei still|ruhe|hör auf|hoer auf|aufhören|schluss|ende|tschüss claudi|danke das wars|das wars)[.!]?$/i.test(txt)){ttsStop();CL.voice=false;CL.home=false;try{CL.sr&&CL.sr.abort()}catch(e){}render();return}CL.msgs.push({role:'user',content:txt});CL.busy=true;clSave();render();clScroll();
  try{const dg=(CL.dl||[]).splice(0);const j=await fn('claudi',{messages:CL.msgs.map(m=>({role:m.role,content:m.content})),diag:dg.length?{ua:navigator.userAgent.slice(0,160),pwa:!!(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches),v:BUILD,ev:dg}:undefined},1);CL.msgs.push({role:'assistant',content:j.a||'…',tools:j.tools||[]});CL.last=j.a||'';if(CL.voice){const sa=j.a||'';setTimeout(()=>clSpeak(sa),0)}if(j.act==='tour')setTimeout(()=>tourGo(0),900)}
  catch(e){const m=e&&/429|Zu viele/.test(String(e.message||e))?'Langsam, langsam – zu viele Fragen auf einmal. Gib mir eine Minute.':'Ich bin gerade nicht erreichbar – bitte gleich nochmal.';CL.msgs.push({role:'assistant',content:m});CL.last=m;if(CL.voice)setTimeout(()=>clSpeak(m),0)}
  CL.busy=false;clSave();render();clScroll();
