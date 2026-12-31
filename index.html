@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231349000';
+const BUILD='20261231352000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2346,14 +2346,14 @@ function vJobs(J){
  const row=j=>{const d=j.from?new Date(+j.from.slice(0,4),+j.from.slice(5,7)-1,+j.from.slice(8,10)):null,n=+j.need||0,free=n?Math.max(0,n-(+j.taken||0)):null,mt=jobMineTag(j.mine);
   const tags=[j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt',free!==null?(free?'noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'):''].filter(Boolean);
   // Gleicher Stil wie die Chef-Eventkarten (Mathis 31.12.)
-  return `<button class="evc jrow" style="--evc:${evColor(j.id)}" data-act="jobopen" data-v="${esc(j.id)}">${evBg(j.id)}${evLogoUrl(j.id)?evAv(j.id,44):`<span class="jemo">${emo(j)}</span>`}<span class="et"><b>${esc(j.n||'Event')}</b><span>${esc([j.ort,j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt'].filter(Boolean).join(' · '))}</span>${free!==null?`<span class="jfree">${free?'noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'}</span>`:''}</span><span class="ew">${mt||'<span class="tag jgo">Bewerben</span>'}</span></button>`};
+  return `<button class="evc jrow" style="--evc:${evColor(j.id)}" data-act="jobopen" data-v="${esc(j.id)}">${evBg(j.id)}<span class="jlw">${evLogoUrl(j.id)?evAv(j.id,48):`<span class="jemo">${emo(j)}</span>`}<i class="jbadge">${emo(j)}</i></span><span class="et"><b>${esc(j.n||'Event')}</b><span>${esc([j.ort,j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt'].filter(Boolean).join(' · '))}</span>${free!==null?`<span class="jfree">${free?'🙋 noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'}</span>`:''}</span><span class="ew">${d?`<span class="jdt"><b>${d.getDate()}</b><small>${MONS[d.getMonth()].slice(0,3)}</small></span>`:''}${mt||'<span class="tag jgo">Bewerben</span>'}</span></button>`};
  const nMine=J.filter(j=>j.mine&&j.mine.status!=='zurueck').length;
- return `<div class="wrap"><div class="jobhero"><h2>Sei dabei</h2><p>${J.length} ${J.length===1?'Event sucht':'Events suchen'} Leute für unser Team. Tippe auf ein Event und bewirb dich – fertig. ${nMine?'Du hast dich schon für '+nMine+' beworben.':'Du entscheidest selbst, wann du kannst.'}</p></div>
+ return `<div class="wrap"><div class="jobhero"><h2>Sei dabei! 🔥</h2><p>${J.length} ${J.length===1?'Event sucht':'Events suchen'} Leute für unser Team. Tippe auf ein Event und bewirb dich – fertig. ${nMine?'Du hast dich schon für '+nMine+' beworben.':'Du entscheidest selbst, wann du kannst.'}</p></div>
  ${(()=>{const M=J.filter(j=>j.mine&&j.mine.status!=='zurueck');if(!M.length)return'';const st=j=>j.mine.status==='angenommen'?['✅','Du bist dabei','ok']:j.mine.status==='abgelehnt'?['🙏','Diesmal leider nicht','n']:!j.conf?['🤞','Beworben · noch unsicher','s']:['⏳','Beworben','s'];
-  return `<div class="grp"><span>Meine Bewerbungen</span><span>${M.length}</span></div><div>${M.map(j=>{const x=st(j);return `<button class="wl" data-act="jobopen" data-v="${esc(j.id)}" style="--evc:${evColor(j.id)};width:100%;text-align:left;border:0;padding:12px;margin:6px 0;border-radius:18px;font:inherit;color:inherit;background:linear-gradient(100deg,color-mix(in srgb,var(--evc) 18%,var(--card)),var(--card) 70%)">${evAv(j.id,36)}<span class="t">${esc(j.n||'Event')}<span>${j.from?rngShort(j.from,j.to):'Termin folgt'}${j.ort?' · '+esc(j.ort):''}</span></span><span class="tag ${x[2]}">${x[1]}</span></button>`}).join('')}</div>`})()}
+  return `<div class="grp"><span>Meine Bewerbungen</span><span>${M.length}</span></div><div>${M.map(j=>{const x=st(j);return `<button class="wl" data-act="jobopen" data-v="${esc(j.id)}" style="--evc:${evColor(j.id)};width:100%;text-align:left;border:0;padding:12px;margin:6px 0;border-radius:18px;font:inherit;color:inherit;background:linear-gradient(100deg,color-mix(in srgb,var(--evc) 18%,var(--card)),var(--card) 70%)">${evAv(j.id,36)}<span class="t">${x[0]} ${esc(j.n||'Event')}<span>${j.from?rngShort(j.from,j.to):'Termin folgt'}${j.ort?' · '+esc(j.ort):''}</span></span><span class="tag ${x[2]}">${x[1]}</span></button>`}).join('')}</div>`})()}
  ${Object.keys(months).sort().map(k=>`<div class="grp"><span>${MONS[+k.slice(5)-1]} ${k.slice(0,4)}</span><span>${months[k].length}</span></div>${months[k].map(row).join('')}`).join('')}
  ${und.length?`<div class="grp"><span>Termin folgt</span></div>${und.map(row).join('')}`:''}
- ${JU.length?`<div class="jun"><b>Noch unsicher</b><small>Hier warten wir noch auf die Zusage vom Veranstalter. Du kannst dich trotzdem schon bewerben – kommt die Zusage, bist du direkt eingeplant und bekommst eine Mitteilung.</small></div>${JU.slice().sort((a,b)=>(a.from||'9')<(b.from||'9')?-1:1).map(row).join('')}`:''}
+ ${JU.length?`<div class="jun"><b>🤞 Noch unsicher</b><small>Hier warten wir noch auf die Zusage vom Veranstalter. Du kannst dich trotzdem schon bewerben – kommt die Zusage, bist du direkt eingeplant und bekommst eine Mitteilung.</small></div>${JU.slice().sort((a,b)=>(a.from||'9')<(b.from||'9')?-1:1).map(row).join('')}`:''}
  <p class="meta">„ca.“ = Termin noch ungefähr.</p></div>`;
 }
 // Abwesenheitsantrag (Mathis 31.12.): fest eingeteilt, aber an einem Tag doch nicht da
@@ -3857,8 +3857,8 @@ function vKal(){
  const tk=todayK(),D=kalData(),sel=S.ksel||tk,ym=S.kym||tk.slice(0,7),y=+ym.slice(0,4),m=+ym.slice(5,7);
  const first=new Date(y,m-1,1),start=addD(dk(first),-((first.getDay()+6)%7)),cells=[];
  for(let i=0;i<42;i++){const k=addD(start,i);if(i>=35&&k.slice(0,7)!==ym)break;cells.push(k)}
- const dots=k=>{const L=D[k]||[];const ids=[...new Set(L.map(x=>x.t==='sh'?'#sh':x.t==='wk'?'#wk':x.id))].slice(0,3);return ids.map(id=>`<em style="background:${id==='#sh'?'var(--red)':id==='#wk'?'#2F9E44':evColor(id)}"></em>`).join('')};
- const item=x=>x.t==='wk'?`<div class="ki" style="--evc:#2F9E44"><span class="kb"></span><span class="kt"><b>✓ Gearbeitet · ${esc(x.n)}</b><span>${fmt(x.h,2)} h${+x.pa?' · '+(+x.pa)+' Min. Pause':''}</span></span><span class="kz">${esc(x.b)}<br>${esc(x.e)}</span></div>`:x.t==='sh'?`<div class="ki" style="--evc:var(--red)"><span class="kb"></span><span class="kt"><b>Schicht · ${esc(x.n)}</b><span>${esc(x.tx||'')}${+x.pa?(x.tx?' · ':'')+(+x.pa)+' Min. Pause':''}</span></span><span class="kz">${esc(x.b)}<br>${esc(x.e)}</span></div>`
+ const dots=k=>{const L=D[k]||[];const ids=[...new Set(L.map(x=>x.t==='sh'?'#sh':x.t==='wk'?'#wk':x.id))].slice(0,3);return ids.map(id=>`<em style="background:${id==='#sh'?'#EC6A12':id==='#wk'?'#2F9E44':evColor(id)}"></em>`).join('')};
+ const item=x=>x.t==='wk'?`<div class="ki" style="--evc:#2F9E44"><span class="kb"></span><span class="kt"><b>✓ Gearbeitet · ${esc(x.n)}</b><span>${fmt(x.h,2)} h${+x.pa?' · '+(+x.pa)+' Min. Pause':''}</span></span><span class="kz">${esc(x.b)}<br>${esc(x.e)}</span></div>`:x.t==='sh'?`<div class="ki" style="--evc:#EC6A12"><span class="kb"></span><span class="kt"><b>Schicht · ${esc(x.n)}</b><span>${esc(x.tx||'')}${+x.pa?(x.tx?' · ':'')+(+x.pa)+' Min. Pause':''}</span></span><span class="kz">${esc(x.b)}<br>${esc(x.e)}</span></div>`
   :`<div class="ki ${x.ap?'ap':''}" style="--evc:${evColor(x.id)}"><span class="kb"></span><span class="kt"><b>${esc(x.n)}${x.ap?' (Bewerbung)':''}</b><span>${[x.ort,x.first?'Start':x.last?'letzter Tag':'',x.open===false?'Ruhetag':'',x.ppl?x.ppl+' eingeplant':''].filter(Boolean).map(esc).join(' · ')}</span></span><span class="kz">ganztägig</span></div>`;
  const L=(D[sel]||[]).slice().sort((a,b)=>a.t===b.t?0:a.t==='ev'?-1:1);
  const up=[];for(let i=1,k=addD(tk,1);i<=45&&up.length<8;i++,k=addD(k,1)){(D[k]||[]).filter(x=>x.t==='sh'||x.first).forEach(x=>up.push([k,x]))}
@@ -4397,7 +4397,7 @@ function evLogoUrl(id){if(!id||LOGO_NO.has(id))return'';const L=DB&&DB.logos&&DB
 function evCover(id){const L=DB&&DB.logos&&DB.logos[id];return L&&L.c&&/^https:\/\//.test(L.c)?L.c+(L.cv?'?v='+L.cv:''):''}
 function evBg(id){const u=evLogoUrl(id);if(u&&/^data:image\//.test(u)&&!LOGO_T[id]){LOGO_T[id]='-';setTimeout(()=>logoToneData(id,u),0)}return u?`<span class="evbg" style="background-image:url('${esc(u)}')"></span>`:''}
 function evInit(id){const n=String(stName(id)||'?').replace(/^(Weihnachtsmarkt|Festival|Open Air)\s+/i,'').replace(/[^\p{L}\p{N}\s:]/gu,' ').trim();const w=n.split(/[\s:]+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:n.slice(0,2)).toUpperCase()}
-function evAv(id,sz=32){const u=evLogoUrl(id),col=typeof evColor==='function'?evColor(id):'#888';
+function evAv(id,sz=32){if(id==='lager')return `<span class="evav lagr" style="width:${sz}px;height:${sz}px"><svg viewBox="0 0 24 24" width="${Math.round(sz*.55)}" height="${Math.round(sz*.55)}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5V20H3z"/><path d="M7 20v-7h10v7M7 16.5h10"/></svg></span>`;const u=evLogoUrl(id),col=typeof evColor==='function'?evColor(id):'#888';
  if(u)return `<span class="evav" style="width:${sz}px;height:${sz}px"><img src="${esc(u)}" alt="" decoding="async" onerror="try{LOGO_NO.add(this.dataset.id)}catch(e){}this.parentNode.classList.add('evx');this.remove()" data-id="${esc(id)}"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`;
  return `<span class="evav evx" style="width:${sz}px;height:${sz}px"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`}
 const stName=id=>id==='lager'?'Lager / Vorbereitung':(SN[id]||evOf(id)||(S.pub||[]).find(p=>p.id===id)||{n:id}).n;
@@ -6360,11 +6360,24 @@ html .dle{background:light-dark(#FBF0E4,#33261C);color:var(--em)}html .dlplus{fo
 html .dlo{background:linear-gradient(145deg,#FFA552,#EC6A12)}
 html .jun{box-shadow:none;border:1px solid light-dark(rgba(120,72,30,.14),rgba(255,190,130,.16));background:transparent}
 html .jst.wait>span:first-child{display:none}
-html .stdfh span{font-size:0}html .stdfh span::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--em)}
 html .stdkal>span:first-child{color:var(--em);display:grid;place-items:center}
 html .dsg .dsgl{width:96px;height:96px;border-radius:50%;margin:0 auto 8px;display:block;box-shadow:0 6px 20px rgba(80,40,10,.12)}
 html .dsg i.dsn{display:none}html .dsg .remx{display:flex;width:100%;box-sizing:border-box;background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0!important;box-shadow:0 1px 2px rgba(80,40,10,.04)}
 html .dsg .dsd{border-radius:16px}
+/* etwas Charakter (Mathis 31.12.) */
+html .jrow .jlw{position:relative;flex:none}html .jrow .jbadge{position:absolute;right:-6px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-style:normal;font-size:14px;box-shadow:0 2px 6px rgba(80,40,10,.15)}
+html .jrow .jdt{display:flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:46px;border-radius:14px;background:color-mix(in srgb,var(--evc,#888) 16%,var(--card));color:var(--ink);line-height:1;margin-bottom:4px}
+html .jrow .jdt b{font-size:18px}html .jrow .jdt small{font-size:11px;color:var(--mute);text-transform:uppercase;margin-top:2px}
+html .jrow .ew{align-items:center;gap:6px}
+html .jobhero{border-left:4px solid #EC6A12}
+html .jobc .je{display:block;opacity:.9}html .jobc .je{position:absolute;right:16px;top:14px;font-size:30px}
+html .kal .kh h2 small{color:var(--em)}html .kal .kh button{color:var(--em);box-shadow:0 1px 3px rgba(80,40,10,.06)}
+html .kgrid{border-radius:20px;box-shadow:0 1px 2px light-dark(rgba(80,40,10,.04),rgba(0,0,0,.3)),0 8px 26px light-dark(rgba(80,40,10,.06),rgba(0,0,0,.25))}
+html .kgrid button.t i{color:var(--em)}html .kgrid button.s i{background:light-dark(#3A2A1E,#F5E6D6);color:var(--card)}
+html .kgrid button.t.s i{background:linear-gradient(145deg,#FFA552,#EC6A12);color:#fff}
+html .kal .ki[style*="var(--red)"]{--evc:#EC6A12!important}
+html .jobc span.je{position:absolute!important;right:18px;top:16px;font-size:28px}
+html .evav.lagr{display:inline-grid;place-items:center;border-radius:50%;background:light-dark(#FBF0E4,#33261C);color:#B4581A;flex:none}
 </style>
 </body>
 </html>
