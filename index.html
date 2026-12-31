@@ -1103,7 +1103,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231326000';
+const BUILD='20261231327000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2596,7 +2596,7 @@ function hrCard(){
 }
 function vHrScreen(){
  hrLoadMe();const me=HR.me,v=S.hrv||'';
- const back=`<button class="ib" data-act="${v?'hrback':'hrclose'}" aria-label="zurück">${ui.back}</button>`;
+ const back=!v&&S.nv==='doc'?'':`<button class="ib" data-act="${v?'hrback':'hrclose'}" aria-label="zurück">${ui.back}</button>`;
  const title={ds:'Datenschutz & Fotos',lohn:'Lohnabrechnungen',form:'Personalfragebogen',ds:'Datenschutz',regeln:'App-Regeln',foto:'Fotos',rv:'Rentenversicherung'}[v]||'Deine Unterlagen';
  if(!me)return top(title,'',back)+`<main><div class="wrap"><div class="empty"><p>wird geladen …</p></div></div></main>`;
  const body=v==='lohn'?vHrLohn(me):v==='form'?vHrForm(me):v==='ds'?vHrText('ds',TXT_DS,'Gelesen')+'<div class="grp"><span>Fotos & Videos</span><span>freiwillig</span></div>'+vHrFoto(me):v==='regeln'?vHrText('regeln',TXT_REG,'Gelesen und einverstanden'):v==='foto'?vHrFoto(me):v==='rv'?vHrRv(me):vHrHome(me);
@@ -2798,7 +2798,7 @@ app.addEventListener('click',async ev=>{
  const t=ev.target.closest('[data-act]');if(!t)return;const v=t.dataset.v;
  switch(t.dataset.act){
   case'hropen':S.hr=1;S.hrv='';S.hrFrom='';render();window.scrollTo(0,0);hrLoadMe(true);break;
-  case'hrclose':S.hr=0;S.hrv='';S.hrFrom='';render();window.scrollTo(0,0);break;
+  case'hrclose':S.hr=0;S.hrv='';S.hrFrom='';if(S.nv==='doc')S.nv='home';render();window.scrollTo(0,0);break;
   case'hrv':S.hrv=v;S.hrf=null;S.hrrv=0;render();window.scrollTo(0,0);break;
   case'hrback':if(S.hrFrom==='home'){S.hr=0;S.hrv='';S.hrFrom=''}else S.hrv='';render();window.scrollTo(0,0);break;
   case'hrfo':{const[k,o]=String(v).split('|');const F=S.hrf;if(!F)break;F.d[k]=F.d[k]===o?'':o;if(k==='weitere'&&o==='ja'&&!F.d.jobs.length)F.d.jobs.push({});render();break}
@@ -3587,7 +3587,7 @@ setTimeout(socBind,0);
    Chefs unten: Übersicht · Chat · Events · Zahlen · Mehr (Team, Schichtplaner, Instamaterial, Kalender, Cloud)
    Übersicht = freigeschaltete Events; Klick öffnet die Event-Seite (Manager: alles vom Stand; Mitarbeiter: Stunden, Wetter,
    Hygiene-Kontrolle, Vorbereiten, Entsorgt, Schichtplan). */
-const NI={std:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5M12 2.5V5"/></svg>',
+const NI={doc:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',std:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5M12 2.5V5"/></svg>',
  home:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>',
  chat:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.5a8.4 8.4 0 1 1 15.6-4.4z"/></svg>',
  insta:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>',
@@ -3686,12 +3686,12 @@ function navCur(){
  const chef=isChefV();
  if(S.chats)return S.ctab==='feed'?(chef?'mehr':'insta'):'chat';
  if(chef){if(S.asChef)return'uebersicht';return{events:'events',zahlen:'zahlen',kz:'zahlen',stat:'zahlen',mehr:'mehr',team:'mehr',sched:'mehr',cloud:'mehr',kal:'mehr',aufg:'mehr',tag:'uebersicht',claudi:'uebersicht'}[S.tab]||'uebersicht'}
- return S.nv==='kal'?'kal':S.nv==='std'?'std':'home';
+ return S.nv==='kal'?'kal':S.nv==='std'?'std':S.nv==='doc'?'doc':'home';
 }
 function navBar2(){
  const n=typeof chatUnread==='function'?chatUnread():0,chef=isChefV(),cur=navCur();
  const items=chef?[['uebersicht','Übersicht',NI.home],['chat','Chat',NI.chat,n],['events','Events',NI.events],['zahlen','Zahlen',NI.zahlen],['mehr','Mehr',NI.mehr]]
-  :[['home','Übersicht',NI.home],['chat','Chat',NI.chat,n],['std','Stunden',NI.std],['kal','Kalender',NI.kal]];
+  :[['home','Übersicht',NI.home],['chat','Chat',NI.chat,n],['std','Stunden',NI.std],['doc','Unterlagen',NI.doc],['kal','Kalender',NI.kal]];
  return `<nav class="tabbar ${items.length>4?'t5':''}"><div class="wrap" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([k,l,ic,b])=>`<button data-act="nv" data-v="${k}" ${cur===k?'aria-current="page"':''}>${ic}<span>${l}</span>${b?`<i class="dot">${b>99?'99+':b}</i>`:''}</button>`).join('')}</div></nav>`;
 }
 function navGo(k){
@@ -3702,6 +3702,7 @@ function navGo(k){
  else{
   S.chats=0;S.chat=null;S.chatNew=0;
   if(chef){if(S.asChef)Object.assign(S,{role:'chef',st:null,asChef:0,draft:{},ab:null,abSent:false,pp:null,ledit:false,ladd:false});Object.assign(S,{detail:null,plan:null,hyg:null,rz:null,tab:k})}
+  else if(k==='doc'){S.nv='doc';S.ins=0;S.hr=1;S.hrv='';S.hrFrom='';if(typeof hrLoadMe==='function')hrLoadMe(true)}
   else{S.nv=k;S.ins=0;S.hr=0;if(k==='home'||k==='std'){S.evIn=0;S.mev=null;S.msub=null;S.stdHome=0;if(k==='std'){S.stdSt=S.st;S.st=AUTH&&AUTH.tm||S.st;S.mf=null}else if(S.role==='ma'){S.st=AUTH&&AUTH.tm||S.st}}}
  }
  render();window.scrollTo(0,0);
