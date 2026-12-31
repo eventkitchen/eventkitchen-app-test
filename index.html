@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231343000';
+const BUILD='20261231344000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2060,7 +2060,7 @@ function vYear(y){
  const byName=(a,b)=>String(a.n).localeCompare(b.n,'de');
  const nNew=bwList().filter(r=>r.status!=='gestrichen'&&r.status!=='beworben').length;
  const row=(e,right)=>{const d=e.from?new Date(+e.from.slice(0,4),+e.from.slice(5,7)-1,+e.from.slice(8,10)):null,B=((DB.evinfo||{})[e.id]||{}).bew||{};
-  return `<button class="act evr" style="--evc:${evColor(e.id)}" data-act="evopen" data-v="${esc(e.id)}">${evCover(e.id)?`<span class="ecov" style="background-image:url('${esc(evCover(e.id))}')"></span>`:evBg(e.id)}${evAv(e.id,42)}<span class="at"><b>${esc(e.n||'Event')}${B.offen?'<i class="evrd"></i>':''}</b><span>${esc([e.ort,right].filter(Boolean).join(' · '))}</span></span><span class="rt2">${statTag(statOf(e))}</span></button>`};
+  return `<button class="act evr" style="--evc:${evColor(e.id)}" data-act="evopen" data-v="${esc(e.id)}">${evBg(e.id)}${evAv(e.id,42)}<span class="at"><b>${esc(e.n||'Event')}${B.offen?'<i class="evrd"></i>':''}</b><span>${esc([e.ort,right].filter(Boolean).join(' · '))}</span></span><span class="rt2">${statTag(statOf(e))}</span></button>`};
  const ty=+todayK().slice(0,4);
  const top=`<div class="wrap"><div class="hero"><h2>Saison ${y}</h2><p>Zahl antippen = nur diese Events</p></div>
  ${evSeg()}
@@ -3748,7 +3748,7 @@ function vEvHome(){
  const card=x=>{let badge='';
   if(mgr&&x.run&&SN[x.id]){const ab=abDone(x.id,tk),l=DB.lists[x.id],ol=l&&l.status==='freigegeben'?l.lines.filter(y=>!y.done).length:0;
    badge=[ol?`<span class="tag e">${ol} kaufen</span>`:'',openOn(x.id,new Date())&&new Date().getHours()>=18&&!ab?'<span class="tag w">Abschluss offen</span>':''].join('')}
-  return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="evopen" data-v="${esc(x.id)}">${evCover(x.id)?`<span class="ecov" style="background-image:url('${esc(evCover(x.id))}')"></span>`:evBg(x.id)}${evAv(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${x.e.ort?`<span>${esc(x.e.ort)}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${badge}</span>${chev}</button>`};
+  return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="evopen" data-v="${esc(x.id)}">${evBg(x.id)}${evAv(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${x.e.ort?`<span>${esc(x.e.ort)}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${badge}</span>${chev}</button>`};
  const mseen=+(lsg2('ek2-mseen')||0),board=boardFor(ids,mgr?1:0).slice(0,4);
  return `<div class="wrap"><div class="hero"><h2>Hallo ${esc(first)}</h2><p>${WDL[new Date().getDay()]}, ${new Date().getDate()}. ${MONS[new Date().getMonth()]}</p></div>
  ${claudiBtn()}
@@ -5666,7 +5666,7 @@ function vEvents(){
  acctLoad();
  const tk=todayK(),L=STANDS.map(s=>({s,p:periodOf(s.id),e:evOf(s.id)})),PP=S.people;
  const live=x=>!x.e||!x.e.stat||!isOff(x.e.stat),run=L.filter(x=>live(x)&&x.p&&x.p.from<=tk&&tk<=x.p.to),fut0=L.filter(x=>live(x)&&x.p&&x.p.from>tk).sort((a,b)=>a.p.from<b.p.from?-1:1),fut=fut0.filter(x=>x.p.from<=addD(tk,56)),past=L.filter(x=>x.p&&x.p.to<tk&&(!x.e||!x.e.stat||x.e.stat==='zugesagt')).sort((a,b)=>(a.p?a.p.to:'')<(b.p?b.p.to:'')?1:-1);
- const row=x=>`<button class="act evr" style="--evc:${evColor(x.s.id)}" data-act="evopen" data-v="${x.s.id}">${evCover(x.s.id)?`<span class="ecov" style="background-image:url('${esc(evCover(x.s.id))}')"></span>`:evBg(x.s.id)}${evAv(x.s.id,30)}<span class="at"><b>${esc(x.s.n)}</b><span>${esc([x.e&&x.e.ort,x.p?rangeTxt(x.p):'ohne Datum'].filter(Boolean).join(' · '))}</span></span><span class="rt2">${PP&&(!x.p||x.p.to>=tk)?(evTeam(x.s.id).length?`<span class="tag n">${evTeam(x.s.id).length} im Team</span>`:'<span class="tag e">Kein Team</span>'):''}${chev}</span></button>`;
+ const row=x=>`<button class="act evr" style="--evc:${evColor(x.s.id)}" data-act="evopen" data-v="${x.s.id}">${evBg(x.s.id)}${evAv(x.s.id,30)}<span class="at"><b>${esc(x.s.n)}</b><span>${esc([x.e&&x.e.ort,x.p?rangeTxt(x.p):'ohne Datum'].filter(Boolean).join(' · '))}</span></span><span class="rt2">${PP&&(!x.p||x.p.to>=tk)?(evTeam(x.s.id).length?`<span class="tag n">${evTeam(x.s.id).length} im Team</span>`:'<span class="tag e">Kein Team</span>'):''}${chev}</span></button>`;
  return `<div class="wrap"><div class="hero"><h2>Märkte &amp; Events</h2><p>Anlegen und ändern könnt nur ihr beide</p></div>
  ${typeof evSeg==='function'?evSeg():''}
  <button class="btn" style="margin-top:14px" data-act="evopen" data-v="">+ Event hinzufügen</button>
