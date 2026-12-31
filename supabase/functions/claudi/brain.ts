@@ -620,7 +620,7 @@ export async function answer(D: Data, text: string, who: string, hist: { role: s
 // ======================================================================
 const MA_OK = /aufbau|abbau|anfahrt|anliefer|einfahrt|zufahrt|park|fahrzeug|öffnungszeit|oeffnungszeit|verkaufszeit|übernacht|uebernacht|bändchen|baendchen|check-in|personal|müll|muell|standplatz|strom|wasser|termin|auflagen|mitbring|mitnehm|kleidung|sonst|ablauf|anreise|camping|duschen|essen|verpflegung/i;
 const MA_NO = /miete|abrechnung|bezahl|kasse|steuer|angebot|vertrag|einkauf|umsatz|preis|gebühr|gebuehr|kosten|rechnung|beteiligung/i;
-export async function answerMa(D: Data & { me: { name: string; uid: string; evs: string[] } }, text: string, hist: { role: string; content: string }[], run: Run): Promise<Out> {
+export async function answerMa(D: Data & { me: { name: string; uid: string; evs: string[]; mine?: string[] } }, text: string, hist: { role: string; content: string }[], run: Run): Promise<Out> {
   todayG = D.today;
   const tools: string[] = [], today = D.today, raw = text.trim(), T = toks(raw), f = " " + fold(raw) + " ";
   const R = (a: string, x: Partial<Out> = {}): Out => ({ a, tools, ...x });
@@ -652,7 +652,9 @@ export async function answerMa(D: Data & { me: { name: string; uid: string; evs:
   if (MA_NO.test(f) || /\b(gewinn|verdienen wir|einnahmen|lohn der anderen|was verdient)\b/.test(f)) return R("Zahlen, Kosten und Verträge sehen nur Mathis und Flo. Bei Fragen zu deinem eigenen Lohn oder deinen Unterlagen schreib einfach z. B. „Mir fehlt meine Lohnabrechnung“ – ich gebe es weiter.");
   if (helpAsk && bestH && bs > 0 && bestH.a !== "TOUR" && bestH.a !== "HELP" && !/\b(festival|markt|event|stand)\b/.test(f)) return R(bestH.a);
   // Event bestimmen
-  if (!L.length) return R("Dir ist noch kein Event zugeordnet. Sobald Mathis oder Flo dich einteilen, kann ich dir alles dazu sagen. Fragen zur App beantworte ich dir gern.");
+  const mine = D.me.mine || D.me.evs;
+  if (/\b(bewerb\w*|wo kann ich (mit)?machen|welche events (gibt|sind)|wo werden leute gesucht|mitarbeiter gesucht|freie plaetze|wo kann ich arbeiten)\b/.test(f)) return R(L.length ? `Du kannst dich für diese Events bewerben (${L.length}):\n` + L.filter((e) => !mine.includes(e.id)).sort((a, b) => ((a.from || "9") < (b.from || "9") ? -1 : 1)).slice(0, 15).map((e) => `• ${e.n}${e.from ? " – " + rng(e.from, e.to) + (e.est ? " (ca.)" : "") : ""}${e.ort ? " (" + e.ort + ")" : ""}`).join("\n") + "\nZum Bewerben auf der Startseite „Mitarbeiter gesucht“ antippen, Event wählen, Tage ankreuzen – fertig." : "Gerade sind keine Events ausgeschrieben. Du bekommst eine Mitteilung, sobald es neue gibt.");
+  if (!L.length) return R("Gerade sind noch keine Events für dich da. Sobald Events ausgeschrieben sind, siehst du sie auf der Startseite unter „Mitarbeiter gesucht“. Fragen zur App beantworte ich dir gern.");
   let hit = findEvents(L, raw, today)[0]; let ev: Ev | null = hit && hit.s >= 8 ? hit.e : null;
   if (!ev) for (const m of [...hist].reverse().slice(0, 6)) { const h = findEvents(L, m.content, today)[0]; if (h && h.s >= 8) { ev = h.e; break; } }
   if (!ev) { const nx = L.filter((e) => e.to && e.to >= today).sort((a, b) => (a.from < b.from ? -1 : 1)); const mine = nx.find((e) => ((D.get("schicht:" + e.id)?.l || []) as any[]).some((x) => fold(x.n || "") === fold(D.me.name))); ev = mine || nx[0] || L[0]; }
@@ -697,7 +699,7 @@ export async function answerMa(D: Data & { me: { name: string; uid: string; evs:
     [/\b(strom|wasser)\b/, /strom|wasser/, "Strom / Wasser"]];
   for (const [q, k, lab] of pick) if (q.test(f)) { const x = fx(k); if (x.length) return R(`${nm} – ${lab}:\n${x.join("\n")}`, { ev: ev.id }); const W = wissenMa(D, raw); if (W) return R(W, { ev: ev.id }); tools.push(await run("frage_an_chef", { text: `${nm}: ${raw}`, art: "frage" })); return R(`Zu „${lab}“ bei ${nm} steht noch nichts in der App. Ich habe Mathis und Flo gefragt – die Antwort kommt hier.`, { ev: ev.id }); }
   if (/\b(wann|datum|termin|tage)\b/.test(f)) return R(`${nm}: ${ev.from ? rng(ev.from, ev.to) : "Termin steht noch nicht fest"}${ev.ort ? " in " + ev.ort : ""}.`, { ev: ev.id });
-  if (/\b(welche events|meine events|wo arbeite ich|naechstes event|naechster einsatz)\b/.test(f)) return R("Deine Events:\n" + L.sort((a, b) => ((a.from || "9") < (b.from || "9") ? -1 : 1)).map((e) => `• ${e.n}${e.from ? " – " + rng(e.from, e.to) : ""}${e.ort ? " (" + e.ort + ")" : ""}`).join("\n"));
+  if (/\b(welche events|meine events|wo arbeite ich|naechstes event|naechster einsatz)\b/.test(f)) return R((mine.length ? "Deine Events:\n" : "Du bist noch nirgends fest eingeteilt. Diese Events suchen Leute:\n") + (mine.length ? L.filter((e) => mine.includes(e.id)) : L).sort((a, b) => ((a.from || "9") < (b.from || "9") ? -1 : 1)).map((e) => `• ${e.n}${e.from ? " – " + rng(e.from, e.to) : ""}${e.ort ? " (" + e.ort + ")" : ""}`).join("\n"));
   { const W = wissenMa(D, raw); if (W) return R(W); }
   if (raw.length > 8) { tools.push(await run("frage_an_chef", { text: raw, art: "frage" })); return R("Das weiß ich leider nicht. Ich habe deine Frage an Mathis und Flo weitergegeben – du bekommst die Antwort als Mitteilung. Frag mich gern z. B. „Wo ist das Festival?“, „Wann muss ich da sein?“, „Wer arbeitet noch mit?“"); }
   return R("Frag mich z. B. „Wo ist das Festival?“, „Wie sind die Verkaufszeiten?“, „Wer arbeitet noch mit?“, „Was muss ich mitnehmen?“ – oder schick mir einen Verbesserungsvorschlag für die App.");

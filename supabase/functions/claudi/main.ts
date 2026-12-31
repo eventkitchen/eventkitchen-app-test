@@ -133,12 +133,17 @@ Deno.serve(async (req) => {
       const mem = ((await rq(`event_members?select=ev&uid=eq.${encodeURIComponent(user.id)}`)) as any[]).map((x) => x.ev);
       const keys = ["events", "evinfo", "claudi_wissen", ...mem.map((e: string) => "schicht:" + e)];
       const rows = (await rq(`kv?select=k,v&k=in.(${keys.map((k) => `"${k}"`).join(",")})`)) as any[];
+      // Saison-Events, auf die man sich bewerben kann (wie „Mitarbeiter gesucht“): pub=true oder (nicht pub=false und zugesagt/beworben/Warteliste), Termin nicht vorbei
+      const todayS = ymd(new Date());
+      const open = (e: any) => { const st = e.stat || "zugesagt"; if (["abgesagt", "verzichtet", "idee"].includes(st)) return false; if (!(e.pub === true || (e.pub !== false && ["zugesagt", "beworben", "warte"].includes(st)))) return false; return e.to ? e.to >= todayS : (+e.yr || 0) >= +todayS.slice(0, 4); };
+      const evAll = ((rows.find((r) => r.k === "events")?.v?.list) || []) as any[];
+      const vis = [...new Set([...mem, ...evAll.filter(open).map((e) => e.id)])];
       for (const r of rows) {
-        if (r.k === "events") r.v = { ...r.v, list: (r.v?.list || []).filter((e: any) => mem.includes(e.id)) };
-        if (r.k === "evinfo") { const o: any = {}; for (const id of mem) if (r.v?.[id]) o[id] = { adresse: r.v[id].adresse, felder: r.v[id].felder }; r.v = o; }
+        if (r.k === "events") r.v = { ...r.v, list: (r.v?.list || []).filter((e: any) => vis.includes(e.id)).map((e: any) => ({ ...e, _mine: mem.includes(e.id) })) };
+        if (r.k === "evinfo") { const o: any = {}; for (const id of vis) if (r.v?.[id]) o[id] = { adresse: r.v[id].adresse, felder: r.v[id].felder }; r.v = o; }
       }
       const M: Record<string, any> = {}; for (const r of rows) M[r.k] = r.v;
-      const DM: any = { today: ymd(new Date()), rows, get: (k: string) => M[k], me: { name: p.name || "", uid: user.id, evs: mem } };
+      const DM: any = { today: ymd(new Date()), rows, get: (k: string) => M[k], me: { name: p.name || "", uid: user.id, evs: vis, mine: mem } };
       const r = await answerMa(DM, msgs[msgs.length - 1].content, msgs.slice(0, -1), (n, a) => runMa(n, a, p.name || "", user.id));
       return json({ ...r, mode: "ma" });
     }
