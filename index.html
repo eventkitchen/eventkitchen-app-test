@@ -356,6 +356,7 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .dsg{justify-content:flex-start;padding-top:calc(40px + env(safe-area-inset-top))}.dsl small{color:var(--mute);font-size:14px}.dsl i{background:var(--soft)!important;font-size:16px}
 .dsd{width:100%;text-align:left;margin:0 0 8px;background:var(--card);border-radius:14px;padding:12px 14px}.dsd summary{font-size:16px;color:var(--em);cursor:pointer}.dsd .hrtxt{font-size:14px;max-height:50vh;overflow:auto;margin-top:8px}
 .btn:disabled{opacity:.4}
+.cmem{margin-top:4px}.cmr{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:.5px solid var(--line)}.cmr:last-child{border:0}.cmav{flex:none;width:40px;height:40px;border-radius:50%;color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center}.cmt{flex:1;min-width:0}.cmt b{display:block;font-size:16px;font-weight:500}.cmt small{color:var(--mute);font-size:13px}.cmtag{font-size:12px;color:var(--pine);background:var(--pine2);border-radius:8px;padding:2px 8px}
 .remx{display:flex;align-items:center;gap:12px;margin:2px 0 16px;cursor:pointer;text-align:left}.remx input{position:absolute;opacity:0;pointer-events:none}.remx .sw{flex:none;width:51px;height:31px;border-radius:16px;background:var(--soft);position:relative;transition:background .2s}.remx .sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}.remx input:checked+.sw{background:var(--pine)}.remx input:checked+.sw::after{transform:translateX(20px)}.remx .t{font-size:17px;line-height:1.25}.remx small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .pimg{border-radius:23%;object-fit:cover;flex:none;display:block}
 .evav{position:relative;border-radius:50%;flex:none;display:block;overflow:hidden;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12)}.evav img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8%;box-sizing:border-box;background:#fff}
@@ -1071,7 +1072,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231284500';
+const BUILD='20261231290000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -1534,14 +1535,24 @@ function vChatInfo(){
  const n=M.list.filter(m=>!m.deleted&&(m.kind==='image'||m.kind==='video')).length;
  const sub=c.kind==='d'?(pr?roleName(pr.r):''):c.kind==='all'?'Gruppe · ganzes Team':c.kind==='ev'?'Event-Gruppe':'Gruppe';
  return `<div class="wrap"><div class="wa-inf">${waAv(c,104)}<h2>${esc(chatTitle(c))}</h2><p>${esc(sub)}</p></div>
+ ${c.kind!=='d'?chatMembersCard(S.chat):''}
  <div class="wa-card"><h3><span>Medien</span><small>${n||''}</small></h3>${chatGallery(M)}</div>
  ${c.kind==='ev'?'<div class="wa-card"><p class="wa-cn">Alle, die bei diesem Event eingeteilt sind, sind automatisch in der Gruppe. Mathis und Flo lesen mit.</p></div>':c.kind==='all'?'<div class="wa-card"><p class="wa-cn">Alle mit Zugang zur App sind in dieser Gruppe.</p></div>':''}
  ${c.kind==='d'?`<div class="wa-card"><p class="wa-cn">${WI.lock} Nur ihr beide seht diesen Chat.</p></div>`:''}
  ${c.kind==='g'&&AUTH.role==='admin'?`<button class="wa-card wa-danger" data-act="grpdel">${WI.trash}<span>Gruppe löschen</span></button>`:''}</div>`;
 }
+// Mitglieder der Gruppe (Mathis 31.12.: wie bei WhatsApp)
+const CMEM={};
+function chatMembersCard(ch){const m=CMEM[ch];if(!m||Date.now()-m.at>60000){if(!m||!m.busy){CMEM[ch]=Object.assign(m||{},{busy:1});api('/rest/v1/rpc/chat_members',{method:'POST',body:JSON.stringify({p_chat:ch})}).then(L=>{CMEM[ch]={list:Array.isArray(L)?L:[],at:Date.now()};softRender()}).catch(()=>{CMEM[ch]={list:(m&&m.list)||[],at:Date.now()}})}}
+ const L=(CMEM[ch]&&CMEM[ch].list)||null;
+ if(!L)return `<div class="wa-card"><h3><span>Mitglieder</span></h3><p class="wa-cn">wird geladen …</p></div>`;
+ const col=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 55% 52%)`};
+ const ini=n=>String(n||'?').split(' ').filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+ return `<div class="wa-card"><h3><span>${L.length} Mitglied${L.length===1?'':'er'}</span></h3><div class="cmem">${L.map(p=>`<div class="cmr"><span class="cmav" style="background:${col(p.n)}">${esc(ini(p.n))}</span><span class="cmt"><b>${esc(p.n||'')}${p.id===AUTH.uid?' (du)':''}</b><small>${esc(p.r==='admin'?'Chef':p.r==='manager'?'Standleitung':'Mitarbeiter')}</small></span>${p.r==='admin'?'<span class="cmtag">Admin</span>':''}</div>`).join('')}</div></div>`}
 function waChatHead(c){
  const o=c.kind==='d'?dOther(c):null,pr=o&&(CHT.people||[]).find(x=>x.id===o);
- const sub=c.kind==='d'?(pr?roleName(pr.r):''):c.kind==='all'?'Alle im Team':'Gruppeninfo antippen';
+ if(c.kind!=='d'&&!CMEM[c.chat])chatMembersCard(c.chat);const ML=c.kind!=='d'&&CMEM[c.chat]&&CMEM[c.chat].list;
+ const sub=c.kind==='d'?(pr?roleName(pr.r):''):ML&&ML.length?ML.map(p=>p.id===AUTH.uid?'Du':String(p.n||'').split(' ')[0]).join(', '):c.kind==='all'?'Alle im Team':'Gruppeninfo antippen';
  const n=(CHT.list||[]).reduce((a,x)=>a+(x.chat!==c.chat?(+x.unread||0):0),0);
  return `<header class="top wa-ch"><div class="wrap"><button class="wa-bk" data-act="chatback" aria-label="Zurück zu den Chats">${ui.back}${n?`<i>${n>99?'99+':n}</i>`:''}</button>
  <button class="wa-ci" data-act="cinfo">${waAv(c,38)}<span class="wa-ct"><b>${esc(chatTitle(c))}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></button>
