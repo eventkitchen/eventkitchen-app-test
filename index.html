@@ -896,6 +896,12 @@ const pwHead=t=>`<div class="pwpage"><div><img class="brandlogo" src="${LOGO_BIG
 const pwMsg=(d)=>`<p class="meta" style="margin:0 0 8px;font-size:15px">${S.busy?'Prüfe …':S.lerr?`<span style="color:var(--red)">${esc(S.lerr)}</span>`:d}</p>`;
 const pwRule='Mindestens 10 Zeichen, mit mindestens einer Zahl oder einem Sonderzeichen.';
 const strongPw=p=>typeof p==='string'&&p.length>=10&&p.length<=72&&/[A-Za-z]/.test(p)&&/[^A-Za-z]/.test(p);
+// Geleakte Passwörter ablehnen (kostenloser Ersatz für Supabase „Leaked password protection“, Mathis 31.12.):
+// nur die ersten 5 Zeichen des SHA-1-Hashes gehen an api.pwnedpasswords.com (k-Anonymität), das Passwort verlässt das Handy nie.
+async function pwPwned(p){try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(p)))].map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+ const ctl=new AbortController();setTimeout(()=>ctl.abort(),4000);const r=await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5),{signal:ctl.signal,headers:{'Add-Padding':'true'}});if(!r.ok)return false;
+ const t=await r.text();return t.split('\n').some(l=>{const[x,c]=l.trim().split(':');return x===h.slice(5)&&+c>0})}catch(e){return false}}
+const PWLEAK='Dieses Passwort taucht in bekannten Datenlecks auf – bitte ein anderes wählen.';
 function vLogin(){
  const em=lfv('email')??(lsGet('ek2-email')||'');
  return pwHead('Anmelden')+pwMsg('Mit deiner E-Mail und deinem Passwort')+`
@@ -955,11 +961,11 @@ function bindAuth(){
   if(kind==='login'){const em=g('email').trim().toLowerCase(),pw=g('pw');if(!em||!pw)return bad('Bitte E-Mail und Passwort eingeben');LINKPW='';askPush();doLogin(em,pw);return}
   if(kind==='setup'){const em=g('email').trim().toLowerCase(),nm=g('name').trim(),tok=g('tok').trim().toUpperCase(),pw=g('pw'),pw2=g('pw2');
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return bad('Bitte E-Mail eingeben');if(nm.length<3)return bad('Bitte Vor- und Nachname eingeben');if(!tok)return bad('Bitte Einrichtungscode eingeben');
-   if(!strongPw(pw))return bad(pwRule);if(pw!==pw2)return bad('Passwörter sind nicht gleich');
+   if(!strongPw(pw))return bad(pwRule);if(pw!==pw2)return bad('Passwörter sind nicht gleich');if(await pwPwned(pw))return bad(PWLEAK);
    S.busy=true;S.lerr='';render();
    try{await fn('konto2',{action:'setup',email:em,name:nm,token:tok,password:pw})}catch(e){S.busy=false;return bad(e.code==='code'?'Einrichtungscode stimmt nicht':e.code==='exists'?'Zugang gibt es schon – bitte anmelden':!e.status?'Keine Verbindung':'Fehler: '+(e.code||e.status))}
    S.auth=null;doLogin(em,pw);return}
-  if(kind==='setpw'){const pw=g('pw'),pw2=g('pw2');if(!strongPw(pw))return bad(pwRule);if(pw!==pw2)return bad('Passwörter sind nicht gleich');
+  if(kind==='setpw'){const pw=g('pw'),pw2=g('pw2');if(!strongPw(pw))return bad(pwRule);if(pw!==pw2)return bad('Passwörter sind nicht gleich');if(await pwPwned(pw))return bad(PWLEAK);
    S.busy=true;S.lerr='';render();
    try{await fn('konto2',{action:'setpw',password:pw},1)}catch(e){S.busy=false;return bad(e.code==='abgelaufen'?'Startpasswort ist abgelaufen – bitte Mathis oder Flo um ein neues bitten':e.code==='schwach'?pwRule:!e.status?'Keine Verbindung':'Fehler: '+(e.code||e.status))}
    const em=AUTH.email;AUTH=null;try{localStorage.removeItem(LSA)}catch(x){}S.auth=null;doLogin(em,pw);return}
@@ -978,14 +984,14 @@ function bindAuth(){
    case'skipinst':S.skipInst=1;render();break;
    case'ptest':{const j=await notify(['me'],'Test von Event Kitchen','So sehen die Erinnerungen aus.','./','test',1);toast(j&&j.sent?'Test gesendet – kommt gleich':'Kein Gerät für Mitteilungen eingerichtet');break}
    case'cpwset':{const a=app.querySelector('[data-cpw="1"]'),b2=app.querySelector('[data-cpw="2"]'),p1=a?a.value:'',p2=b2?b2.value:'';
-    if(!strongPw(p1)){toast(pwRule);break}if(p1!==p2){toast('Passwörter sind nicht gleich');break}
+    if(!strongPw(p1)){toast(pwRule);break}if(p1!==p2){toast('Passwörter sind nicht gleich');break}if(await pwPwned(p1)){toast(PWLEAK);break}
     try{await api('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:p1})});a.value='';b2.value='';toast('Passwort geändert')}
     catch(e){toast(!e.status?'Keine Verbindung':'Nicht geändert ('+e.status+')')}
     break}
   }
  });
 }
-const BUILD='20261231220000';
+const BUILD='20261231223000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
