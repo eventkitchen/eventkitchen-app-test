@@ -321,6 +321,7 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .tourc{position:fixed;left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:80;max-width:520px;margin:0 auto;background:var(--card);border-radius:26px;padding:16px 16px 10px;box-shadow:0 16px 42px rgba(0,0,0,.22)}
 .tourc small{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}.tourc b{display:block;font-size:17px;margin-bottom:4px}.tourc p{margin:0 0 10px;font-size:15px;line-height:1.4}
 .tourb{display:flex;gap:10px}.tourb .btn{flex:1;margin:0}.tourx{display:block;margin:6px auto 0;font-size:13px;color:var(--mute)}
+.cllearn{display:flex;gap:6px;margin-top:6px}.cllearn input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--sep);background:var(--bg);font:inherit;font-size:15px}.cllearn .btn{margin:0;padding:10px 14px;width:auto}
 .pimg{border-radius:23%;object-fit:cover;flex:none;display:block}
 .evav{position:relative;border-radius:50%;flex:none;display:block;overflow:hidden;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12)}.evav img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8%;box-sizing:border-box;background:#fff}
 .evav i{display:none;position:absolute;inset:0;place-items:center;font-style:normal;font-weight:700;color:#fff;letter-spacing:.02em;background:linear-gradient(150deg,color-mix(in srgb,var(--evc) 70%,#fff),var(--evc))}.evav.evx i{display:grid}.evav.evx{box-shadow:none}
@@ -615,7 +616,7 @@ const CFG={url:'https://qdmnajlenrfoxsndqagh.supabase.co',key:'eyJhbGciOiJIUzI1N
 const LIVE=/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(CFG.url);
 const LSK='ek2-app',LSA='ek2-auth',EPOCH='1970-01-01T00:00:00Z';
 const PERST=['counts','hist','buys','lists','days','photos','check','seen','rev','waste','rech','beleg','prepset'];
-const GLOB={todos:'chef',zahlungen:'chef',evinfo:'chef',bewrecherche:'chef',vorschlaege:'chef',notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all',logos:'all'};
+const GLOB={todos:'chef',zahlungen:'chef',evinfo:'chef',bewrecherche:'chef',vorschlaege:'chef',notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all',logos:'all',claudi_offen:'chef',claudi_wissen:'chef'};
 const blankDB=()=>({vorb:{},counts:{},hist:{},buys:{},lists:{},days:{},photos:{},check:{},seen:{},rev:{},waste:[],notes:[],soll:{schmand:50,kaese:20,speck:7},prepc:null,img:{},emp:[],cfg:null,events:null,team:null,codes:{},cmp:null,zert:{},zeit:{},rech:{},beleg:{},prepset:{},msg:{},schicht:{}});
 const newSY=()=>({since:EPOCH,h:{},pend:{},hv:3,gv:typeof GLOB==='object'?Object.keys(GLOB).sort().join(','):''});
 let DB=blankDB(),SY=newSY(),AUTH=null,NET=true;
@@ -3785,6 +3786,8 @@ app.addEventListener('click',ev=>{
  const t=ev.target.closest('[data-act]');if(!t)return;const v=t.dataset.v;
  switch(t.dataset.act){
   case'nv':navGo(v);break;
+  case'cllearn':{const inp=app.querySelector(`[data-cll="${CSS.escape(v)}"]`),a=inp&&inp.value.trim();if(!a){toast('Bitte eine Antwort eintragen');break}const O=DB.claudi_offen||{list:[]},o=(O.list||[]).find(x=>x.id===v);if(!o)break;DB.claudi_wissen=DB.claudi_wissen||{list:[]};DB.claudi_wissen.list=(DB.claudi_wissen.list||[]).filter(x=>String(x.q).toLowerCase()!==String(o.q).toLowerCase()).concat([{id:'w'+Date.now().toString(36),q:o.q,a,von:myFirst(),ts:new Date().toISOString()}]);O.list=O.list.filter(x=>x.id!==v);DB.claudi_offen=O;save();render();toast('Gelernt 👍');break}
+  case'clskip':{const O=DB.claudi_offen||{list:[]};O.list=(O.list||[]).filter(x=>x.id!==v);DB.claudi_offen=O;save();render();break}
   case'tour':tourGo(0);break;case'tournext':tourGo((S.tour||0)+1);break;case'tourprev':tourGo((S.tour||0)-1);break;case'tourend':tourEnd();break;
   case'nvinsta':navGo('insta');break;
   case'mtab':S.tab=v;S.sf=null;S.fp='';S.fq='';S.tm=null;S.tmd=null;S.inv=null;S.ad=null;S.ev=null;S.evsub=null;render();window.scrollTo(0,0);if(v==='team'&&typeof acctLoad==='function')acctLoad();break;
@@ -4763,6 +4766,7 @@ function vClaudi(){
  const bub=m=>`<div class="clm ${m.role==='user'?'me':''}"><div>${esc(m.content).replace(/\n/g,'<br>')}${(m.tools||[]).map(t=>`<small>✓ ${esc(t)}</small>`).join('')}</div></div>`;
  return `<div class="wrap clw">${CL.msgs.length?'':`<div class="clhero"><span class="cldo big">✦</span><h2>Hallo ${esc(myFirst())}</h2><p>Ich kenne eure Events, Aufgaben, Kontakte und Zahlen – nur Firmensachen. Frag mich oder gib mir einen Auftrag.</p><div class="clsug">${sug.map(x=>`<button class="chip" data-act="clsug" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`}
  <div class="clmsgs">${CL.msgs.map(bub).join('')}${CL.busy?'<div class="clm"><div class="cldots"><i></i><i></i><i></i></div></div>':''}</div>
+ ${(()=>{const O=((DB.claudi_offen||{}).list||[]).slice(0,10),W=((DB.claudi_wissen||{}).list||[]);return (O.length?`<details class="claf" open><summary>Das lerne ich gerade · ${O.length} Frage${O.length>1?'n':''}</summary><p class="meta" style="margin:6px 0 10px">Diese Fragen konnte ich noch nicht beantworten. Schreib die Antwort einmal rein – ab dann weiß ich es.</p>${O.map(o=>`<div class="clai"><b>${esc(o.q)}</b><div class="cllearn"><input data-cll="${esc(o.id)}" placeholder="Antwort beibringen …"><button class="btn" data-act="cllearn" data-v="${esc(o.id)}">Lernen</button><button class="tx" data-act="clskip" data-v="${esc(o.id)}">Weg</button></div></div>`).join('')}</details>`:'')+(W.length?`<details class="claf"><summary>Was ich schon gelernt habe · ${W.length}</summary>${W.slice().reverse().slice(0,30).map(w=>`<div class="clai"><b>${esc(w.q)}</b><span>${esc(w.a)} · ${esc(w.von||'')}</span></div>`).join('')}</details>`:'')})()}
  ${A.length?`<details class="claf"><summary>Aufträge an Claude${open?` · ${open} offen`:''}</summary>${A.map(a=>`<div class="clai"><b>${esc(a.text)}</b><span>${a.status==='offen'?'⏳ wird im nächsten Lauf erledigt':(a.status==='erledigt'?'✓ ':a.status==='braucht_freigabe'?'👉 ':'✕ ')+esc(a.antwort||a.status)} · ${esc(a.von||'')}</span></div>`).join('')}</details>`:''}
  ${CL.msgs.length?`<button class="tx" data-act="clnew" style="display:block;margin:6px auto 0;color:var(--mute);font-size:14px">Neues Gespräch</button>`:''}
  </div>
