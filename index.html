@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231338000';
+const BUILD='20261231339000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3617,8 +3617,8 @@ const NI={doc:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" strok
  cloud:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-8A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z"/></svg>'
 };
 const isChefV=()=>S.role==='chef'||!!S.asChef;
-const PAL=['#E8590C','#FF9500','#F2A93B','#D9480F','#FFB066','#F59F00','#EC6A12','#FFC266'];
-function evColor(id){const base={lev:'#E8590C',man:'#FF9500',lin:'#F2A93B'};if(base[id])return base[id];let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return PAL[3+h%(PAL.length-3)]}
+const PAL=['#34C759','#FF9500','#007AFF','#AF52DE','#FF2D55','#30B0C7','#FFCC00','#A2845E'];
+function evColor(id){const t=typeof LOGO_T!=='undefined'&&LOGO_T[id];if(t&&t!=='-')return t;const base={lev:'#34C759',man:'#FF9500',lin:'#007AFF'};if(base[id])return base[id];let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return PAL[3+h%(PAL.length-3)]}
 const kd=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const backTo=(act,l,v)=>`<button class="ib" data-act="${act}" ${v!=null?`data-v="${esc(v)}"`:''} aria-label="zurück zu ${esc(l)}">${ui.back}</button>`;
 
@@ -3748,7 +3748,7 @@ function vEvHome(){
  const card=x=>{let badge='';
   if(mgr&&x.run&&SN[x.id]){const ab=abDone(x.id,tk),l=DB.lists[x.id],ol=l&&l.status==='freigegeben'?l.lines.filter(y=>!y.done).length:0;
    badge=[ol?`<span class="tag e">${ol} kaufen</span>`:'',openOn(x.id,new Date())&&new Date().getHours()>=18&&!ab?'<span class="tag w">Abschluss offen</span>':''].join('')}
-  return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="evopen" data-v="${esc(x.id)}">${evAv(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${x.e.ort?`<span>${esc(x.e.ort)}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${badge}</span>${chev}</button>`};
+  return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="evopen" data-v="${esc(x.id)}">${evBg(x.id)}${evAv(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${x.e.ort?`<span>${esc(x.e.ort)}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${badge}</span>${chev}</button>`};
  const mseen=+(lsg2('ek2-mseen')||0),board=boardFor(ids,mgr?1:0).slice(0,4);
  return `<div class="wrap"><div class="hero"><h2>Hallo ${esc(first)}</h2><p>${WDL[new Date().getDay()]}, ${new Date().getDate()}. ${MONS[new Date().getMonth()]}</p></div>
  ${claudiBtn()}
@@ -3827,7 +3827,7 @@ function chefEvCards(){
  const h=new Date().getHours();
  return `<div class="grp"><span>Events</span><span>antippen zum Öffnen</span></div>${I.map(x=>{const ld=typeof lastDay==='function'?lastDay(x.id):null,d=ld&&(DB.days[x.id]||{})[ld];
   const ab=abDone(x.id,tk),tags=[x.run&&openOn(x.id,new Date())&&h>=18&&!ab?'<span class="tag w">Abschluss offen</span>':'',status(x.id).k==='w'?'<span class="tag e">Freigabe</span>':''].join('');
-  return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="asstand" data-v="${esc(x.id)}">${icon(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${d?`<span>${esc(dkLabel(ld))}: ${eur(daySum(d))}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${tags}</span>${chev}</button>`}).join('')||'<div class="box"><p class="meta" style="padding:12px 0;margin:0">Gerade läuft kein Event. Neue Events legt ihr unter „Events“ an.</p></div>'}`;
+  return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="asstand" data-v="${esc(x.id)}">${evBg(x.id)}${evLogoUrl(x.id)?evAv(x.id,40):icon(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${d?`<span>${esc(dkLabel(ld))}: ${eur(daySum(d))}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${tags}</span>${chev}</button>`}).join('')||'<div class="box"><p class="meta" style="padding:12px 0;margin:0">Gerade läuft kein Event. Neue Events legt ihr unter „Events“ an.</p></div>'}`;
 }
 
 /* ---------- Manager / Chef im Event ---------- */
@@ -4372,19 +4372,28 @@ const LOGO_NO=new Set();
 // Logo-Zwischenspeicher (Mathis 31.12.: „Logos laden erst kurz nach dem Öffnen“): kleine Kopie jedes Logos im Gerät → sofort da, kein Nachladen
 let LOGO_C={};try{LOGO_C=JSON.parse(localStorage.getItem('ek2-logoc')||'{}')||{}}catch(e){LOGO_C={}}
 let logoBusy=false;
+// Logofarbe (Mathis 31.12.): kräftigste häufige Farbe aus dem Logo, für Event-Karten
+function logoTone(cv){try{const x=cv.getContext('2d'),d=x.getImageData(0,0,cv.width,cv.height).data,B={};
+ for(let i=0;i<d.length;i+=16){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,sat=mx-mn;if(sat<45||l<35||l>235)continue;const k=(r>>5)+','+(g>>5)+','+(b>>5);const o=B[k]||(B[k]={n:0,r:0,g:0,b:0,s:0});o.n++;o.r+=r;o.g+=g;o.b+=b;o.s+=sat}
+ let best=null,bs=0;for(const k in B){const o=B[k],sc=o.n*(o.s/o.n);if(sc>bs){bs=sc;best=o}}
+ if(!best||best.n<4)return'';const h=v=>Math.round(v/best.n).toString(16).padStart(2,'0');return '#'+h(best.r)+h(best.g)+h(best.b)}catch(e){return''}}
+async function logoToneData(id,url){try{const im=new Image();im.src=url;await im.decode();const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').drawImage(im,0,0,64,64);const t=logoTone(c);LOGO_T[id]=t||'-';try{localStorage.setItem('ek2-logot',JSON.stringify(LOGO_T))}catch(e){}softRender()}catch(e){LOGO_T[id]='-'}}
+let LOGO_T={};try{LOGO_T=JSON.parse(localStorage.getItem('ek2-logot')||'{}')||{}}catch(e){LOGO_T={}}
 async function logoCache(){if(logoBusy||typeof CFG==='undefined'||!CFG.url)return;logoBusy=true;try{
  const ids=new Set([...(DB&&DB.logos?Object.keys(DB.logos):[]),...((DB&&DB.events&&DB.events.list)||[]).map(e=>e.id)]);let ch=0;
  for(const id of ids){const L=DB&&DB.logos&&DB.logos[id];if(!L||(L.d&&/^data:/.test(L.d)))continue;const v=String(L.v||'');if(LOGO_C[id]&&LOGO_C[id].v===v)continue;
   try{const r=await fetch(CFG.url+'/storage/v1/object/public/logos/'+encodeURIComponent(id)+(v?'?v='+v:''));if(!r.ok)continue;const b=await r.blob();
    const bm=await createImageBitmap(b);const z=96,c=document.createElement('canvas');c.width=c.height=z;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,z,z);
-   const f=Math.min(z/bm.width,z/bm.height);x.drawImage(bm,(z-bm.width*f)/2,(z-bm.height*f)/2,bm.width*f,bm.height*f);LOGO_C[id]={v,d:c.toDataURL('image/jpeg',.86)};ch++}catch(e){}}
+   const f=Math.min(z/bm.width,z/bm.height);x.drawImage(bm,(z-bm.width*f)/2,(z-bm.height*f)/2,bm.width*f,bm.height*f);LOGO_C[id]={v,d:c.toDataURL('image/jpeg',.86)};LOGO_T[id]=logoTone(c)||'-';ch++}catch(e){}}
  for(const id of Object.keys(LOGO_C))if(!ids.has(id))delete LOGO_C[id];
- if(ch){try{localStorage.setItem('ek2-logoc',JSON.stringify(LOGO_C))}catch(e){}}
+ if(ch){try{localStorage.setItem('ek2-logoc',JSON.stringify(LOGO_C));localStorage.setItem('ek2-logot',JSON.stringify(LOGO_T))}catch(e){}softRender()}
+ for(const id of ids){const L=DB&&DB.logos&&DB.logos[id];if(L&&L.d&&/^data:image\//.test(L.d)&&!LOGO_T[id])await logoToneData(id,L.d)}
 }finally{logoBusy=false}}
 function evLogoUrl(id){if(!id||LOGO_NO.has(id))return'';const L=DB&&DB.logos&&DB.logos[id];if(L&&L.d&&/^data:image\//.test(L.d))return L.d;
  const C=LOGO_C[id];if(C&&C.d&&(!L||String(L.v||'')===C.v))return C.d;
  if(DB&&DB.logos&&Object.keys(DB.logos).length&&!L)return'';
  return CFG.url+'/storage/v1/object/public/logos/'+encodeURIComponent(id)+(L&&L.v?'?v='+L.v:'')}
+function evBg(id){const u=evLogoUrl(id);if(u&&/^data:image\//.test(u)&&!LOGO_T[id]){LOGO_T[id]='-';setTimeout(()=>logoToneData(id,u),0)}return u?`<span class="evbg" style="background-image:url('${esc(u)}')"></span>`:''}
 function evInit(id){const n=String(stName(id)||'?').replace(/^(Weihnachtsmarkt|Festival|Open Air)\s+/i,'').replace(/[^\p{L}\p{N}\s:]/gu,' ').trim();const w=n.split(/[\s:]+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:n.slice(0,2)).toUpperCase()}
 function evAv(id,sz=32){const u=evLogoUrl(id),col=typeof evColor==='function'?evColor(id):'#888';
  if(u)return `<span class="evav" style="width:${sz}px;height:${sz}px"><img src="${esc(u)}" alt="" decoding="async" onerror="try{LOGO_NO.add(this.dataset.id)}catch(e){}this.parentNode.classList.add('evx');this.remove()" data-id="${esc(id)}"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`;
@@ -6294,6 +6303,11 @@ html .mhg{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:none;bo
 .mht{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:0;font:inherit;color:var(--ink);background:var(--card);border-radius:22px;padding:16px;min-height:132px;cursor:pointer;box-shadow:0 1px 2px light-dark(rgba(80,40,10,.04),rgba(0,0,0,.3)),0 8px 24px light-dark(rgba(80,40,10,.06),rgba(0,0,0,.25));transition:transform .15s}
 .mht:active{transform:scale(.97)}.mhe{display:grid;place-items:center;width:46px;height:46px;border-radius:16px;background:var(--em2);font-size:24px;margin-bottom:8px}
 .mht b{font-size:17px}.mht small{color:var(--mute);font-size:13.5px;line-height:1.3}
+html .evc{background:linear-gradient(110deg,color-mix(in srgb,var(--evc,#888) 22%,var(--card)) 0%,color-mix(in srgb,var(--evc,#888) 9%,var(--card)) 55%,var(--card) 100%)}
+html .evc::before{display:none}
+html .evc .evbg{position:absolute;right:-26px;top:50%;width:130px;height:130px;margin-top:-65px;border-radius:50%;background-size:cover;background-position:center;opacity:.22;mix-blend-mode:multiply;filter:saturate(1.3);pointer-events:none;-webkit-mask:radial-gradient(circle,#000 45%,transparent 72%);mask:radial-gradient(circle,#000 45%,transparent 72%)}
+html .evc .et,html .evc .ew,html .evc .evav{position:relative}
+html .evc .evav{box-shadow:0 0 0 2px color-mix(in srgb,var(--evc,#888) 35%,transparent),0 3px 10px rgba(0,0,0,.1)}
 </style>
 </body>
 </html>
