@@ -184,7 +184,8 @@ tr.lgh td{font-size:12.5px;font-weight:600;color:var(--mute);text-transform:uppe
 .code{font-size:32px;font-weight:700;letter-spacing:.14em;font-variant-numeric:tabular-nums;text-align:center;padding:8px 0 4px}
 .upl{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .ini{width:30px;height:30px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:var(--plum2);color:var(--plum)}
-.backl{display:flex;align-items:center;gap:2px;color:var(--em);font-size:17px;margin:12px 0 0}
+.backl{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:6px 0 0 -10px;color:var(--em);font-size:0;border-radius:22px}.backl svg{width:26px;height:26px}.backl:active{background:var(--soft)}
+.wa-bk span{display:none}
 .tbl{width:100%;border-collapse:collapse}
 .tbl td{padding:10px 4px;border-bottom:.5px solid var(--sep);vertical-align:middle}
 .tbl tr:last-child td{border-bottom:0}
@@ -984,7 +985,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231210000';
+const BUILD='20261231220000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -1461,7 +1462,7 @@ function waChatHead(c){
 }
 function waSubHead(title,act,label){return `<header class="top wa-ch"><div class="wrap"><button class="wa-bk" data-act="${act}" aria-label="zurück">${ui.back}<span>${esc(label||'')}</span></button><h1>${esc(title)}</h1><span class="wa-sp"></span></div></header>`}
 function vChatScreen(){
- const back=(a,l)=>`<button class="ib" data-act="${a}" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">${l}</span></button>`;
+ const back=(a,l)=>`<button class="ib" data-act="${a}" aria-label="zurück">${ui.back}</button>`;
  if(S.post&&typeof vSocPost==='function')return vSocPost();
  if(S.cmt&&typeof vSocCm==='function')return vSocCm();
  const nav=typeof navBar2==='function';
@@ -2100,7 +2101,7 @@ function jobDays(j){
 }
 const jobMineTag=m=>!m?'':m.status==='angenommen'?'<span class="tag ok">Du bist dabei</span>':m.status==='offen'?'<span class="tag s">Beworben</span>':m.status==='abgelehnt'?'<span class="tag n">Leider nicht</span>':'';
 function vJobsScreen(){
- const back=`<button class="ib" data-act="${S.job?'jobback':'jobsclose'}" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">${S.job?'Events':'Zurück'}</span></button>`;
+ const back=`<button class="ib" data-act="${S.job?'jobback':'jobsclose'}" aria-label="zurück">${ui.back}</button>`;
  jobsLoad();
  const J=JB.jobs,j=S.job&&J?J.find(x=>x.id===S.job):null;
  return top(j?j.n||'Event':'Mitarbeiter gesucht','',back)+`<main>${j?vJob(j):vJobs(J)}</main>`;
@@ -2144,7 +2145,7 @@ function vJob(j){
 
 /* ---------- Mitarbeiter: Personaldaten bestätigen ---------- */
 function vPdScreen(){
- const back=`<button class="ib" data-act="pdclose" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">Zurück</span></button>`;
+ const back=`<button class="ib" data-act="pdclose" aria-label="zurück">${ui.back}</button>`;
  const c=JB.mypd;
  if(!c)return top('Personaldaten','',back)+`<main><div class="wrap"><div class="empty">${icon('check',56)}<h3>Nichts zu tun</h3><p>Gerade gibt es keine offene Abfrage.</p></div></div></main>`;
  const F=S.pdd&&S.pdd.id===c.id?S.pdd:(S.pdd={id:c.id,a:{},tage:'',note:'',ok:false}),a=F.a;
@@ -2364,7 +2365,7 @@ function hrCard(){
 }
 function vHrScreen(){
  hrLoadMe();const me=HR.me,v=S.hrv||'';
- const back=`<button class="ib" data-act="${v?'hrback':'hrclose'}" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">${v?'Unterlagen':'Zurück'}</span></button>`;
+ const back=`<button class="ib" data-act="${v?'hrback':'hrclose'}" aria-label="zurück">${ui.back}</button>`;
  const title={form:'Personalfragebogen',ds:'Datenschutz',regeln:'App-Regeln',foto:'Fotos',rv:'Rentenversicherung'}[v]||'Deine Unterlagen';
  if(!me)return top(title,'',back)+`<main><div class="wrap"><div class="empty"><p>wird geladen …</p></div></div></main>`;
  const body=v==='form'?vHrForm(me):v==='ds'?vHrText('ds',TXT_DS,'Gelesen'):v==='regeln'?vHrText('regeln',TXT_REG,'Gelesen und einverstanden'):v==='foto'?vHrFoto(me):v==='rv'?vHrRv(me):vHrHome(me);
@@ -2475,7 +2476,7 @@ function hrBulkBox(){
 }
 function vHrChef(){
  const H=S.hrc,p=(S.people||[]).find(x=>x.id===H.uid)||{name:'Person'};
- const back=`<button class="ib" data-act="hrcclose" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">Team</span></button>`;
+ const back=`<button class="ib" data-act="hrcclose" aria-label="zurück">${ui.back}</button>`;
  if(H.view==='form'){const F=HR.form[H.uid];if(!F){hrFormLoad(H.uid);return top('Personalfragebogen',p.name,back)+'<main><div class="wrap"><p class="meta">wird geladen …</p></div></main>'}
   const d=F.data||{},hist=HR.hist[H.uid]||[];
   return top('Personalfragebogen',p.name,back)+`<main><div class="wrap"><div class="hero"><h2>${esc(p.name)}</h2><p>${F.status==='abgegeben'?'Abgegeben am '+dShortTs(F.submitted_at):F.status==='entwurf'?'Noch nicht abgegeben (Entwurf)':'Noch nicht ausgefüllt'}${hist.length?' · '+hist.length+' frühere Fassung'+(hist.length>1?'en':''):''}</p></div>
@@ -2697,7 +2698,7 @@ function wkCard(){
 }
 function vWkScreen(){
  wkLoad();blechLoad();const D=WK.d,B=WK.b,chef=S.role==='chef';
- const back=`<button class="ib" data-act="wkclose" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">Zurück</span></button>`;
+ const back=`<button class="ib" data-act="wkclose" aria-label="zurück">${ui.back}</button>`;
  if(!D)return top('Wettkampf','',back)+`<main><div class="wrap"><div class="empty"><p>wird geladen …</p></div></div></main>`;
  const T=D.teams||[],L=D.last||[];
  const prize=chef?`<label class="fld" style="margin-top:12px"><span>Preis fürs Gewinnerteam (${wkKw(D.week)})</span><input data-wkpreis="1" value="${esc(((DB.wkcfg||{}).preis||{})[D.week]||'')}" placeholder="z. B. Pizza-Abend fürs ganze Team" maxlength="80" autocomplete="off"></label>
@@ -3355,7 +3356,7 @@ const isChefV=()=>S.role==='chef'||!!S.asChef;
 const PAL=['#34C759','#FF9500','#007AFF','#AF52DE','#FF2D55','#30B0C7','#FFCC00','#A2845E'];
 function evColor(id){const base={lev:'#34C759',man:'#FF9500',lin:'#007AFF'};if(base[id])return base[id];let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return PAL[3+h%(PAL.length-3)]}
 const kd=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
-const backTo=(act,l,v)=>`<button class="ib" data-act="${act}" ${v!=null?`data-v="${esc(v)}"`:''} aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">${esc(l)}</span></button>`;
+const backTo=(act,l,v)=>`<button class="ib" data-act="${act}" ${v!=null?`data-v="${esc(v)}"`:''} aria-label="zurück zu ${esc(l)}">${ui.back}</button>`;
 
 try{document.head.insertAdjacentHTML('beforeend',`<style>
 .tabbar.t5 button span{font-size:10.5px}
@@ -4278,7 +4279,7 @@ function vPin(){
 function top(title,sub,left){
  return `<header class="top"><div class="wrap"><div class="l">${left||`<img class="hlogo" src="${LOGO_SM}" alt="">`}</div><h1>${esc(title)}${sub?`<small>${esc(sub)}</small>`:''}</h1><div class="r">${S.asChef&&S.role==='stand'&&typeof navBar2!=='function'?`<button class="ib" data-act="tochef" aria-label="Zurück zum Chef-Zugang" style="font-size:15px;font-weight:600;gap:4px;display:flex">${ui.grid}<span>Chef</span></button>`:`${typeof chatBtn==='function'?chatBtn():''}<button class="ib" data-act="logout" aria-label="Abmelden">${ui.out}</button>`}</div></div></header>`;
 }
-const backBtn=`<button class="ib" data-act="tab" data-v="heute" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">Heute</span></button>`;
+const backBtn=`<button class="ib" data-act="tab" data-v="heute" aria-label="zurück">${ui.back}</button>`;
 function nav(items){
  return `<nav class="tabbar"><div class="wrap" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([k,l,ic,badge])=>`<button data-act="tab" data-v="${k}" ${S.tab===k||(k==='heute'&&['vorbereiten','entsorgt','hyg','plan'].includes(S.tab))?'aria-current="page"':''}>${ic}<span>${l}</span>${badge?`<i class="dot">${badge}</i>`:''}</button>`).join('')}</div></nav>`;
 }
@@ -5412,8 +5413,8 @@ function render(){
  } else {
   if(S.detail)h=vApprove();
   else if(S.rz)h=top('Rechnung zuordnen','',`<button class="ib" data-act="rzclose" aria-label="zurück">${ui.back}</button>`)+`<main>${vRz()}</main>`;
-  else if(S.plan)h=top('Schichtplan',stName(S.plan),`<button class="ib" data-act="planclose" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">Zurück</span></button>`)+`<main>${vPlan(S.plan)}</main>`;
-  else if(S.hyg)h=top('Hygiene-Nachweise',stName(S.hyg),`<button class="ib" data-act="hygclose" aria-label="zurück" style="font-size:17px;gap:2px;display:flex">${ui.back}<span style="font-size:17px">Team</span></button>`)+`<main>${vHyg(S.hyg)}</main>`;
+  else if(S.plan)h=top('Schichtplan',stName(S.plan),`<button class="ib" data-act="planclose" aria-label="zurück">${ui.back}</button>`)+`<main>${vPlan(S.plan)}</main>`;
+  else if(S.hyg)h=top('Hygiene-Nachweise',stName(S.hyg),`<button class="ib" data-act="hygclose" aria-label="zurück">${ui.back}</button>`)+`<main>${vHyg(S.hyg)}</main>`;
   else h=top('Event Kitchen','Chef-Zugang')+`<main>${S.tab==='kz'?vKZ():S.tab==='stat'?vStat():S.tab==='events'?vEvents():S.tab==='team'?vTeam():vOverview()}</main>`+nav([['uebersicht','Übersicht',ui.grid],['stat','Statistik',ui.stat],['events','Events',ui.cal],['team','Team',ui.team],['kz','Kennzahlen',ui.chart]]);
  }
  if(S.zv){const z=(DB.zert||{})[S.zv];if(z)h+=`<div class="zov" data-act="zclose"><b>${esc(z.n||'')}${z.d?' · Belehrung vom '+dLong(z.d):''}</b><img src="${z.img}" alt="Hygiene-Nachweis"><button data-act="zclose">Schließen</button></div>`}
