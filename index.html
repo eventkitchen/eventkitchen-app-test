@@ -695,7 +695,7 @@ const CFG={url:'https://qdmnajlenrfoxsndqagh.supabase.co',key:'eyJhbGciOiJIUzI1N
 const LIVE=/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(CFG.url);
 const LSK='ek2-app',LSA='ek2-auth',EPOCH='1970-01-01T00:00:00Z';
 const PERST=['counts','hist','buys','lists','days','photos','check','seen','rev','waste','rech','beleg','prepset'];
-const GLOB={todos:'chef',zahlungen:'chef',evinfo:'chef',bewrecherche:'chef',vorschlaege:'chef',notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all',logos:'all',claudi_offen:'chef',claudi_wissen:'chef',tourreset:'chef',ma_vorschlaege:'chef'};
+const GLOB={todos:'chef',zahlungen:'chef',evinfo:'chef',bewrecherche:'chef',vorschlaege:'chef',notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all',logos:'all',claudi_offen:'chef',claudi_wissen:'chef',tourreset:'chef',ma_vorschlaege:'chef',ma_abwesend:'chef'};
 const blankDB=()=>({vorb:{},counts:{},hist:{},buys:{},lists:{},days:{},photos:{},check:{},seen:{},rev:{},waste:[],notes:[],soll:{schmand:50,kaese:20,speck:7},prepc:null,img:{},emp:[],cfg:null,events:null,team:null,codes:{},cmp:null,zert:{},zeit:{},rech:{},beleg:{},prepset:{},msg:{},schicht:{}});
 const newSY=()=>({since:EPOCH,h:{},pend:{},hv:3,gv:typeof GLOB==='object'?Object.keys(GLOB).sort().join(','):''});
 let DB=blankDB(),SY=newSY(),AUTH=null,NET=true;
@@ -1103,7 +1103,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231320000';
+const BUILD='20261231322000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2335,6 +2335,15 @@ function vJobs(J){
  ${JU.length?`<div class="jun"><b>🤞 Noch unsicher</b><small>Hier warten wir noch auf die Zusage vom Veranstalter. Du kannst dich trotzdem schon bewerben – kommt die Zusage, bist du direkt eingeplant und bekommst eine Mitteilung.</small></div>${JU.slice().sort((a,b)=>(a.from||'9')<(b.from||'9')?-1:1).map(row).join('')}`:''}
  <p class="meta">„ca.“ = Termin noch ungefähr.</p></div>`;
 }
+// Abwesenheitsantrag (Mathis 31.12.): fest eingeteilt, aber an einem Tag doch nicht da
+function abwForm(j,D){const A=S.abw&&S.abw.ev===j.id?S.abw:(S.abw={ev:j.id,d:'',grund:''});const wd=k=>WD[new Date(k+'T12:00:00').getDay()].slice(0,2),tk=todayK(),days=(D||[]).filter(d=>d>=tk);
+ const mine=((DB.ma_abwesend||{}).list||[]).filter(x=>x.ev===j.id);
+ return `<div class="stdf"><div class="stdfh"><span>🙋</span><div><b>Kannst du an einem Tag doch nicht?</b><small>Tag antippen, kurz den Grund – Mathis und Flo bekommen sofort Bescheid.</small></div></div>
+  ${days.length?`<div class="stdd" style="grid-template-columns:repeat(${Math.min(days.length,6)},1fr)">${days.map(d=>`<button class="${A.d===d?'on':''}" data-act="abwday" data-v="${d}"><small>${wd(d)}</small><b>${+d.slice(8)}</b></button>`).join('')}</div>
+  <div class="stdl">Grund (optional)</div><input class="jta" style="min-height:0;height:48px" data-abwg="1" value="${esc(A.grund)}" maxlength="300" placeholder="z. B. Prüfung, krank, Familienfeier">
+  <button class="btn" data-act="abwsend" style="margin-top:12px"${A.d?'':' disabled'}>Abwesenheit beantragen</button>`:'<p class="meta">Das Event ist schon vorbei.</p>'}
+  ${mine.length?`<div class="stdl">Deine Anträge</div>${mine.map(x=>`<div class="mvi"><b>${dkLabel(x.d)}</b><span>${x.status==='ja'?'✅ genehmigt':x.status==='nein'?'❌ nicht möglich':'⏳ wartet auf Antwort'}</span></div>`).join('')}`:''}
+ </div>`}
 function vJob(j){
  // Neu (Mathis 31.12.): nur was Mitarbeiter wirklich brauchen – Ort, Datum, Tage, freie Plätze. Kein Veranstalter, keine Quelle, kein „zugesagt“.
  const m=j.mine,n=+j.need||0,free=n?Math.max(0,n-(+j.taken||0)):null,D=jobDays(j);
@@ -2350,6 +2359,7 @@ function vJob(j){
   <div><span>👥</span><b>${free!==null?(free?'Noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll'):'Leute gesucht'}</b><small>${free===0?'Warteliste – trotzdem bewerben':n?n+' insgesamt':'meld dich einfach'}</small></div></div></div>
  ${!j.conf?`<div class="jst wait"><span>🤞</span><div><b>Noch unsicher</b><small>Wir warten noch auf die Zusage vom Veranstalter. Bewirb dich ruhig schon – kommt die Zusage, bist du eingeplant und bekommst eine Mitteilung.</small></div></div>`:''}
  ${m&&m.status==='angenommen'?`<div class="jst ok"><span>🎉</span><div><b>Du bist dabei!</b><small>Event-Chat und Schichtplan findest du jetzt in der App. Wenn du doch nicht kannst, schreib Mathis oder Flo im Chat.</small></div></div>`:''}
+ ${m&&m.status==='angenommen'?abwForm(j,D):''}
  ${m&&m.status==='abgelehnt'?`<div class="jst"><span>🙏</span><div><b>Diesmal hat es nicht gepasst</b><small>Danke für deine Bewerbung – beim nächsten Event klappt's bestimmt.</small></div></div>`:''}
  ${m&&m.status==='offen'?`<div class="jst wait"><span>⏳</span><div><b>Bewerbung ist raus</b><small>Mathis und Flo melden sich – du bekommst eine Mitteilung.</small></div></div>`:''}
  ${form?`<div class="stdf">
@@ -3745,6 +3755,7 @@ function vMaEvPage(){
  ${tile('hyg','shield','Hygiene-Kontrolle','Temperaturen und dein Nachweis')}
  ${tile('prep','p_sosse','Vorbereiten',V&&V.items?V.items.length+' Sachen · '+when(V.ts):'Noch keine Liste')}
  ${tile('waste','trash','Entsorgt','Was weggeworfen wurde')}
+ <button class="evtile" data-act="abwopen" data-v="${esc(ev)}">${icon('alert',30)}<b>Kann nicht</b><span>Abwesenheit beantragen</span></button>
  </div>
  <label class="evup">${ui.cam}<span><b>Fotos & Videos hochladen</b><small>Für unseren Insta-Kanal</small></span><input type="file" accept="image/*,video/*" multiple data-insf="1" hidden></label></div>`;
 }
@@ -4014,6 +4025,10 @@ app.addEventListener('click',ev=>{
   case'lohnopen':S.hr=1;S.hrv='lohn';S.hrFrom='home';hrLoadMe(true);render();window.scrollTo(0,0);break;
   case'hrform':S.hrFrom='home';S.hr=1;S.hrv='form';hrLoadMe(true);render();window.scrollTo(0,0);break;
   case'dsaccept':{if(!S.dsok)break;t.disabled=true;(async()=>{try{for(const k of ['ds','regeln'])await api('/rest/v1/hr_consents',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind:k,version:HRV[k],given:true})});for(const[k,g]of[['foto_int',!!S.dsfi],['foto_pub',!!S.dsfp]])await api('/rest/v1/hr_consents',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind:k,version:HRV.foto,given:g})});await hrLoadMe(true);toast('Danke!');render();window.scrollTo(0,0)}catch(e){toast('Ging gerade nicht – bitte nochmal');t.disabled=false}})();break}
+  case'abwopen':S.jobs=1;S.job=v;S.jd=null;S.abw=null;jobsLoad(true);render();window.scrollTo(0,0);break;
+  case'abwday':if(S.abw){S.abw.d=v;render()}break;
+  case'abwsend':{const A=S.abw;if(!A||!A.d)break;t.disabled=true;(async()=>{try{await fn('claudi',{messages:[{role:'user',content:'-'}],abw:{ev:A.ev,d:A.d,grund:A.grund||''}},1);toast('Antrag geschickt – du bekommst eine Mitteilung ✓');DB.ma_abwesend=DB.ma_abwesend||{list:[]};DB.ma_abwesend.list=[{id:'tmp',ev:A.ev,d:A.d,status:'offen'}].concat(DB.ma_abwesend.list||[]);S.abw={ev:A.ev,d:'',grund:''};render()}catch(e){toast('Ging gerade nicht – bitte nochmal');t.disabled=false}})();break}
+  case'abwja':abwDecide(v,'ja');break;case'abwnein':abwDecide(v,'nein');break;
   case'mvja':mvDecide(v,'ja');break;case'mvnein':mvDecide(v,'nein');break;
   case'cldclose':S.tab='';CL.home=false;render();window.scrollTo(0,0);break;
   case'pushgate':enablePush();break;case'pushre':render();break;
@@ -4931,6 +4946,9 @@ function planBtn(){const tk=todayK(),w=tdWho()||'beide',n=planItems(tk,addD(tk,6
 function vorList(){return (((DB.vorschlaege||{}).list)||[]).filter(x=>x&&x.id&&x.t)}
 function vorOpen(){return vorList().filter(x=>!x.status)}
 // Ideen vom Team (Mathis 31.12.): Mitarbeiter schicken über Claudi Verbesserungsvorschläge → hier annehmen/ablehnen
+function abwCard(){const L=((DB.ma_abwesend||{}).list||[]).filter(v=>v.status==='offen');if(!L.length)return'';
+ return `<div class="grp"><span>Abwesenheiten</span><span>${L.length}</span></div><div class="box">${L.slice(0,8).map(v=>`<div class="mvi"><b>${esc(String(v.von||'').split(' ')[0]||'Mitarbeiter')} · ${esc(v.evn||stName(v.ev))}</b><span>kann am ${esc(dkLabel(v.d))} nicht${v.grund?' – „'+esc(v.grund)+'“':''}</span><small>${esc(when(Date.parse(v.ts)))}</small><div class="mvb"><button class="btn ghost" data-act="abwnein" data-v="${esc(v.id)}">Geht nicht</button><button class="btn" data-act="abwja" data-v="${esc(v.id)}">Genehmigen</button></div></div>`).join('')}</div>`}
+async function abwDecide(id,st){const A=DB.ma_abwesend||{list:[]},v=(A.list||[]).find(x=>x.id===id);if(!v)return;v.status=st;render();try{await fn('claudi',{messages:[{role:'user',content:'-'}],decideAbw:{id,status:st}},1);toast((st==='ja'?'Genehmigt':'Abgelehnt')+' – '+String(v.von||'').split(' ')[0]+' bekommt Bescheid')}catch(e){v.status='offen';render();toast('Ging gerade nicht – bitte nochmal')}}
 function mvCard(){const L=((DB.ma_vorschlaege||{}).list||[]).filter(v=>v.status==='offen');if(!L.length)return'';
  return `<div class="grp"><span>Ideen vom Team</span><span>${L.length}</span></div><div class="box">${L.slice(0,6).map(v=>`<div class="mvi"><b>${esc(String(v.von||'').split(' ')[0]||'Mitarbeiter')}</b><span>${esc(v.text)}</span><small>${esc(when(Date.parse(v.ts)))}</small><div class="mvb"><button class="btn ghost" data-act="mvnein" data-v="${esc(v.id)}">Ablehnen</button><button class="btn" data-act="mvja" data-v="${esc(v.id)}">Annehmen</button></div></div>`).join('')}</div>`}
 async function mvDecide(id,st){const V=DB.ma_vorschlaege||{list:[]},v=(V.list||[]).find(x=>x.id===id);if(!v)return;v.status=st;render();try{await fn('claudi',{messages:[{role:'user',content:'-'}],decide:{id,status:st}},1);toast(st==='ja'?'Angenommen – steht jetzt in eurem ToDo, '+String(v.von||'').split(' ')[0]+' bekommt Bescheid':'Abgelehnt – '+String(v.von||'').split(' ')[0]+' bekommt Bescheid')}catch(e){v.status='offen';render();toast('Ging gerade nicht – bitte nochmal')}}
@@ -5073,6 +5091,7 @@ function vOverview(){
  ${heuteBtn()}
  ${planBtn()}
  ${vorBtn()}
+ ${abwCard()}
  ${mvCard()}
  ${pushRow()}
  ${codeHint()}
@@ -5469,7 +5488,7 @@ function vStunden(){
  ${ks.map(row).join('')||'<p class="meta" style="text-align:center;padding:14px 0">Noch keine Schichten in diesem Monat.</p>'}
  <p class="meta">Schichten der letzten ${STD_DAYS} Tage kannst du antippen und ändern – ältere sind abgeschlossen (🔒). Deine Stunden sehen nur Mathis und Flo.</p></div>`;
 }
-function vStdTab(){const t=(AUTH&&AUTH.tm)||'';if(t)S.st=t;return vStunden()+`<div class="wrap">${typeof lohnCard==='function'?lohnCard():''}${typeof docsCard==='function'?docsCard():''}</div>`}
+function vStdTab(){const t=(AUTH&&AUTH.tm)||'';if(t)S.st=t;return vStunden()}
 function clkFmt(ms){const t=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(t/3600))+':'+p2(Math.floor(t%3600/60))+':'+p2(t%60)}
 setInterval(()=>{try{const el=document.getElementById('clkt');if(!el)return;const z=(DB.zeit||{})[S.st];const c=z&&z.clk;if(!c||!c.start)return;el.textContent=clkFmt(Date.now()-c.start-clkPauseMs(c,Date.now()))}catch(e){}},1000);
 function clkAct(a,v){const id=S.st,z=DB.zeit[id]||(DB.zeit[id]={e:{}});z.e=z.e||{};const now=clkNow();
@@ -6154,6 +6173,7 @@ app.addEventListener('change',ev=>{const t=ev.target;
  if(t.dataset.zimg&&t.files&&t.files[0]){const n=t.dataset.zimg,k=zslug(n);readImg(t.files[0],1400,.7,url=>{DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},(DB.zert||{})[k]||{},{n,img:url,ts:Date.now()})});save();toast('Nachweis gespeichert')});return}
  if(t.dataset.insf&&t.files&&t.files.length){const f=[...t.files];t.value='';insUpload(f);return}
  if(t.dataset.insnote){S.insnote=t.value;return}
+ if(t.dataset.abwg&&S.abw){S.abw.grund=t.value;return}
  if(t.dataset.dsok!==undefined){S.dsok=t.checked;render();return}
  if(t.dataset.dsfi!==undefined){S.dsfi=t.checked;return}
  if(t.dataset.dsfp!==undefined){S.dsfp=t.checked;return}

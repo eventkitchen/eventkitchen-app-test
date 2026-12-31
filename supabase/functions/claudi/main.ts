@@ -94,6 +94,12 @@ async function runMa(name: string, x: any, who: string, uid: string): Promise<st
   }
   return "nicht erlaubt";
 }
+async function decideAbw(d: any, who: string) {
+  const A = (await kvGet("ma_abwesend")) || { list: [] }; const v = (A.list || []).find((y: any) => y.id === d.id); if (!v) return { ok: false };
+  v.status = d.status === "ja" ? "ja" : "nein"; v.entschieden = nowIso(); v.von_chef = who; await kvSet("ma_abwesend", A);
+  if (v.uid) await note([v.uid], v.status === "ja" ? "✅ Abwesenheit genehmigt" : "Abwesenheit nicht möglich", `${v.evn}, ${String(v.d).slice(8, 10)}.${String(v.d).slice(5, 7)}.: ` + (v.status === "ja" ? `${who} hat zugestimmt.` : `${who} braucht dich an dem Tag – meld dich bei Fragen im Chat.`), "./", "abwd-" + v.id);
+  return { ok: true, status: v.status };
+}
 async function decide(d: any, who: string) {
   const V = (await kvGet("ma_vorschlaege")) || { list: [] }; const v = (V.list || []).find((y: any) => y.id === d.id); if (!v) return { ok: false };
   v.status = d.status === "ja" ? "ja" : "nein"; v.entschieden = nowIso(); v.von_chef = who; if (d.antwort) v.antwort = String(d.antwort).slice(0, 300);
@@ -128,6 +134,18 @@ Deno.serve(async (req) => {
     if (!msgs.length || msgs[msgs.length - 1].role !== "user") return json({ error: "bad" }, 400);
     const ev = typeof b.ev === "string" && /^(lev|man|lin|ev\d{4})$/.test(b.ev) ? b.ev : "";
     if (b.decide && chef) return json(await decide(b.decide, who));
+    if (b.decideAbw && chef) return json(await decideAbw(b.decideAbw, who));
+    if (b.abw && !chef) {
+      // Abwesenheitsantrag (Mathis 31.12.): Mitarbeiter kann an einem Tag eines Events doch nicht
+      const x = b.abw || {}; const d = String(x.d || ""); const ev = String(x.ev || "");
+      if (!/^\d{4}-\d\d-\d\d$/.test(d) || !/^(lev|man|lin|ev\d{4})$/.test(ev)) return json({ error: "bad" }, 400);
+      const A = (await kvGet("ma_abwesend")) || { list: [] }; const first = String(p.name || "").split(" ")[0] || "Mitarbeiter";
+      const evN = (((await kvGet("events"))?.list || []) as any[]).find((e: any) => e.id === ev)?.n || ev;
+      A.list = [{ id: "ab" + Date.now().toString(36), uid: user.id, von: p.name || "", ev, evn: evN, d, grund: String(x.grund || "").slice(0, 300), ts: nowIso(), status: "offen" }, ...(A.list || [])].slice(0, 300);
+      await kvSet("ma_abwesend", A);
+      await note("chef", "🙋 Abwesenheit: " + first, `${evN}, ${d.slice(8, 10)}.${d.slice(5, 7)}.${x.grund ? " – " + String(x.grund).slice(0, 80) : ""}`, "./?tab=uebersicht", "abw-" + user.id.slice(0, 8));
+      return json({ ok: true });
+    }
     if (!chef) {
       // Mitarbeiter/Manager: nur eigene Events, sichere Felder
       const mem = ((await rq(`event_members?select=ev&uid=eq.${encodeURIComponent(user.id)}`)) as any[]).map((x) => x.ev);
