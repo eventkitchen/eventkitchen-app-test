@@ -43,8 +43,15 @@ main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 .tabbar .wrap{display:grid}
 .tabbar button{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:500;color:light-dark(#8E8E93,#8E8E93);position:relative;letter-spacing:0}
 .tabbar button[aria-current=page]{color:var(--em)}
-.tabbar button.tbc{overflow:visible}.tabbar button.tbc svg{box-sizing:content-box;width:28px;height:28px;padding:15px;margin-top:-30px;border-radius:50%;color:#fff;background:linear-gradient(145deg,#FF9F45,#E8590C);box-shadow:0 6px 18px rgba(232,89,12,.38),0 0 0 4px var(--bg)}
-.tabbar button.tbc span{margin-top:2px}.tabbar button.tbc[aria-current=page] svg{background:linear-gradient(145deg,#FFB061,#D9480F)}
+.tabbar button.tbc{overflow:visible}
+.tbo{position:relative;display:grid;place-items:center;width:54px;height:54px;margin-top:-24px;border-radius:50%;overflow:hidden;isolation:isolate;box-shadow:0 5px 16px rgba(240,123,30,.32),0 0 0 4px var(--bg)}
+.tbo::before{content:'';position:absolute;inset:-30%;z-index:-1;background:conic-gradient(from 0deg,#F07B1E,#FFB066,#FFF3E4,#FF9F45,#F07B1E,#FFD3A6,#FFFFFF,#F98A2C,#F07B1E);animation:tbspin 14s linear infinite}
+.tbo::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.0) 40%,rgba(255,255,255,.35) 62%,rgba(255,255,255,0) 80%);animation:clflow 6s ease-in-out infinite}
+@keyframes tbspin{to{transform:rotate(360deg)}}
+.tbi{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff 0%,#FFF8F0 60%,#FFE9D2 100%);color:#E8690F;box-shadow:0 1px 5px rgba(180,80,20,.18);animation:clmid 6s ease-in-out infinite}
+.tbi svg{width:18px;height:18px}.tabbar button.tbc>span:not(.tbo){margin-top:3px}
+.tabbar button.tbc[aria-current=page] .tbo{box-shadow:0 5px 20px rgba(240,123,30,.5),0 0 0 4px var(--bg)}
+@media (prefers-reduced-motion:reduce){.tbo::before,.tbo::after,.tbi{animation:none}}
 .tabbar .dot{position:absolute;top:3px;left:calc(50% + 7px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;padding:0 5px;font-style:normal}
 .hero{margin:14px 4px 4px}
 .hero h2{font-size:34px;font-weight:700;line-height:1.1;margin:0;letter-spacing:.01em}
@@ -498,6 +505,8 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .clring{position:relative;width:232px;height:232px;margin:8px auto 4px}.clrg{position:absolute;inset:0;border-radius:50%;padding:0;background:none}.clrg svg{display:block;filter:drop-shadow(0 10px 24px rgba(240,123,30,.25))}
 .clmc{position:absolute;left:50%;top:50%;width:146px;height:146px;margin:-73px 0 0 -73px;border-radius:50%;background:var(--card);color:var(--em);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .clmc:active,.clrg:active{transform:scale(.97)}
+.stdkal{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:0;border-radius:16px;padding:14px;margin:16px 0 4px;font:inherit;color:inherit}.stdkal>span:first-child{font-size:26px}.stdkal>span:nth-child(2){flex:1;display:flex;flex-direction:column}.stdkal small{color:var(--mute);font-size:14px;line-height:1.3}
+.stdkal .sw{flex:none;width:51px;height:31px;border-radius:16px;background:var(--soft);position:relative;transition:background .2s}.stdkal .sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}.stdkal .sw.on{background:#34C759}.stdkal .sw.on::after{transform:translateX(20px)}
 .skring{margin-top:4px}.skring .clrg{pointer-events:none}.skmc{border:0;font:inherit;cursor:pointer}.skmc:disabled{opacity:.55}
 .skin{display:flex;flex-direction:column;align-items:center;gap:2px}.skic{font-size:40px;line-height:1;color:#F07B1E;margin-left:6px}.skin small{font-size:14px;font-weight:600;color:#B4581A;letter-spacing:.3px}
 .sktime{font-size:27px;font-weight:700;font-variant-numeric:tabular-nums;color:#B4501A;letter-spacing:-.3px}
@@ -1112,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231329000';
+const BUILD='20261231333000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2607,7 +2616,7 @@ function hrCard(){
 function vHrScreen(){
  hrLoadMe();const me=HR.me,v=S.hrv||'';
  const back=!v&&S.nv==='doc'?'':`<button class="ib" data-act="${v?'hrback':'hrclose'}" aria-label="zurück">${ui.back}</button>`;
- const title={ds:'Datenschutz & Fotos',lohn:'Lohnabrechnungen',form:'Personalfragebogen',ds:'Datenschutz',regeln:'App-Regeln',foto:'Fotos',rv:'Rentenversicherung'}[v]||'Deine Unterlagen';
+ const title={ds:'Datenschutz & Fotos',lohn:'Lohnabrechnungen',form:'Personalfragebogen',ds:'Datenschutz',regeln:'App-Regeln',foto:'Fotos',rv:'Rentenversicherung'}[v]||'Unterlagen';
  if(!me)return top(title,'',back)+`<main><div class="wrap"><div class="empty"><p>wird geladen …</p></div></div></main>`;
  const body=v==='lohn'?vHrLohn(me):v==='form'?vHrForm(me):v==='ds'?vHrText('ds',TXT_DS,'Gelesen')+'<div class="grp"><span>Fotos & Videos</span><span>freiwillig</span></div>'+vHrFoto(me):v==='regeln'?vHrText('regeln',TXT_REG,'Gelesen und einverstanden'):v==='foto'?vHrFoto(me):v==='rv'?vHrRv(me):vHrHome(me);
  return top(title,'',back)+`<main><div class="wrap">${body}</div></main>`;
@@ -3701,7 +3710,7 @@ function navCur(){
 function navBar2(){
  const n=typeof chatUnread==='function'?chatUnread():0,chef=isChefV(),cur=navCur();
  const items=chef?[['uebersicht','Übersicht',NI.home],['chat','Chat',NI.chat,n],['events','Events',NI.events],['zahlen','Zahlen',NI.zahlen],['mehr','Mehr',NI.mehr]]
-  :[['chat','Chat',NI.chat,n],['std','Stunden',NI.std],['home','Übersicht',NI.home,0,1],['doc','Unterlagen',NI.doc],['kal','Kalender',NI.kal]];
+  :[['chat','Chat',NI.chat,n],['std','Stunden',NI.std],['home','Start','<span class="tbo"><span class="tbi"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3.5 10.5 12 3.5l8.5 7\"/><path d=\"M5.5 9v10.5h13V9\"/><path d=\"M10 19.5v-5h4v5\"/></svg></span></span>',0,1],['doc','Unterlagen',NI.doc],['kal','Kalender',NI.kal]];
  return `<nav class="tabbar ${items.length>4?'t5':''}"><div class="wrap" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([k,l,ic,b,c])=>`<button data-act="nv" data-v="${k}" ${c?'class="tbc"':''} ${cur===k?'aria-current="page"':''}>${ic}<span>${l}</span>${b?`<i class="dot">${b>99?'99+':b}</i>`:''}</button>`).join('')}</div></nav>`;
 }
 function navGo(k){
@@ -3711,6 +3720,7 @@ function navGo(k){
  else if(k==='insta'){S.chats=1;S.chat=null;S.chatNew=0;S.ctab='feed';if(typeof feedLoad==='function')feedLoad()}
  else{
   S.chats=0;S.chat=null;S.chatNew=0;
+  if(!chef){S.jobs=0;S.job=null;S.pdf=0;S.wk=0;if(S.tab==='claudi')S.tab=''}
   if(chef){if(S.asChef)Object.assign(S,{role:'chef',st:null,asChef:0,draft:{},ab:null,abSent:false,pp:null,ledit:false,ladd:false});Object.assign(S,{detail:null,plan:null,hyg:null,rz:null,tab:k})}
   else if(k==='doc'){S.nv='doc';S.ins=0;S.hr=1;S.hrv='';S.hrFrom='';if(typeof hrLoadMe==='function')hrLoadMe(true)}
   else{S.nv=k;S.ins=0;S.hr=0;if(k==='home'||k==='std'){S.evIn=0;S.mev=null;S.msub=null;S.stdHome=0;if(k==='std'){S.stdSt=S.st;S.st=AUTH&&AUTH.tm||S.st;S.mf=null}else if(S.role==='ma'){S.st=AUTH&&AUTH.tm||S.st}}}
@@ -3837,6 +3847,8 @@ function kalData(){
   for(let k=p.from,i=0;k<=p.to&&i<400;k=addD(k,1),i++){if((p.off||[]).includes(k))continue;add(k,{t:'ev',id,n:stName(id),ort:e.ort||'',ap,first:k===p.from,last:k===p.to,open:openOn(id,kd(k))})}});
  const me=AUTH&&AUTH.nm||S.maName||'',tm=AUTH&&AUTH.tm||'';
  if(!chef||S.role==='stand')for(const ev in DB.schicht||{})shiftsOf(ev).forEach(x=>{if((tm&&x.tm===tm)||(!x.tm&&me&&x.n===me))add(x.d,{t:'sh',id:ev,n:stName(ev),b:x.b,e:x.e,pa:x.pa,tx:x.t||''})});
+ // Gearbeitete Schichten im Kalender (Mathis 31.12.): nur Mitarbeiter, nur wenn selbst eingeschaltet
+ if(!chef&&tm){const Z=(DB.zeit||{})[tm];if(Z&&Z.kal)for(const k in Z.e||{}){const x=Z.e[k];if(x&&x.b&&x.e)add(k,{t:'wk',id:x.st||'',n:x.st?stName(x.st):'Arbeit',b:x.b,e:x.e,pa:x.pa,h:hoursOf(x.b,x.e,x.pa)})}}
  if(chef)for(const ev in DB.schicht||{})shiftsOf(ev).forEach(x=>{const L=D[x.d];const it=L&&L.find(y=>y.t==='ev'&&y.id===ev);if(it)it.ppl=(it.ppl||0)+1});
  return D;
 }
@@ -3844,8 +3856,8 @@ function vKal(){
  const tk=todayK(),D=kalData(),sel=S.ksel||tk,ym=S.kym||tk.slice(0,7),y=+ym.slice(0,4),m=+ym.slice(5,7);
  const first=new Date(y,m-1,1),start=addD(dk(first),-((first.getDay()+6)%7)),cells=[];
  for(let i=0;i<42;i++){const k=addD(start,i);if(i>=35&&k.slice(0,7)!==ym)break;cells.push(k)}
- const dots=k=>{const L=D[k]||[];const ids=[...new Set(L.map(x=>x.t==='sh'?'#sh':x.id))].slice(0,3);return ids.map(id=>`<em style="background:${id==='#sh'?'var(--red)':evColor(id)}"></em>`).join('')};
- const item=x=>x.t==='sh'?`<div class="ki" style="--evc:var(--red)"><span class="kb"></span><span class="kt"><b>Schicht · ${esc(x.n)}</b><span>${esc(x.tx||'')}${+x.pa?(x.tx?' · ':'')+(+x.pa)+' Min. Pause':''}</span></span><span class="kz">${esc(x.b)}<br>${esc(x.e)}</span></div>`
+ const dots=k=>{const L=D[k]||[];const ids=[...new Set(L.map(x=>x.t==='sh'?'#sh':x.t==='wk'?'#wk':x.id))].slice(0,3);return ids.map(id=>`<em style="background:${id==='#sh'?'var(--red)':id==='#wk'?'#2F9E44':evColor(id)}"></em>`).join('')};
+ const item=x=>x.t==='wk'?`<div class="ki" style="--evc:#2F9E44"><span class="kb"></span><span class="kt"><b>✓ Gearbeitet · ${esc(x.n)}</b><span>${fmt(x.h,2)} h${+x.pa?' · '+(+x.pa)+' Min. Pause':''}</span></span><span class="kz">${esc(x.b)}<br>${esc(x.e)}</span></div>`:x.t==='sh'?`<div class="ki" style="--evc:var(--red)"><span class="kb"></span><span class="kt"><b>Schicht · ${esc(x.n)}</b><span>${esc(x.tx||'')}${+x.pa?(x.tx?' · ':'')+(+x.pa)+' Min. Pause':''}</span></span><span class="kz">${esc(x.b)}<br>${esc(x.e)}</span></div>`
   :`<div class="ki ${x.ap?'ap':''}" style="--evc:${evColor(x.id)}"><span class="kb"></span><span class="kt"><b>${esc(x.n)}${x.ap?' (Bewerbung)':''}</b><span>${[x.ort,x.first?'Start':x.last?'letzter Tag':'',x.open===false?'Ruhetag':'',x.ppl?x.ppl+' eingeplant':''].filter(Boolean).map(esc).join(' · ')}</span></span><span class="kz">ganztägig</span></div>`;
  const L=(D[sel]||[]).slice().sort((a,b)=>a.t===b.t?0:a.t==='ev'?-1:1);
  const up=[];for(let i=1,k=addD(tk,1);i<=45&&up.length<8;i++,k=addD(k,1)){(D[k]||[]).filter(x=>x.t==='sh'||x.first).forEach(x=>up.push([k,x]))}
@@ -5510,6 +5522,7 @@ function vStunden(){
  return `<div class="wrap"><div class="hero"><h2>Stunden</h2><p>${hNow?fmt(hNow,1)+' Stunden im '+esc(mon):'Noch keine Stunden im '+esc(mon)}</p></div>${chk?'':clockCard(z,hNow,mon)}${form}
  <div class="grp"><span>Deine Schichten</span></div><div class="stdm"><button class="stdmb" data-act="mfym" data-v="-1">‹</button><div><b>${MONS[mm-1]} ${yy}</b><small>${ks.length} ${ks.length===1?'Schicht':'Schichten'} · ${fmt(sum,2)} h</small></div><button class="stdmb" data-act="mfym" data-v="1" ${ymS>=ym?'disabled':''}>›</button></div>
  ${ks.map(row).join('')||'<p class="meta" style="text-align:center;padding:14px 0">Noch keine Schichten in diesem Monat.</p>'}
+ ${S.role!=='chef'?`<button class="stdkal" data-act="stdkal"><span>📅</span><span><b>Schichten im App-Kalender zeigen</b><small>Deine fertigen Schichten erscheinen dann grün in deinem Kalender – nur bei dir.</small></span><i class="sw ${z.kal?'on':''}"></i></button>`:''}
  <p class="meta">Schichten der letzten ${STD_DAYS} Tage kannst du antippen und ändern – ältere sind abgeschlossen (🔒). Deine Stunden sehen nur Mathis und Flo.</p></div>`;
 }
 function vStdTab(){const t=(AUTH&&AUTH.tm)||'';if(t)S.st=t;return vStunden()}
@@ -5835,6 +5848,8 @@ function render(){
   else if(S.hyg)h=top('Hygiene-Nachweise',stName(S.hyg),`<button class="ib" data-act="hygclose" aria-label="zurück">${ui.back}</button>`)+`<main>${vHyg(S.hyg)}</main>`;
   else h=top('Event Kitchen','Chef-Zugang')+`<main>${S.tab==='kz'?vKZ():S.tab==='stat'?vStat():S.tab==='events'?vEvents():S.tab==='team'?vTeam():vOverview()}</main>`+nav([['uebersicht','Übersicht',ui.grid],['stat','Statistik',ui.stat],['events','Events',ui.cal],['team','Team',ui.team],['kz','Kennzahlen',ui.chart]]);
  }
+ // Leiste unten für Mitarbeiter immer sichtbar (Mathis 31.12.)
+ if(S.role&&!isChefV()&&!S.chat&&S.tab!=='claudi'&&h.indexOf('class="tabbar')<0&&!(typeof dsGateOn==='function'&&dsGateOn())&&!(typeof pushGateOn==='function'&&pushGateOn())&&typeof navBar2==='function')h+=navBar2();
  if(S.zv){const z=(DB.zert||{})[S.zv];if(z)h+=`<div class="zov" data-act="zclose"><b>${esc(z.n||'')}${z.d?' · Belehrung vom '+dLong(z.d):''}</b><img src="${z.img}" alt="Hygiene-Nachweis"><button data-act="zclose">Schließen</button></div>`}
  if(S.newVer)h+=`<button class="updbar" data-act="reload">Neue Version da – antippen zum Laden</button>`;
  if(S.cfm)h+=vCfm();
@@ -5956,6 +5971,7 @@ app.addEventListener('click',ev=>{
   case'mfpa':S.mf.pa=+v;render();break;
   case'mfnew':S.mf=null;render();break;
   case'mfedit':{const x=((DB.zeit[S.st]||{}).e||{})[v];if(x&&!stdEditable(v)){toast('Diese Schicht ist abgeschlossen (älter als '+STD_DAYS+' Tage)');break}if(x){S.mf={k:v,st:x.st,b:x.b,e:x.e,pa:+x.pa||0,orig:v};window.scrollTo(0,0);render()}break}
+  case'stdkal':{const id=S.st;if(!id)break;const z=DB.zeit[id]||(DB.zeit[id]={e:{}});z.kal=!z.kal;save();toast(z.kal?'Deine Schichten stehen jetzt im Kalender':'Aus – Schichten nicht mehr im Kalender');render();break}
   case'mfym':{const[y,m]=(S.mym||todayK().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+(+v),1);S.mym=d.getFullYear()+'-'+p2(d.getMonth()+1);render();break}
   case'mfsave':{const F=S.mf,id=S.st;if(!F)break;if(!F.k){toast('Bitte Datum wählen');break}if(!stdEditable(F.k)||(F.orig&&!stdEditable(F.orig))){toast('Eintragen und Ändern geht nur bis '+STD_DAYS+' Tage zurück – bitte Mathis oder Flo Bescheid geben');break}if(F.k>todayK()){toast('Das Datum liegt in der Zukunft');break}if(!F.st){toast('Bitte auswählen, wo du warst');break}if(!F.b||!F.e||hoursOf(F.b,F.e,F.pa)<=0){toast('Bitte Beginn, Ende und Pause prüfen');break}
    const z=DB.zeit[id]||(DB.zeit[id]={e:{}});z.e=z.e||{};if(z.e[F.k]&&F.orig!==F.k){toast('Für diesen Tag gibt es schon einen Eintrag – unten antippen zum Ändern');break}
