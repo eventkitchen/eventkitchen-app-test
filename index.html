@@ -375,6 +375,7 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .jobf{display:grid;gap:8px;margin-top:14px}.jobf>*{display:grid;grid-template-columns:30px 1fr;column-gap:8px;align-items:center;background:rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;color:#fff;text-decoration:none}.jobf span{grid-row:span 2;font-size:22px}.jobf b{font-size:16px}.jobf small{font-size:13px;opacity:.9}
 .jst{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:14px;margin:12px 0 0}.jst>span{font-size:30px}.jst b{display:block;font-size:17px}.jst small{color:var(--mute);font-size:14px}.jst.ok{box-shadow:0 0 0 2px var(--pine)}.jst.wait{box-shadow:0 0 0 2px var(--sun)}
 .jall{display:block;width:100%;border:0;border-radius:14px;background:var(--soft);padding:12px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);margin-bottom:8px;cursor:pointer}.jall.on{background:var(--em);color:#fff}.jdays{margin-bottom:4px}
+.jun{background:var(--card);border-radius:16px;padding:14px;margin:18px 0 10px;box-shadow:0 0 0 2px color-mix(in srgb,var(--sun) 60%,transparent)}.jun b{display:block;font-size:17px}.jun small{color:var(--mute);font-size:14px;line-height:1.35}
 .dcc.ok{background:linear-gradient(135deg,#7a8a3a,#3e4a1c)}.dcbg{position:absolute;right:-6px;top:-10px;font-size:78px;opacity:.22;line-height:1}
 .dcc h3{margin:2px 0 2px;font-size:20px}.dcbar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin:12px 0 12px;overflow:hidden}.dcbar i{display:block;height:100%;background:#fff;border-radius:3px;transition:width .5s}
 .dcg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1102,7 +1103,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231318000';
+const BUILD='20261231320000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2321,22 +2322,23 @@ function vJobsScreen(){
 function vJobs(J){
  if(!J)return `<div class="wrap"><div class="empty"><p>wird geladen …</p></div></div>`;
  if(!J.length)return `<div class="wrap"><div class="empty">${icon('cal',56)}<h3>Gerade nichts ausgeschrieben</h3><p>Sobald wir Mitarbeiter für ein Event suchen, siehst du es hier und bekommst eine Mitteilung.</p></div></div>`;
- const months={},und=[];J.forEach(j=>{if(j.from){const k=j.from.slice(0,7);(months[k]=months[k]||[]).push(j)}else und.push(j)});
+ const JF=J.filter(j=>j.conf),JU=J.filter(j=>!j.conf);const months={},und=[];JF.forEach(j=>{if(j.from){const k=j.from.slice(0,7);(months[k]=months[k]||[]).push(j)}else und.push(j)});
  const emo=j=>{const t=(j.n||'').toLowerCase();return /weihnacht|advent|christkind|hafenweihnacht/.test(t)?'🎄':/festival|open ?air|rock|reggae|breeze|forest|leaves|sea you|liebe|szene|jam|pop|summer/.test(t)?'🎶':/stadtfest|kirmes|volksfest|mess|seehasen|rutenfest/.test(t)?'🎡':/street ?food|schlemmer/.test(t)?'🍕':'🔥'};
  const row=j=>{const d=j.from?new Date(+j.from.slice(0,4),+j.from.slice(5,7)-1,+j.from.slice(8,10)):null,n=+j.need||0,free=n?Math.max(0,n-(+j.taken||0)):null,mt=jobMineTag(j.mine);
   const tags=[j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt',free!==null?(free?'noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'):''].filter(Boolean);
   return `<button class="jobc" style="--jc:${typeof evColor==='function'?evColor(j.id):'#e8590c'}" data-act="jobopen" data-v="${esc(j.id)}"><span class="je">${emo(j)}</span>${d?`<span class="jd"><b>${d.getDate()}</b><small>${MONS[d.getMonth()].slice(0,3)}</small></span>`:'<span class="jd"><b>?</b><small>Termin</small></span>'}<h3>${esc(j.n||'Event')}</h3><div class="jm">${esc(j.ort||'')}</div>
   <div class="jr"><span class="jt">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</span><span class="jb">${mt?'Ansehen':'Bewerben'}</span></div>${mt?`<div style="margin-top:8px">${mt}</div>`:''}</button>`};
  const nMine=J.filter(j=>j.mine&&j.mine.status!=='zurueck').length;
- return `<div class="wrap"><div class="jobhero"><h2>Sei dabei! 🔥</h2><p>${J.length} ${J.length===1?'Event sucht':'Events suchen'} Leute für unser Team. Tippe auf ein Event, wähl deine Tage – fertig. ${nMine?'Du hast dich schon für '+nMine+' beworben.':'Du entscheidest selbst, wann du kannst.'}</p></div>
+ return `<div class="wrap"><div class="jobhero"><h2>Sei dabei! 🔥</h2><p>${J.length} ${J.length===1?'Event sucht':'Events suchen'} Leute für unser Team. Tippe auf ein Event und bewirb dich – fertig. ${nMine?'Du hast dich schon für '+nMine+' beworben.':'Du entscheidest selbst, wann du kannst.'}</p></div>
  ${Object.keys(months).sort().map(k=>`<div class="grp"><span>${MONS[+k.slice(5)-1]} ${k.slice(0,4)}</span><span>${months[k].length}</span></div>${months[k].map(row).join('')}`).join('')}
  ${und.length?`<div class="grp"><span>Termin folgt</span></div>${und.map(row).join('')}`:''}
+ ${JU.length?`<div class="jun"><b>🤞 Noch unsicher</b><small>Hier warten wir noch auf die Zusage vom Veranstalter. Du kannst dich trotzdem schon bewerben – kommt die Zusage, bist du direkt eingeplant und bekommst eine Mitteilung.</small></div>${JU.slice().sort((a,b)=>(a.from||'9')<(b.from||'9')?-1:1).map(row).join('')}`:''}
  <p class="meta">„ca.“ = Termin noch ungefähr.</p></div>`;
 }
 function vJob(j){
  // Neu (Mathis 31.12.): nur was Mitarbeiter wirklich brauchen – Ort, Datum, Tage, freie Plätze. Kein Veranstalter, keine Quelle, kein „zugesagt“.
  const m=j.mine,n=+j.need||0,free=n?Math.max(0,n-(+j.taken||0)):null,D=jobDays(j);
- const F=S.jd&&S.jd.id===j.id?S.jd:(S.jd={id:j.id,days:m&&m.status!=='zurueck'?(m.days||[]).slice():[],note:m?m.note||'':''});
+ const F=S.jd&&S.jd.id===j.id?S.jd:(S.jd={id:j.id,days:[],note:m?m.note||'':''});F.days=[];
  const form=!m||m.status==='offen'||m.status==='zurueck';
  const nd=D.length||(j.from&&j.to?Math.round((Date.parse(j.to)-Date.parse(j.from))/864e5)+1:1);
  const wd=k=>WD[new Date(k+'T12:00:00').getDay()].slice(0,2);
@@ -2346,12 +2348,12 @@ function vJob(j){
   <div class="jobf"><div><span>📅</span><b>${esc(dt)}</b><small>${nd} ${nd===1?'Tag':'Tage'}${j.est?' · Termin noch ungefähr':''}</small></div>
   ${j.ort?`<a href="https://maps.apple.com/?q=${encodeURIComponent(j.ort)}" target="_blank" rel="noopener"><span>📍</span><b>${esc(j.ort)}</b><small>in Karten öffnen</small></a>`:''}
   <div><span>👥</span><b>${free!==null?(free?'Noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll'):'Leute gesucht'}</b><small>${free===0?'Warteliste – trotzdem bewerben':n?n+' insgesamt':'meld dich einfach'}</small></div></div></div>
+ ${!j.conf?`<div class="jst wait"><span>🤞</span><div><b>Noch unsicher</b><small>Wir warten noch auf die Zusage vom Veranstalter. Bewirb dich ruhig schon – kommt die Zusage, bist du eingeplant und bekommst eine Mitteilung.</small></div></div>`:''}
  ${m&&m.status==='angenommen'?`<div class="jst ok"><span>🎉</span><div><b>Du bist dabei!</b><small>Event-Chat und Schichtplan findest du jetzt in der App. Wenn du doch nicht kannst, schreib Mathis oder Flo im Chat.</small></div></div>`:''}
  ${m&&m.status==='abgelehnt'?`<div class="jst"><span>🙏</span><div><b>Diesmal hat es nicht gepasst</b><small>Danke für deine Bewerbung – beim nächsten Event klappt's bestimmt.</small></div></div>`:''}
  ${m&&m.status==='offen'?`<div class="jst wait"><span>⏳</span><div><b>Bewerbung ist raus</b><small>Mathis und Flo melden sich – du bekommst eine Mitteilung.</small></div></div>`:''}
  ${form?`<div class="stdf">
-  <div class="stdfh"><span>🙋</span><div><b>${m&&m.status==='offen'?'Deine Bewerbung ändern':'An welchen Tagen kannst du?'}</b><small>${D.length>1?'Tippe deine Tage an – oder alle':'Einfach bewerben'}</small></div></div>
-  ${D.length>1&&D.length<=31?`<button class="jall ${!F.days.length?'on':''}" data-act="jday" data-v="all">${!F.days.length?'✓ ':''}Ich kann an allen Tagen</button><div class="stdd jdays" style="grid-template-columns:repeat(${Math.min(D.length,6)},1fr)">${D.map(d=>`<button class="${F.days.includes(d)?'on':''}" data-act="jday" data-v="${d}"><small>${wd(d)}</small><b>${+d.slice(8)}</b></button>`).join('')}</div>`:''}
+  <div class="stdfh"><span>🙋</span><div><b>${m&&m.status==='offen'?'Deine Bewerbung':'Bist du dabei?'}</b><small>Du bewirbst dich für das ganze Event – ${nd===1?'den einen Tag':'alle '+nd+' Tage'} inklusive Auf- und Abbau.</small></div></div>
   <div class="stdl">Nachricht an uns (optional)</div><textarea class="jta" data-jnote="1" maxlength="500" placeholder="z. B. nur ab Freitagabend, komme mit dem Zug">${esc(F.note)}</textarea>
   <button class="btn" data-act="jobsend" style="margin-top:12px">${m&&m.status==='offen'?'Änderung speichern':'Jetzt bewerben 🚀'}</button>
   ${m&&m.status==='offen'?`<button class="tx" style="display:block;margin:14px auto 0;color:var(--red);font-size:15px" data-act="jobwd">Bewerbung zurückziehen</button>`:''}
@@ -5586,7 +5588,7 @@ function vTm(){
 
 /* ================= Chef: Märkte & Events ================= */
 // Ausschreibung (Mathis 31.12.): Standard = alle Events der Saison (zugesagt/beworben/Warteliste) für Mitarbeiter sichtbar, außer ausdrücklich aus
-function pubOn(e){if(!e)return false;return (e.stat||'zugesagt')==='zugesagt'&&e.pub!==false}
+function pubOn(e){if(!e)return false;return ['zugesagt','beworben','warte'].includes(e.stat||'zugesagt')&&e.pub!==false}
 function evDraft(e){return e?{...e,pub:pubOn(e),closed:(e.closed||[]).slice(),day:e.day||''}:{id:null,n:'',ort:'',from:'',to:'',closed:[],slot:1,store:'metro',day:''}}
 function vEvents(){
  if(S.ev)return vEvEdit();
@@ -5858,7 +5860,7 @@ const TOUR_C=[
 const TOUR_M=[
  {go:'home',sel:'.clring',e:'✨',t:'Das ist Claudi',x:'Deine Hilfe in der App. Antippen und fragen – z. B. „Wo ist das Festival?“, „Wann muss ich da sein?“, „Wer arbeitet noch mit?“ oder „Was muss ich mitnehmen?“'},
  {go:'home',sel:'.clring',e:'💌',t:'Claudi gibt weiter',x:'Fehlt dir etwas oder hast du eine Idee? Schreib z. B. „Mir fehlt meine Lohnabrechnung“ oder „Idee: Die App sollte …“ – Claudi schickt es direkt an Mathis und Flo.'},
- {go:'home',sel:'[data-act="jobsopen"],.evc',e:'🎪',t:'Events & Bewerben',x:'Hier siehst du alle Events, bei denen wir fest dabei sind. Tippe eins an, wähl deine Tage – fertig beworben.'},
+ {go:'home',sel:'[data-act="jobsopen"],.evc',e:'🎪',t:'Events & Bewerben',x:'Hier siehst du die Events der Saison – fest zugesagte und noch unsichere. Tippe eins an und bewirb dich fürs ganze Event.'},
  {go:'home',sel:'.dcc.lc',e:'⏱️',t:'Stunden & Lohn',x:'Mit der Stempeluhr startest du deine Schicht, drückst Pause und am Ende Stopp – die Stunden werden automatisch eingetragen. Hier findest du auch deine Lohnabrechnungen.'},
  {go:'home',sel:'.dcc:not(.lc)',e:'📋',t:'Deine Unterlagen',x:'Bevor du arbeiten darfst, brauchen wir den Personalfragebogen und deinen Hygiene-Nachweis (Foto der Belehrung). Einfach antippen. Der Arbeitsvertrag erscheint hier, sobald deine Einsätze feststehen.'},
  {go:'chat',sel:'.tabbar [data-v="chat"]',e:'💬',t:'Chat',x:'Wie WhatsApp, nur für unser Team: Jedes Event hat einen eigenen Gruppenchat. Du kannst schreiben, Fotos und Sprachnachrichten schicken. Neue Nachrichten kommen als Mitteilung aufs Handy.'},

@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
       const rows = (await rq(`kv?select=k,v&k=in.(${keys.map((k) => `"${k}"`).join(",")})`)) as any[];
       // Saison-Events, auf die man sich bewerben kann (wie „Mitarbeiter gesucht“): pub=true oder (nicht pub=false und zugesagt/beworben/Warteliste), Termin nicht vorbei
       const todayS = ymd(new Date());
-      const open = (e: any) => { if ((e.stat || "zugesagt") !== "zugesagt" || e.pub === false) return false; return e.to ? e.to >= todayS : (+e.yr || 0) >= +todayS.slice(0, 4); };
+      const open = (e: any) => { if (!["zugesagt", "beworben", "warte"].includes(e.stat || "zugesagt") || e.pub === false) return false; return e.to ? e.to >= todayS : (+e.yr || 0) >= +todayS.slice(0, 4); };
       const evAll = ((rows.find((r) => r.k === "events")?.v?.list) || []) as any[];
       const vis = [...new Set([...mem, ...evAll.filter(open).map((e) => e.id)])];
       for (const r of rows) {
