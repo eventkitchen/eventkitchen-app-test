@@ -74,6 +74,7 @@ function regeln(mail: any, kandidaten: any[], gesendet: boolean) {
   const t = (String(mail.subject || "") + "\n" + body).toLowerCase();
   // Event zuordnen: Name im Text, sonst eindeutiger Kandidat
   let ids = kandidaten.filter((e) => String(e.n).length > 3 && t.includes(String(e.n).toLowerCase())).map((e) => e.id);
+  const byName = ids.length === 1;
   if (!ids.length && kandidaten.length === 1) ids = [kandidaten[0].id];
   let art = "info";
   if (gesendet) art = /bewerbung|bewerben/.test(t) ? "bewerbung" : "antwort_von_uns";
@@ -99,7 +100,12 @@ function regeln(mail: any, kandidaten: any[], gesendet: boolean) {
   }
   const erster = body.replace(/^(hallo|liebe|lieber|sehr geehrte|guten tag|hi|moin)[^\n]*\n+/i, "").split(/(?<=[.!?])\s+|\n/).find((x) => x.trim().length > 15) || "";
   const kurz = `${String(mail.subject || "").slice(0, 60)}${erster ? " – " + erster.trim() : ""}`.replace(/\s+/g, " ").slice(0, 120);
-  return { event_ids: ids, art, kurz, erwartet_antwort: !gesendet && ["rueckfrage", "unterlagen", "vertrag"].includes(art), fristen, regel: true };
+  // Eindeutig genug für automatische Statusänderung (Mathis 31.12.: App soll selbst übernehmen): Event per Name erkannt + klare Formulierung
+  const sicher = !gesendet && byName && (
+    (art === "absage" && /(leider|bedauerlicherweise).{0,120}(absagen|absage|nicht berücksichtig|keine zusage|nicht zum zug|kein(en)? platz|nicht anbieten)/.test(t)) ||
+    (art === "warteliste" && /(auf (die|unsere) (warteliste|nachrückliste)|warteliste gesetzt|nachrücker)/.test(t)) ||
+    (art === "zusage" && /(hiermit (bestätigen|sagen) wir|teilnahmebestätigung|zusage für|wir freuen uns.{0,60}(zusage|euch dabei|sie dabei|dabei zu haben|als (aussteller|gastronom|händler)))/.test(t)));
+  return { event_ids: ids, art, kurz, erwartet_antwort: !gesendet && ["rueckfrage", "unterlagen", "vertrag"].includes(art), fristen, regel: true, sicher };
 }
 
 Deno.serve(async (req) => {
@@ -175,7 +181,8 @@ Deno.serve(async (req) => {
           const cur = events.find((e) => e.id === id)?.stat;
           const neu = a.art === "absage" ? "abgesagt" : a.art === "warteliste" ? "warte" : (a.art === "zusage" || a.art === "vertrag") ? "zugesagt" : "";
           if (neu && neu !== cur && !(cur === "zugesagt" && neu !== "abgesagt")) {
-            if (a.regel) log.push({ text: `Bitte prüfen – ${events.find((e) => e.id === id)?.n}: sieht nach ${a.art === "absage" ? "Absage" : a.art === "warteliste" ? "Warteliste" : "Zusage"} aus`, todo: true });
+            if (a.regel && a.sicher && neu !== "zugesagt" || (a.regel && a.sicher && neu === "zugesagt" && cur !== "abgesagt")) { statSet[id] = neu; changes.push(`${events.find((e) => e.id === id)?.n}: ${cur || "offen"} → ${neu}`); log.push({ text: `${events.find((e) => e.id === id)?.n}: Status automatisch auf „${neu === "abgesagt" ? "abgesagt" : neu === "warte" ? "Warteliste" : "zugesagt"}“ gesetzt (Mail vom ${dm(d)}) – falls falsch, in der App ändern`, todo: false }); }
+            else if (a.regel) log.push({ text: `Bitte prüfen – ${events.find((e) => e.id === id)?.n}: sieht nach ${a.art === "absage" ? "Absage" : a.art === "warteliste" ? "Warteliste" : "Zusage"} aus`, todo: true });
             else { statSet[id] = neu; changes.push(`${events.find((e) => e.id === id)?.n}: ${cur || "offen"} → ${neu}`); }
           }
           if (["zusage", "absage", "warteliste", "rueckfrage", "unterlagen", "vertrag"].includes(a.art) || a.erwartet_antwort)
