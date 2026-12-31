@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231342000';
+const BUILD='20261231343000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -1462,7 +1462,7 @@ function vChatsWA(){
  ${AUTH.role==='admin'&&f==='alle'?`<button class="wa-pin" data-act="ntopen">${icon('note',30)}<span class="at"><b>Mitteilungen</b><span>An Stände oder das ganze Team anheften</span></span></button>`:''}
  ${f!=='kontakte'?`<div class="wa-l">${R.map(r=>waRow(r.c,r.n)).join('')||'<p class="wa-none">Keine ungelesenen Chats 🎉</p>'}</div>`:''}
  ${K.length?`<div class="wa-sh">Kontakte im Team</div><div class="wa-l">${K.map(p=>waKrow(p)).join('')}</div>`:''}
- <p class="wa-lock">${WI.lock}<span>Jedes Event ist automatisch eine Gruppe. In Event-Gruppen lesen Mathis und Flo mit. Snaps verschwinden nach dem Ansehen.</span></p></div>`;
+ <p class="wa-lock">${WI.lock}<span>Jedes Event ist automatisch eine Gruppe. In Event-Gruppen lesen Mathis und Flo mit. Einzelchats sind privat – die kann nur ihr zwei lesen, auch Mathis und Flo nicht. Snaps verschwinden nach dem Ansehen.</span></p></div>`;
 }
 function vChatNew(){
  const P=(CHT.people||[]).filter(p=>p.id!==AUTH.uid),adm=AUTH.role==='admin';
@@ -1584,7 +1584,7 @@ function vChatInfo(){
  return `<div class="wrap"><div class="wa-inf">${waAv(c,104)}<h2>${esc(chatTitle(c))}</h2><p>${esc(sub)}</p></div>
  ${c.kind!=='d'?chatMembersCard(S.chat):''}
  <div class="wa-card"><h3><span>Medien</span><small>${n||''}</small></h3>${chatGallery(M)}</div>
- ${c.kind==='ev'?'<div class="wa-card"><p class="wa-cn">Alle, die bei diesem Event eingeteilt sind, sind automatisch in der Gruppe. Mathis und Flo lesen mit.</p></div>':c.kind==='all'?'<div class="wa-card"><p class="wa-cn">Alle mit Zugang zur App sind in dieser Gruppe.</p></div>':''}
+ ${c.kind==='ev'?'<div class="wa-card"><p class="wa-cn">Alle, die bei diesem Event eingeteilt sind, sind automatisch in der Gruppe. Mathis und Flo lesen mit.</p></div>':c.kind==='all'?'<div class="wa-card"><p class="wa-cn">Alle mit Zugang zur App sind in dieser Gruppe.</p></div>':c.kind==='d'?'<div class="wa-card"><p class="wa-cn">🔒 Privater Chat – nur ihr zwei könnt ihn lesen. Auch Mathis und Flo nicht.</p></div>':''}
  ${c.kind==='d'?`<div class="wa-card"><p class="wa-cn">${WI.lock} Nur ihr beide seht diesen Chat.</p></div>`:''}
  ${c.kind==='g'&&AUTH.role==='admin'?`<button class="wa-card wa-danger" data-act="grpdel">${WI.trash}<span>Gruppe löschen</span></button>`:''}</div>`;
 }
