@@ -1059,7 +1059,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231275500';
+const BUILD='20261231280000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -5633,7 +5633,7 @@ const TOUR_M=[
  {go:'home',sel:'.clring',e:'🎉',t:'Geschafft!',x:'Wenn du etwas suchst: frag einfach Claudi. Zurück geht es immer mit dem Pfeil oben links.'}];
 const tourSteps=()=>isChefV()?TOUR_C:TOUR_M;
 function tourGo(i){const L=tourSteps();S.tourOffer=0;S.tourTop=false;S.tourScr=null;if(i<0)i=0;if(i>=L.length){tourEnd();return}S.tourDir=(S.tour==null||i>S.tour)?1:-1;S.tour=i;const st=L[i];if(st.go&&(navCur()!==st.go||S.tab==='claudi'))navGo(st.go);else render()}
-function tourEnd(){S.tour=null;S.tourOffer=0;lsSet('ek2-tour','1');render()}
+function tourEnd(){S.tour=null;S.tourOffer=0;lsSet('ek2-tour:'+((AUTH&&AUTH.uid)||''),'1');render()}
 function tourHL(){if(S.tour==null)return;const st=tourSteps()[S.tour];if(!st)return;let el=null;for(const q of st.sel.split(','))if((el=app.querySelector(q)))break;
  const c=app.querySelector('.tourc');if(!el){if(st.opt){const d=S.tourDir<0?-1:1;setTimeout(()=>{if(S.tour!=null)tourGo(S.tour+d)},0);return}if(c){c.classList.add('mid');c.classList.remove('top')}return}
  el.classList.add('tourhl');
@@ -5643,7 +5643,7 @@ function tourHL(){if(S.tour==null)return;const st=tourSteps()[S.tour];if(!st)ret
 }
 // Startseite: einmaliges Angebot nach der ersten Anmeldung
 const tourHome=()=>isChefV()?navCur()==='uebersicht'&&S.tab!=='claudi':navCur()==='home';
-function tourOfferWanted(){try{if(!S.role||S.auth==='setpw'||S.auth==='mfa'||pushGateOn())return false;const tr=DB&&DB.tourreset&&AUTH&&DB.tourreset[AUTH.uid];if(tr&&String(tr)!==String(lsGet('ek2-tour-rs'))){lsSet('ek2-tour-rs',String(tr));try{localStorage.removeItem('ek2-tour')}catch(e){}}return LIVE&&AUTH&&typeof isReady==='function'&&isReady()&&!S.loading&&S.tour==null&&!lsGet('ek2-tour')&&!S.sheet&&tourHome()}catch(e){return false}}
+function tourOfferWanted(){try{if(!S.role||S.auth==='setpw'||S.auth==='mfa'||pushGateOn())return false;const tr=DB&&DB.tourreset&&AUTH&&DB.tourreset[AUTH.uid];if(tr&&String(tr)!==String(lsGet('ek2-tour-rs'))){lsSet('ek2-tour-rs',String(tr));try{localStorage.removeItem('ek2-tour:'+((AUTH&&AUTH.uid)||''))}catch(e){}}return LIVE&&AUTH&&typeof isReady==='function'&&isReady()&&!S.loading&&S.tour==null&&!lsGet('ek2-tour:'+((AUTH&&AUTH.uid)||''))&&!S.sheet&&tourHome()}catch(e){return false}}
 function vTourOffer(){const f=(AUTH&&AUTH.nm?AUTH.nm.split(' ')[0]:'');return `<div class="tourov"><div class="touro" role="dialog" aria-label="Einführung"><div class="touroe">👋</div><b>Willkommen${f?', '+esc(f):''}!</b><p>Soll ich dir kurz zeigen, wie die App funktioniert? Dauert nur eine Minute.</p><button class="btn" data-act="tour">Los geht’s</button><button class="tx tourx" data-act="tourend">Überspringen</button></div></div>`}
 function vTour(){const L=tourSteps(),st=L[S.tour];if(!st)return'';const dots=L.map((_,k)=>`<i class="${k===S.tour?'on':k<S.tour?'ok':''}"></i>`).join('');
  return `<div class="tourdim"></div><div class="tourc ${S.tourDir<0?'back':''} ${S.tourTop?'top':''}" data-step="${S.tour}" role="dialog" aria-label="Einführung"><div class="tourh"><span class="toure">${st.e||'✨'}</span><span class="tourd">${dots}</span><button class="tx tourskip" data-act="tourend">Überspringen</button></div><b>${esc(st.t)}</b><p>${esc(st.x)}</p><div class="tourb">${S.tour>0?`<button class="btn ghost" data-act="tourprev">Zurück</button>`:''}<button class="btn" data-act="tournext">${S.tour<L.length-1?'Weiter':'Fertig'}</button></div>${S.tour<L.length-1?'<small class="tourtip">Tipp: Du kannst auch auf das Markierte tippen.</small>':''}</div>`}
