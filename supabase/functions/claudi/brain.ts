@@ -191,7 +191,7 @@ function kennzahl(D: Data, raw: string, T: string[], f: string, L: Ev[], ev: Ev 
     const lohn = MINLOHN[yr] || 13.9; const cost = has(T, "personalkosten", "lohnkosten", "kosten", "lohn");
     const det = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${fmtH(v)}`).join(", ");
     const tage = new Set(X.map((x) => x.d)).size;
-    return `${person ? person : ev ? ev.n : "Alle"}${rg ? " (" + rg.label + ")" : ""}: ${fmtH(sum)} an ${tage} Tagen` + (Object.keys(by).length > 1 || !person ? ` – ${det}` : "") + "." +
+    return (`${person ? person : ev ? ev.n : "Alle"}${rg ? " (" + rg.label + ")" : ""}: ${fmtH(sum)} an ${tage} Tagen` + (Object.keys(by).length > 1 || !person ? ` – ${det}` : "") + ".").replace(/\.\.$/, ".") +
       (cost ? ` Kosten geschätzt: ca. ${eur(sum * lohn)} (Mindestlohn ${n1(lohn)} €/Std., ohne Abgaben – Schätzung).` : "") +
       (ev ? " Hinweis: Eure eigenen Stunden sind nicht drin." : "");
   }

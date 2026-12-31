@@ -24,7 +24,7 @@ async function kvSet(k: string, v: unknown) { await rq("kv?on_conflict=k", { met
 
 async function loadAll() {
   const today = ymd(new Date());
-  const rows = (await rq(`kv?select=k,v&or=${encodeURIComponent(`(k.in.(events,evk,evinfo,todos,claude_log,auftraege,termine,zahlungen,bewrecherche,vorschlaege,claudi_wissen,"brief:${today}"),k.like.days:*)`)}`)) as any[];
+  const rows = (await rq(`kv?select=k,v&or=${encodeURIComponent(`(k.in.(events,evk,evinfo,todos,claude_log,auftraege,termine,zahlungen,bewrecherche,vorschlaege,claudi_wissen,team,"brief:${today}"),k.like.days:*,k.like.rech:*,k.like.counts:*,k.like.zeit:*)`)}`)) as any[];
   const get = (k: string) => rows?.find((r: any) => r.k === k)?.v;
   return { today, rows: rows || [], get };
 }
