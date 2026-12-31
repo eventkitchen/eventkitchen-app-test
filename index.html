@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231353000';
+const BUILD='20261231354000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2346,7 +2346,7 @@ function vJobs(J){
  const row=j=>{const d=j.from?new Date(+j.from.slice(0,4),+j.from.slice(5,7)-1,+j.from.slice(8,10)):null,n=+j.need||0,free=n?Math.max(0,n-(+j.taken||0)):null,mt=jobMineTag(j.mine);
   const tags=[j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt',free!==null?(free?'noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'):''].filter(Boolean);
   // Gleicher Stil wie die Chef-Eventkarten (Mathis 31.12.)
-  return `<button class="evc jrow" style="--evc:${evColor(j.id)}" data-act="jobopen" data-v="${esc(j.id)}">${evBg(j.id)}<span class="jlw">${evLogoUrl(j.id)?evAv(j.id,48):`<span class="jemo">${emo(j)}</span>`}<i class="jbadge">${emo(j)}</i></span><span class="et"><b>${esc(j.n||'Event')}</b><span>${esc([j.ort,j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt'].filter(Boolean).join(' · '))}</span>${free!==null?`<span class="jfree">${free?'🙋 noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'}</span>`:''}</span><span class="ew">${d?`<span class="jdt"><b>${d.getDate()}</b><small>${MONS[d.getMonth()].slice(0,3)}</small></span>`:''}${mt||'<span class="tag jgo">Bewerben</span>'}</span></button>`};
+  return `<button class="evc jrow" style="--evc:${evColor(j.id)}" data-act="jobopen" data-v="${esc(j.id)}">${evBg(j.id)}<span class="jlw">${evLogoUrl(j.id)?evAv(j.id,48):`<span class="jemo">${emo(j)}</span>`}</span><span class="et"><b>${esc(j.n||'Event')}</b><span>${esc([j.ort,j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt'].filter(Boolean).join(' · '))}</span>${free!==null?`<span class="jfree">${free?'🙋 noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'}</span>`:''}</span><span class="ew">${d?`<span class="jdt"><b>${d.getDate()}</b><small>${MONS[d.getMonth()].slice(0,3)}</small></span>`:''}${mt||'<span class="tag jgo">Bewerben</span>'}</span></button>`};
  const nMine=J.filter(j=>j.mine&&j.mine.status!=='zurueck').length;
  return `<div class="wrap"><div class="jobhero"><h2>Sei dabei! 🔥</h2><p>${J.length} ${J.length===1?'Event sucht':'Events suchen'} Leute für unser Team. Tippe auf ein Event und bewirb dich – fertig. ${nMine?'Du hast dich schon für '+nMine+' beworben.':'Du entscheidest selbst, wann du kannst.'}</p></div>
  ${(()=>{const M=J.filter(j=>j.mine&&j.mine.status!=='zurueck');if(!M.length)return'';const st=j=>j.mine.status==='angenommen'?['✅','Du bist dabei','ok']:j.mine.status==='abgelehnt'?['🙏','Diesmal leider nicht','n']:!j.conf?['🤞','Beworben · noch unsicher','s']:['⏳','Beworben','s'];
