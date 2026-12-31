@@ -984,7 +984,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231200000';
+const BUILD='20261231210000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2171,6 +2171,9 @@ app.addEventListener('click',async ev=>{
   case'evf':S.evf=v;render();break;
   case'evv':S.evv=v;render();break;
   case'evsort':S.evs=v;render();break;
+  case'fdopen':S.fp=v||'';S.fq='';render();window.scrollTo(0,0);break;
+  case'fdup':{const p=(S.fp||'').split('/');p.pop();S.fp=p.join('/');S.fq='';render();window.scrollTo(0,0);break}
+  case'fdq':S.fq=v||'';render();break;
   case'zsub':S.zsub=v||'';S.zfin=0;render();window.scrollTo(0,0);break;
   case'evnew':S.evnew=v==='1'?1:v;render();window.scrollTo(0,0);break;
   case'evnewx':S.evnew=0;render();window.scrollTo(0,0);break;
@@ -3447,7 +3450,7 @@ function navBar2(){
 }
 function navGo(k){
  const chef=isChefV();
- S.kpd=null;S.msel=null;S.cmt=null;S.post=null;S.sf=null;S.pg=null;S.tdhl=null;S.ntpg=0;S.evnew=0;S.tm=null;S.tmd=null;S.inv=null;S.ad=null;S.ev=null;S.evsub=null;S.evrep=null;S.zfin=0;S.zsub='';if(typeof SOC!=='undefined')SOC.play=null;
+ S.kpd=null;S.msel=null;S.cmt=null;S.post=null;S.sf=null;S.pg=null;S.tdhl=null;S.ntpg=0;S.evnew=0;S.tm=null;S.tmd=null;S.inv=null;S.ad=null;S.ev=null;S.evsub=null;S.evrep=null;S.zfin=0;S.zsub='';S.fp='';S.fq='';if(typeof SOC!=='undefined')SOC.play=null;
  if(k==='chat'){S.chats=1;S.chat=null;S.chatNew=0;S.ctab='chats';if(typeof chatLoadList==='function')chatLoadList(true);if(typeof storiesLoad==='function')storiesLoad(true)}
  else if(k==='insta'){S.chats=1;S.chat=null;S.chatNew=0;S.ctab='feed';if(typeof feedLoad==='function')feedLoad()}
  else{
@@ -3614,13 +3617,27 @@ function vMehr(){
  ${row('nvinsta','',NI.insta,'Instamaterial','Fotos und Videos von den Events')}
  ${row('mtab','kal',NI.kal,'Kalender','Alle Events, im Handy-Kalender abonnierbar')}
  ${row('mtab','aufg','list','ToDo','Eure Liste · M / F / M+F · fester Tag oder bis spätestens')}
- ${row('mtab','cloud',NI.cloud.replace('width="30" height="30"','width="26" height="26"'),'Cloud','Kommt später')}
+ ${row('mtab','cloud',NI.cloud.replace('width="30" height="30"','width="26" height="26"'),'Dateien','OneDrive: alle Ordner der GbR')}
  </div></div>`;
 }
-function vCloud(){
- return `<div class="wrap"><div class="cloudph">${NI.cloud}<h2>Cloud</h2><p class="meta" style="font-size:15px">Hier sollen später eure Ordner liegen. Umgezogen wird erst, wenn alles doppelt gesichert ist.</p></div>
- <div class="grp"><span>Geplante Ordner</span></div><div class="box cloudl">${['Buchhaltung','Events','Mitarbeiter','Vorlagen','Fotos & Instamaterial'].map(n=>`<div class="wl">${icon('note',26)}<span class="t">${n}<span>noch leer</span></span></div>`).join('')}</div>
- <p class="meta">Bis dahin bleibt alles in OneDrive.</p></div>`;
+// Dateien (Mathis 31.12.): OneDrive-Ordner „Event Kitchen GbR“ direkt in der App (Funktion "dateien", nur lesen, nur Chefs)
+const FD={c:{},busy:0,err:''};
+function fdLoad(path,q,force){const k=(q?'?'+q:'')+'|'+(path||'');if(!force&&FD.c[k])return;if(FD.busy)return;FD.busy=1;FD.err='';
+ fn('dateien',{path:path||'',q:q||''},1).then(j=>{if(j&&j.error){FD.err=j.error}else FD.c[k]={t:Date.now(),items:(j&&j.items)||[]}}).catch(e=>{FD.err=e.status===403?'forbidden':'fehler'}).finally(()=>{FD.busy=0;softRender()})}
+function vCloud(){const path=S.fp||'',q=S.fq||'',k=(q?'?'+q:'')+'|'+path,D=FD.c[k];fdLoad(path,q);
+ const parts=path?path.split('/'):[],crumbs=[['','GbR'],...parts.map((x,i)=>[parts.slice(0,i+1).join('/'),x])];
+ const size=n=>n>=1048576?fmt(n/1048576,1)+' MB':n>=1024?fmt(n/1024,0)+' KB':n+' B';
+ const ic=n=>/\.pdf$/i.test(n)?'note':/\.(xlsx?|numbers|csv)$/i.test(n)?'list':/\.(docx?|pages)$/i.test(n)?'note':/\.(jpe?g|png|heic|gif)$/i.test(n)?'cam':'note';
+ const row=x=>x.dir?`<button class="act" data-act="fdopen" data-v="${esc((q?x.p+'/':path?path+'/':'')+x.n)}">${icon('grid',30)}<span class="at"><b>${esc(x.n)}</b><span>${esc([x.cnt!=null?x.cnt+' Einträge':'',q&&x.p?'in '+x.p:''].filter(Boolean).join(' · '))}</span></span></button>`
+  :`<a class="act" href="${esc(/^https:\/\/eventkitchen-my\.sharepoint\.com\//.test(x.url||'')?x.url:'#')}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${icon(ic(x.n),30)}<span class="at"><b>${esc(x.n)}</b><span>${esc([x.d?x.d.slice(8,10)+'.'+x.d.slice(5,7)+'.'+x.d.slice(0,4):'',size(x.size),q&&x.p?'in '+x.p:''].filter(Boolean).join(' · '))}</span></span></a>`;
+ const errTxt={rechte:'Der App fehlt noch die Leseberechtigung für OneDrive (Files.Read.All). Mathis gibt sie einmal in Microsoft Entra frei – dann erscheinen hier eure Ordner.','kein Microsoft-Zugang':'Microsoft-Zugang ist noch nicht eingerichtet.',forbidden:'Nur für Chefs mit Bestätigung (2FA).','nicht gefunden':'Diesen Ordner gibt es nicht mehr.'}[FD.err]||(FD.err?'Gerade nicht erreichbar – bitte gleich nochmal.':'');
+ return `<div class="wrap"><div class="hero"><h2>${esc(parts.length?parts[parts.length-1]:'Dateien')}</h2><p>OneDrive · Event Kitchen GbR</p></div>
+ <label class="wa-q" style="margin:6px 0 10px">${typeof WI!=='undefined'?WI.search:''}<input type="search" placeholder="In ${esc(parts.length?parts[parts.length-1]:'allen Ordnern')} suchen" data-fq="1" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label>
+ ${parts.length&&!q?`<div class="chips" style="margin:0 0 10px">${crumbs.map(([p,l],i)=>`<button class="chip ${i===crumbs.length-1?'on':''}" data-act="fdopen" data-v="${esc(p)}">${esc(l)}</button>`).join('')}</div>`:''}
+ ${q?`<button class="chip on" data-act="fdq" data-v="" style="margin-bottom:10px">✕ Suche „${esc(q)}“</button>`:''}
+ ${errTxt?`<div class="box"><p class="meta" style="margin:16px 0">${esc(errTxt)}</p></div>`:''}
+ ${D?(D.items.length?`<div class="acts">${D.items.map(row).join('')}</div>`:'<div class="box"><p class="meta" style="margin:16px 0">Leer.</p></div>'):(!errTxt?'<p class="meta" style="padding:16px 0">Wird geladen …</p>':'')}
+ <p class="meta">Antippen öffnet die Datei in OneDrive. Die App ändert hier nichts – nur ansehen.</p></div>`;
 }
 function vZahlen(){
  const strip=h=>String(h||'').replace(/^\s*<div class="wrap">/,'').replace(/<\/div>\s*$/,'');
@@ -3712,7 +3729,7 @@ function navMain(){
   if(T==='team'&&S.tm)return top(S.tm.isNew?'Neu':String(S.tm.n||'Team'),'',`<button class="ib" data-act="tmclose" aria-label="zurück">${ui.back}</button>`)+`<main>${vTeam()}</main>`+navBar2();
   if(T==='team')return top('Team','',backTo('nv','Mehr','mehr'))+`<main>${'<div class="wrap"><button class="act" data-act="mtab" data-v="sched" style="margin-top:12px;border-radius:14px">'+icon('cal',30)+'<span class="at"><b>Schichtplaner</b><span>Wochenplan für alle Events</span></span><span class="rt2">'+chev+'</span></button></div>'}${vTeam()}</main>`+navBar2();
   if(T==='sched')return top('Schichtplaner','',backTo('nv','Mehr','mehr'))+`<main>${vSched()}</main>`+navBar2();
-  if(T==='cloud')return top('Cloud','',backTo('nv','Mehr','mehr'))+`<main>${vCloud()}</main>`+navBar2();
+  if(T==='cloud')return top('Dateien','',S.fp?`<button class="ib" data-act="fdup" aria-label="zurück">${ui.back}</button>`:backTo('nv','Mehr','mehr'))+`<main>${vCloud()}</main>`+navBar2();
   if(T==='kal')return top('Kalender','',backTo('nv','Mehr','mehr'))+`<main>${vKal()}</main>`+navBar2();
   if(T==='tag'&&S.pg)return top('Heute','',backTo('pgclose','Heute'))+`<main>${vPage()}</main>`+navBar2();
   if(T==='tag')return top('Heute','',backTo('nv','Übersicht','uebersicht'))+`<main><div class="wrap">${heuteCard()}${moreTd()}</div></main>`+navBar2();
@@ -3743,7 +3760,7 @@ app.addEventListener('click',ev=>{
  switch(t.dataset.act){
   case'nv':navGo(v);break;
   case'nvinsta':navGo('insta');break;
-  case'mtab':S.tab=v;S.sf=null;S.tm=null;S.tmd=null;S.inv=null;S.ad=null;S.ev=null;S.evsub=null;render();window.scrollTo(0,0);if(v==='team'&&typeof acctLoad==='function')acctLoad();break;
+  case'mtab':S.tab=v;S.sf=null;S.fp='';S.fq='';S.tm=null;S.tmd=null;S.inv=null;S.ad=null;S.ev=null;S.evsub=null;render();window.scrollTo(0,0);if(v==='team'&&typeof acctLoad==='function')acctLoad();break;
   case'evopen':
    if(S.role==='stand'){if(!SN[v]){toast('Event wird noch geladen');break}Object.assign(S,{st:v,evIn:1,tab:'heute',draft:{},sent:false,miss:false,pp:null,ab:null,abSent:false});try{lss2('ek2-ev',v)}catch(e){}}
    else if(S.role==='ma'){S.mev=v;maEvSet(null)}
@@ -5411,6 +5428,7 @@ function render(){
 function setDraft(id,v){S.draft[id]=v;const r=document.getElementById('r-'+id);if(r){r.outerHTML=rowHTML(A[id]);const inp=document.querySelector(`[data-in="${id}"]`);if(inp)inp.classList.add('pop')}const f=document.getElementById('foot');if(f)f.outerHTML=footCount();const cp=document.getElementById('cprog');if(cp){const p=progress();cp.textContent=p.done+' von '+p.all+' erfasst · Einheit steht unter dem Namen'}}
 function readPhoto(file){const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const m=900,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.draft._holz=c.toDataURL('image/jpeg',.72);render()};img.src=fr.result};fr.readAsDataURL(file)}
 
+app.addEventListener('keydown',ev=>{if(ev.target&&ev.target.dataset&&ev.target.dataset.fq&&ev.key==='Enter'){ev.preventDefault();S.fq=String(ev.target.value||'').trim();render()}});
 app.addEventListener('keydown',ev=>{if(ev.target&&ev.target.dataset&&ev.target.dataset.evq&&ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();const b=document.querySelector('[data-act="evqsend"]');if(b)b.click()}});
 app.addEventListener('keydown',ev=>{if(ev.target&&ev.target.dataset&&ev.target.dataset.cl&&ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();clSend(ev.target.value)}});
 app.addEventListener('click',ev=>{
