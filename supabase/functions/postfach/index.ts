@@ -1,6 +1,6 @@
 // Event Kitchen V2 (Testprojekt): Postfach automatisch auswerten – ohne Claude-Chat, ohne Mac (Mathis 30.12.).
 // Aufruf stündlich per pg_cron (Header x-cron). Läuft nur, wenn Microsoft-Zugang (MS_TENANT, MS_CLIENT, MS_SECRET)
-// und ANTHROPIC_API_KEY als Secrets gesetzt sind – sonst {skipped}.
+// gesetzt ist. Mit ANTHROPIC_API_KEY wertet Haiku aus, ohne Schlüssel (kostenlos) feste Regeln.
 // Was passiert:
 //  - neue Mails im Posteingang und in „Gesendete Elemente“ seit dem letzten Lauf lesen (nur lesen, nie senden, nie löschen)
 //  - Mails einem Event zuordnen (Absender-Adresse/Domain aus dem Bewerbungsblatt evk, Agenturen, Eventname)
@@ -28,8 +28,8 @@ const dm = (d: string) => d.slice(8, 10) + "." + d.slice(5, 7) + ".";
 let msTok: string | null = null;
 async function graph(path: string) {
   if (!msTok) {
-    const r = await fetch(`https://login.microsoftonline.com/${MS.tenant}/oauth2/v2.0/token`, { method: "POST", body: new URLSearchParams({ client_id: MS.client!, client_secret: MS.secret!, grant_type: "client_credentials", scope: "https://graph.microsoft.com/.default" }) });
-    if (!r.ok) throw new Error("ms-token " + r.status);
+    const r = await fetch(`https://login.microsoftonline.com/${String(MS.tenant).trim()}/oauth2/v2.0/token`, { method: "POST", body: new URLSearchParams({ client_id: String(MS.client).trim(), client_secret: String(MS.secret).trim(), grant_type: "client_credentials", scope: "https://graph.microsoft.com/.default" }) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error("ms-token " + r.status + " " + String(j.error_description || j.error || "").split("\r")[0].slice(0, 160)); }
     msTok = (await r.json()).access_token;
   }
   const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(MS.user)}${path}`, { headers: { Authorization: `Bearer ${msTok}`, Prefer: 'outlook.body-content-type="text", outlook.timezone="Europe/Berlin"' } });
@@ -62,10 +62,50 @@ async function auswerten(mail: any, kandidaten: any[], gesendet: boolean) {
   return j.content?.find((c: any) => c.type === "tool_use")?.input || null;
 }
 
+// Kostenlos ohne Claude-Schlüssel (Mathis 31.12.): Regeln statt KI. Status wird NICHT automatisch geändert,
+// sondern nur als Meldung „bitte prüfen“ gemeldet; die tägliche Aufgabe „Event-Infos“ bestätigt.
+function ohneZitat(t: string) {
+  const s = String(t || "").replace(/\r/g, "");
+  const cut = s.search(/\n\s*(Von:|From:|Gesendet:|-{3,}\s*Original|Am .{5,80}schrieb|On .{5,80}wrote)/i);
+  return (cut > 0 ? s.slice(0, cut) : s).trim();
+}
+function regeln(mail: any, kandidaten: any[], gesendet: boolean) {
+  const body = ohneZitat(mail.body?.content || mail.bodyPreview || "");
+  const t = (String(mail.subject || "") + "\n" + body).toLowerCase();
+  // Event zuordnen: Name im Text, sonst eindeutiger Kandidat
+  let ids = kandidaten.filter((e) => String(e.n).length > 3 && t.includes(String(e.n).toLowerCase())).map((e) => e.id);
+  if (!ids.length && kandidaten.length === 1) ids = [kandidaten[0].id];
+  let art = "info";
+  if (gesendet) art = /bewerbung|bewerben/.test(t) ? "bewerbung" : "antwort_von_uns";
+  else if (/warteliste|nachrückliste|nachrücker/.test(t)) art = "warteliste";
+  else if (/leider|absage|nicht berücksichtig|keine zusage|nicht zum zug|absagen müssen|nicht anbieten können|kein platz/.test(t)) art = "absage";
+  else if (/vertrag/.test(String(mail.subject || "").toLowerCase())) art = "vertrag";
+  else if (/zusage|zugesagt|teilnahmebestätigung|freuen uns.{0,40}(dabei|begrüßen|zusammenarbeit)|herzlich willkommen/.test(t)) art = "zusage";
+  else if (/unterlagen|nachweis|formular|bitte (senden|schicken|füllen)/.test(t)) art = "unterlagen";
+  else if (/\?/.test(body)) art = "rueckfrage";
+  // Fristen: Datum in der Nähe von „bis / spätestens / Frist / Deadline“
+  const fristen: any[] = [];
+  const jahr = new Date().getFullYear();
+  for (const s of body.split(/(?<=[.!?\n])\s+/)) {
+    if (!/(bis|spätestens|frist|deadline|einsendeschluss|abgabe)/i.test(s)) continue;
+    const m = s.match(/(\d{1,2})\.\s?(\d{1,2})\.(\s?(\d{2,4}))?/);
+    if (!m) continue;
+    let y = m[4] ? Number(m[4]) : jahr; if (y < 100) y += 2000;
+    const dd = String(m[1]).padStart(2, "0"), mm = String(m[2]).padStart(2, "0");
+    if (Number(mm) < 1 || Number(mm) > 12 || Number(dd) < 1 || Number(dd) > 31) continue;
+    let bis = `${y}-${mm}-${dd}`;
+    if (!m[4] && bis < new Date().toISOString().slice(0, 10)) bis = `${y + 1}-${mm}-${dd}`;
+    fristen.push({ was: s.replace(/\s+/g, " ").trim().slice(0, 120) + " (automatisch erkannt – bitte prüfen)", bis });
+  }
+  const erster = body.replace(/^(hallo|liebe|lieber|sehr geehrte|guten tag|hi|moin)[^\n]*\n+/i, "").split(/(?<=[.!?])\s+|\n/).find((x) => x.trim().length > 15) || "";
+  const kurz = `${String(mail.subject || "").slice(0, 60)}${erster ? " – " + erster.trim() : ""}`.replace(/\s+/g, " ").slice(0, 120);
+  return { event_ids: ids, art, kurz, erwartet_antwort: !gesendet && ["rueckfrage", "unterlagen", "vertrag"].includes(art), fristen, regel: true };
+}
+
 Deno.serve(async (req) => {
   const tok = ((await q("app_secret?select=v&k=eq.cron_token")) as any[])[0]?.v;
   if (!tok || req.headers.get("x-cron") !== tok) return new Response("forbidden", { status: 403 });
-  if (!MS.tenant || !MS.client || !MS.secret || !AKEY) return Response.json({ skipped: "Microsoft-Zugang oder ANTHROPIC_API_KEY fehlt" });
+  if (!MS.tenant || !MS.client || !MS.secret) return Response.json({ skipped: "Microsoft-Zugang fehlt" });
   try {
     const st = (await kvGet("postfach_state")) || { since: iso(new Date(Date.now() - 864e5)), done: [] as string[] };
     const done = new Set<string>(st.done || []), started = iso();
@@ -102,7 +142,7 @@ Deno.serve(async (req) => {
       if (n >= 25) break; // Rest im nächsten Lauf
       n++;
       const kand = events.filter((e) => ids.includes(e.id));
-      const a = await auswerten(m, kand, gesendet);
+      const a: any = AKEY ? await auswerten(m, kand, gesendet) : regeln(m, kand, gesendet);
       done.add(m.id);
       if (!a || !Array.isArray(a.event_ids)) continue;
       const d = String(m.receivedDateTime || m.sentDateTime || "").slice(0, 10);
@@ -114,8 +154,10 @@ Deno.serve(async (req) => {
         if (link && vl.some((x) => x.link === link)) continue;
         vl.push({ d, art: gesendet ? "wir" : "antwort", von: gesendet ? "Wir" : String(m.from?.emailAddress?.name || "").slice(0, 40), kurz: String(a.kurz || "").slice(0, 120), link });
         vl.sort((x, y) => (x.d || "") < (y.d || "") ? -1 : 1); if (vl.length > 15) vl.splice(0, vl.length - 15);
-        if (gesendet) B.offen = false; else B.offen = !!a.erwartet_antwort;
-        B.kurz = `${dm(d)}: ${String(a.kurz || "").slice(0, 160)}${B.offen ? " – Antwort von uns nötig." : ""}`;
+        // Regel-Modus: gepflegten Stand (kurz/offen) nicht überschreiben – nur „wir haben geantwortet“ ist sicher
+        if (gesendet) B.offen = false; else if (!a.regel) B.offen = !!a.erwartet_antwort; else if (a.erwartet_antwort) B.offen = true;
+        if (!a.regel) B.kurz = `${dm(d)}: ${String(a.kurz || "").slice(0, 160)}${B.offen ? " – Antwort von uns nötig." : ""}`;
+        else if (!gesendet) B.kurz = `${dm(d)}: neue Mail „${String(m.subject || "").slice(0, 70)}“ – noch nicht geprüft. ${String(B.kurz || "").replace(/^\d\d\.\d\d\.: neue Mail .*?noch nicht geprüft\. /, "")}`.slice(0, 300);
         B.ts = iso();
         I.quellen = Array.isArray(I.quellen) ? I.quellen : [];
         if (link && !I.quellen.some((x: any) => x.link === link)) I.quellen.push({ betreff: String(m.subject || "").slice(0, 120), von: gesendet ? "Wir" : m.from?.emailAddress?.name, d: dm(d) + d.slice(0, 4), link });
@@ -127,12 +169,15 @@ Deno.serve(async (req) => {
           log.push({ text: `Frist ${events.find((e) => e.id === id)?.n}: ${String(f.was).slice(0, 70)} bis ${dm(f.bis)}`, todo: true });
         }
         I.ts = iso();
-        evk[id] = { ...(evk[id] || {}), rueck: `${dm(d)}: ${String(a.kurz || "").slice(0, 140)}` };
+        if (!a.regel || !gesendet) evk[id] = { ...(evk[id] || {}), rueck: `${dm(d)}: ${String(a.kurz || "").slice(0, 140)}` };
         if (gesendet && a.art === "bewerbung" && !evk[id].sent) evk[id].sent = d;
         if (!gesendet) {
           const cur = events.find((e) => e.id === id)?.stat;
           const neu = a.art === "absage" ? "abgesagt" : a.art === "warteliste" ? "warte" : (a.art === "zusage" || a.art === "vertrag") ? "zugesagt" : "";
-          if (neu && neu !== cur && !(cur === "zugesagt" && neu !== "abgesagt")) { statSet[id] = neu; changes.push(`${events.find((e) => e.id === id)?.n}: ${cur || "offen"} → ${neu}`); }
+          if (neu && neu !== cur && !(cur === "zugesagt" && neu !== "abgesagt")) {
+            if (a.regel) log.push({ text: `Bitte prüfen – ${events.find((e) => e.id === id)?.n}: sieht nach ${a.art === "absage" ? "Absage" : a.art === "warteliste" ? "Warteliste" : "Zusage"} aus`, todo: true });
+            else { statSet[id] = neu; changes.push(`${events.find((e) => e.id === id)?.n}: ${cur || "offen"} → ${neu}`); }
+          }
           if (["zusage", "absage", "warteliste", "rueckfrage", "unterlagen", "vertrag"].includes(a.art) || a.erwartet_antwort)
             log.push({ text: `${events.find((e) => e.id === id)?.n}: ${String(a.kurz).slice(0, 90)}`, todo: true });
         }
