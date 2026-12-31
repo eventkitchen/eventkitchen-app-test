@@ -60,7 +60,7 @@ async function coverOf(domain: string) {
     if (!src || /logo|icon|sponsor|partner|avatar|favicon|\.svg/i.test(src + attr(t, "class") + attr(t, "alt"))) continue;
     const w = +attr(t, "width") || 0; add(src, /hero|header|banner|key|visual|slider|stage|bg|background|cover/i.test(src + attr(t, "class")) ? 220 : w >= 800 ? 180 : 80); }
   for (const m of html.matchAll(/background(?:-image)?\s*:\s*url\((['"]?)([^'")]+)\1\)/gi)) if (!/logo|icon|sponsor/i.test(m[2])) add(m[2], 150);
-  const seen = new Set<string>(); const L = C.filter((c) => !seen.has(c.u) && seen.add(c.u)).sort((a, b) => b.p - a.p).slice(0, 8);
+  const seen = new Set<string>(); const L = C.filter((c) => !/borlabs|cookie|recaptcha|consent|placeholder|clear\.gif|spacer/i.test(c.u) && !seen.has(c.u) && seen.add(c.u)).sort((a, b) => b.p - a.p).slice(0, 8);
   let pick: any = null;
   for (const c of L) { const i = await img(c.u, 4_000_000); if (!i || i.type.includes("svg") || i.type.includes("icon")) continue;
     let sc = c.p + (i.d >= 600 ? 80 : i.d >= 350 ? 20 : -300); if (i.ar < 1.1) sc -= 40; if (i.ar > 3.2) sc -= 120;
