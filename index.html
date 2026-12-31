@@ -612,7 +612,7 @@ const LSK='ek2-app',LSA='ek2-auth',EPOCH='1970-01-01T00:00:00Z';
 const PERST=['counts','hist','buys','lists','days','photos','check','seen','rev','waste','rech','beleg','prepset'];
 const GLOB={todos:'chef',zahlungen:'chef',evinfo:'chef',bewrecherche:'chef',vorschlaege:'chef',notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all',logos:'all'};
 const blankDB=()=>({vorb:{},counts:{},hist:{},buys:{},lists:{},days:{},photos:{},check:{},seen:{},rev:{},waste:[],notes:[],soll:{schmand:50,kaese:20,speck:7},prepc:null,img:{},emp:[],cfg:null,events:null,team:null,codes:{},cmp:null,zert:{},zeit:{},rech:{},beleg:{},prepset:{},msg:{},schicht:{}});
-const newSY=()=>({since:EPOCH,h:{},pend:{},hv:3});
+const newSY=()=>({since:EPOCH,h:{},pend:{},hv:3,gv:typeof GLOB==='object'?Object.keys(GLOB).sort().join(','):''});
 let DB=blankDB(),SY=newSY(),AUTH=null,NET=true;
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -997,7 +997,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231235900';
+const BUILD='20261231240000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -1006,7 +1006,7 @@ function boot(){
  if(LIVE){
   AUTH=lsGet(LSA);if(!(AUTH&&AUTH.uid&&AUTH.rt))AUTH=null;
   if(AUTH&&isReady()){
-   if(c&&c.uid===AUTH.uid&&c.DB){DB=Object.assign(blankDB(),c.DB);SY=Object.assign(newSY(),c.SY||{});if(SY.hv!==3){SY.h={};SY.since=EPOCH;SY.hv=3}if(DB.cfg)applyCfg(DB.cfg);applyEvents()}
+   if(c&&c.uid===AUTH.uid&&c.DB){DB=Object.assign(blankDB(),c.DB);SY=Object.assign(newSY(),c.SY||{});const gv=Object.keys(GLOB).sort().join(',');if(SY.hv!==3||SY.gv!==gv){SY.h={};SY.since=EPOCH;SY.hv=3;SY.gv=gv}if(DB.cfg)applyCfg(DB.cfg);applyEvents()}
    enter();fixEv();if(!(c&&c.uid===AUTH.uid))S.loading=true;
   }else if(AUTH)S.auth='wait';
   else{const gp=gateParams();if(gp.s||gp.z){S.auth='gate';S.busy=true}}
