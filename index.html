@@ -1103,7 +1103,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231324000';
+const BUILD='20261231325000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2173,7 +2173,7 @@ function evAppsBox(E){
   ${a.status==='offen'?`<span class="chips" style="margin:8px 0 0"><button class="chip on" data-act="appdec" data-v="${a.id}:angenommen">Annehmen</button><button class="chip" data-act="appdec" data-v="${a.id}:abgelehnt">Absagen</button></span>`:a.status==='zurueck'?'':`<span class="chips" style="margin:8px 0 0"><button class="chip" data-act="appdec" data-v="${a.id}:offen">Zurücksetzen</button></span>`}</span>
   <span class="tag ${a.status==='angenommen'?'ok':a.status==='offen'?'w':'n'}">${{offen:'Neu',angenommen:'Angenommen',abgelehnt:'Abgesagt',zurueck:'Zurückgezogen'}[a.status]}</span></div>`;
  return `<div class="grp"><span>Bewerbungen</span><span>${pubSaved?(n?acc.length+' von '+n+' angenommen':acc.length+' angenommen'):'nicht ausgeschrieben'}</span></div>
- <div class="box">${JB.apps?A.map(row).join('')||`<p class="meta" style="padding:12px 0;margin:0">${pubSaved?'Noch keine Bewerbungen.':'Oben „Für Mitarbeiter ausschreiben“ wählen und speichern – dann können sich Mitarbeiter bewerben.'}</p>`:'<p class="meta" style="padding:12px 0;margin:0">wird geladen …</p>'}</div>
+ <div class="box">${JB.apps?A.map(row).join('')||`<p class="meta" style="padding:12px 0;margin:0">${pubSaved?'Noch keine Bewerbungen.':'Unter „Bearbeiten“ → „Für Mitarbeiter ausschreiben“ einschalten – dann können sich Mitarbeiter bewerben.'}</p>`:'<p class="meta" style="padding:12px 0;margin:0">wird geladen …</p>'}</div>
  ${acc.length?`<button class="btn ghost" style="margin-top:8px" data-act="pdask" data-v="${esc(acc.map(a=>a.uid).join(','))}" data-c="${esc(E.n||'')}">Personaldaten der Angenommenen abfragen</button>`:''}
  <p class="meta">Annehmen ordnet das Event automatisch zu (Chat, Schichtplan, Einsätze) und schickt eine Mitteilung.</p>`;
 }
@@ -5687,6 +5687,7 @@ function vEvEdit(){
  ${hasData?tile('evrep',E.id,'coins','Auswertung','Umsatz, Kosten, Gewinn'):''}
  ${tile('evsub','edit','grid','Bearbeiten','Termin, Status, Hütte')}
  </div>
+ ${typeof evAppsBox==='function'?evAppsBox(E):''}
  <div class="grp"><span>Team vor Ort</span><span>Zuordnung unter „Team“</span></div>
  <div class="box">${S.people?(evTeam(E.id).map(p=>`<div class="wl">${ini(p.name)}<span class="t">${esc(p.name)}<span>${esc(roleName(p.role))}</span></span></div>`).join('')||'<p class="meta" style="padding:16px 0;margin:0">Noch niemand zugeordnet.</p>'):'<p class="meta" style="padding:16px 0;margin:0">wird geladen …</p>'}</div>
  ${(E.lat&&E.lon)||isBase(E.id)?wxBox(E.id):''}
@@ -5748,7 +5749,6 @@ function vEvForm(){
  </div>
  ${ex&&hasData?`<button class="btn ghost" style="margin-top:14px" data-act="evrep" data-v="${esc(E.id)}">${icon('chart',26)} Auswertung: Umsatz, Kosten, Gewinn</button>`:''}
  ${ex?`<button class="btn ghost" style="margin-top:14px" data-act="planopen" data-v="${esc(E.id)}">${icon('cal',26)} Schichtplan</button>
- ${typeof evAppsBox==='function'?evAppsBox(E):''}
  <div class="grp"><span>Team vor Ort</span><span>Zuordnung unter „Team“</span></div>
  <div class="box">${S.people?(evTeam(E.id).map(p=>`<div class="wl">${ini(p.name)}<span class="t">${esc(p.name)}<span>${esc(roleName(p.role))}${p.must_set_pw?' · noch nicht angemeldet':''}</span></span></div>`).join('')||'<p class="meta" style="padding:12px 0;margin:0">Noch niemand zugeordnet.</p>'):'<p class="meta" style="padding:12px 0;margin:0">wird geladen …</p>'}</div>
  ${(E.lat&&E.lon)||isBase(E.id)?wxBox(E.id):`<p class="meta">${E.ort?'Wetter: Ort „'+esc(E.ort)+'“ wurde nicht gefunden – bitte genauer eingeben (z. B. mit PLZ).':'Mit Ort gibt es hier und in der App das Wetter.'}</p>`}
