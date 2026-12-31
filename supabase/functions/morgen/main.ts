@@ -207,7 +207,8 @@ async function morgen(force: boolean, nopush = false) {
     }
   }
   // Meldungen der geplanten Claude-Aufgaben mit Handlungsbedarf (kv "claude_log", letzte 24 h)
-  for (const c of (head.find((x) => x.k === "claude_log")?.v?.list || [])) if (c?.todo && c.ts > new Date(now.getTime() - 864e5).toISOString()) R(buero, "Claude: " + String(c.text).slice(0, 120), { k: "claude", ts: c.ts, task: c.task || "", text: String(c.text) });
+  // (31.12.) Claude-Meldungen mit Handlungsbedarf werden von der Funktion „aufgaben“ als ToDo angelegt und erscheinen dort – hier nicht doppelt
+  if (false) for (const c of (head.find((x) => x.k === "claude_log")?.v?.list || [])) if (c?.todo && c.ts > new Date(now.getTime() - 864e5).toISOString()) R(buero, "Claude: " + String(c.text).slice(0, 120), { k: "claude", ts: c.ts, task: c.task || "", text: String(c.text) });
   const personal: { who: string; area: string; line: string; ref?: any }[] = [];
   const appTitles = new Set<string>((head.find((x) => x.k === "todos")?.v?.list || []).filter((t: any) => !t.del).map((t: any) => String(t.title).trim().toLowerCase()));
   // App-Aufgaben (kv "todos", kommt mit A1)
