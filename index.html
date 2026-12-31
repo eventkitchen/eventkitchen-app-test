@@ -1002,7 +1002,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231243000';
+const BUILD='20261231244500';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -4091,10 +4091,14 @@ function startStands(){if(!LIVE||AUTH)return actStands();const P=S.pub||lsGet('e
 function startSub(s){return DB.counts[s.id]?status(s.id).t:'Mit Stand-Code anmelden'}
 const rangeTxt=p=>{if(!p)return'';const a=dShort(p.from),b=dShort(p.to);return(a===b?a:a+'–'+b)+p.to.slice(0,4)};
 // Event-Profilbild (Mathis 31.12.): echtes Logo des Events, sonst Anfangsbuchstaben in der Event-Farbe
-function evLogoUrl(id){const L=DB&&DB.logos&&DB.logos[id];if(!L)return'';const u=L.d||L.u||'';return /^(https:\/\/|data:image\/)/.test(u)?u+(L.u&&!L.d?'?v='+(L.v||0):''):''}
+// Logo: eigenes Bild (manuell) aus den Daten, sonst direkt aus dem öffentlichen Speicher /logos/<id> (klappt auch ohne Datenabgleich und für Mitarbeiter)
+const LOGO_NO=new Set();
+function evLogoUrl(id){if(!id||LOGO_NO.has(id))return'';const L=DB&&DB.logos&&DB.logos[id];if(L&&L.d&&/^data:image\//.test(L.d))return L.d;
+ if(DB&&DB.logos&&Object.keys(DB.logos).length&&!L)return'';
+ return CFG.url+'/storage/v1/object/public/logos/'+encodeURIComponent(id)+(L&&L.v?'?v='+L.v:'')}
 function evInit(id){const n=String(stName(id)||'?').replace(/^(Weihnachtsmarkt|Festival|Open Air)\s+/i,'').replace(/[^\p{L}\p{N}\s:]/gu,' ').trim();const w=n.split(/[\s:]+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:n.slice(0,2)).toUpperCase()}
 function evAv(id,sz=32){const u=evLogoUrl(id),col=typeof evColor==='function'?evColor(id):'#888';
- if(u)return `<span class="evav" style="width:${sz}px;height:${sz}px"><img src="${esc(u)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('evx');this.remove()"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`;
+ if(u)return `<span class="evav" style="width:${sz}px;height:${sz}px"><img src="${esc(u)}" alt="" loading="lazy" onerror="try{LOGO_NO.add(this.dataset.id)}catch(e){}this.parentNode.classList.add('evx');this.remove()" data-id="${esc(id)}"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`;
  return `<span class="evav evx" style="width:${sz}px;height:${sz}px"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`}
 const stName=id=>(SN[id]||evOf(id)||(S.pub||[]).find(p=>p.id===id)||{n:id}).n;
 const pinLen=()=>S.pinFor==='ma'?6:4;
