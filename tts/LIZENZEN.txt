@@ -1,0 +1,5 @@
+KI-Stimme der Event-Kitchen-App (läuft komplett auf dem Gerät):
+- piper-tts-web (@mintplex-labs/piper-tts-web 1.0.5) – MIT
+- piper-wasm (@diffusionstudio/piper-wasm 1.0.0) – MIT, enthält espeak-ng (GPL-3.0) für die Aussprache
+- onnxruntime-web 1.18.0 – MIT (Microsoft)
+- Stimmen: Piper-Stimmen (rhasspy/piper-voices), werden beim ersten Gebrauch von huggingface.co geladen; Thorsten-Stimme CC0
