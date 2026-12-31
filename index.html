@@ -1003,7 +1003,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231250000';
+const BUILD='20261231251500';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -4096,12 +4096,25 @@ const rangeTxt=p=>{if(!p)return'';const a=dShort(p.from),b=dShort(p.to);return(a
 // Event-Profilbild (Mathis 31.12.): echtes Logo des Events, sonst Anfangsbuchstaben in der Event-Farbe
 // Logo: eigenes Bild (manuell) aus den Daten, sonst direkt aus dem öffentlichen Speicher /logos/<id> (klappt auch ohne Datenabgleich und für Mitarbeiter)
 const LOGO_NO=new Set();
+// Logo-Zwischenspeicher (Mathis 31.12.: „Logos laden erst kurz nach dem Öffnen“): kleine Kopie jedes Logos im Gerät → sofort da, kein Nachladen
+let LOGO_C={};try{LOGO_C=JSON.parse(localStorage.getItem('ek2-logoc')||'{}')||{}}catch(e){LOGO_C={}}
+let logoBusy=false;
+async function logoCache(){if(logoBusy||typeof CFG==='undefined'||!CFG.url)return;logoBusy=true;try{
+ const ids=new Set([...(DB&&DB.logos?Object.keys(DB.logos):[]),...((DB&&DB.events&&DB.events.list)||[]).map(e=>e.id)]);let ch=0;
+ for(const id of ids){const L=DB&&DB.logos&&DB.logos[id];if(!L||(L.d&&/^data:/.test(L.d)))continue;const v=String(L.v||'');if(LOGO_C[id]&&LOGO_C[id].v===v)continue;
+  try{const r=await fetch(CFG.url+'/storage/v1/object/public/logos/'+encodeURIComponent(id)+(v?'?v='+v:''));if(!r.ok)continue;const b=await r.blob();
+   const bm=await createImageBitmap(b);const z=96,c=document.createElement('canvas');c.width=c.height=z;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,z,z);
+   const f=Math.min(z/bm.width,z/bm.height);x.drawImage(bm,(z-bm.width*f)/2,(z-bm.height*f)/2,bm.width*f,bm.height*f);LOGO_C[id]={v,d:c.toDataURL('image/jpeg',.86)};ch++}catch(e){}}
+ for(const id of Object.keys(LOGO_C))if(!ids.has(id))delete LOGO_C[id];
+ if(ch){try{localStorage.setItem('ek2-logoc',JSON.stringify(LOGO_C))}catch(e){}}
+}finally{logoBusy=false}}
 function evLogoUrl(id){if(!id||LOGO_NO.has(id))return'';const L=DB&&DB.logos&&DB.logos[id];if(L&&L.d&&/^data:image\//.test(L.d))return L.d;
+ const C=LOGO_C[id];if(C&&C.d&&(!L||String(L.v||'')===C.v))return C.d;
  if(DB&&DB.logos&&Object.keys(DB.logos).length&&!L)return'';
  return CFG.url+'/storage/v1/object/public/logos/'+encodeURIComponent(id)+(L&&L.v?'?v='+L.v:'')}
 function evInit(id){const n=String(stName(id)||'?').replace(/^(Weihnachtsmarkt|Festival|Open Air)\s+/i,'').replace(/[^\p{L}\p{N}\s:]/gu,' ').trim();const w=n.split(/[\s:]+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:n.slice(0,2)).toUpperCase()}
 function evAv(id,sz=32){const u=evLogoUrl(id),col=typeof evColor==='function'?evColor(id):'#888';
- if(u)return `<span class="evav" style="width:${sz}px;height:${sz}px"><img src="${esc(u)}" alt="" loading="lazy" onerror="try{LOGO_NO.add(this.dataset.id)}catch(e){}this.parentNode.classList.add('evx');this.remove()" data-id="${esc(id)}"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`;
+ if(u)return `<span class="evav" style="width:${sz}px;height:${sz}px"><img src="${esc(u)}" alt="" decoding="async" onerror="try{LOGO_NO.add(this.dataset.id)}catch(e){}this.parentNode.classList.add('evx');this.remove()" data-id="${esc(id)}"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`;
  return `<span class="evav evx" style="width:${sz}px;height:${sz}px"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`}
 const stName=id=>(SN[id]||evOf(id)||(S.pub||[]).find(p=>p.id===id)||{n:id}).n;
 const pinLen=()=>S.pinFor==='ma'?6:4;
@@ -5484,7 +5497,7 @@ function render(){
 }
 // Einheitliche Navigation wie in iOS-Apps (Mathis 31.12.): Zurück-Pfeil IMMER oben links im Kopf, Seitentitel in der Kopfzeile.
 // Unterseiten zeigen keinen großen Titel mehr im Inhalt; nur Startseiten der Reiter haben den großen Titel.
-function navFix(){try{if(AUTH&&AUTH.role==='ma'&&typeof isReady==='function'&&isReady()&&!S.loading&&S.tour==null&&!S.tourAuto&&!lsGet('ek2-tour')){S.tourAuto=1;setTimeout(()=>tourGo(0),900)}
+let logoT=0;function navFix(){try{if(DB&&DB.logos&&Date.now()-logoT>60000){logoT=Date.now();setTimeout(logoCache,1200)}}catch(e){}try{if(AUTH&&AUTH.role==='ma'&&typeof isReady==='function'&&isReady()&&!S.loading&&S.tour==null&&!S.tourAuto&&!lsGet('ek2-tour')){S.tourAuto=1;setTimeout(()=>tourGo(0),900)}
  const hd=app.querySelector('header.top');if(!hd||hd.classList.contains('wa-ch')||hd.classList.contains('ig-hd'))return;
  const main=app.querySelector('main')||app,l=hd.querySelector('.l'),h1=hd.querySelector('h1');
  const bl=main.querySelector('.backl');
