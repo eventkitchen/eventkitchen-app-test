@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231336000';
+const BUILD='20261231338000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3617,8 +3617,8 @@ const NI={doc:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" strok
  cloud:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-8A6 6 0 0 0 6.6 9.6 4.5 4.5 0 0 0 7 18.5z"/></svg>'
 };
 const isChefV=()=>S.role==='chef'||!!S.asChef;
-const PAL=['#34C759','#FF9500','#007AFF','#AF52DE','#FF2D55','#30B0C7','#FFCC00','#A2845E'];
-function evColor(id){const base={lev:'#34C759',man:'#FF9500',lin:'#007AFF'};if(base[id])return base[id];let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return PAL[3+h%(PAL.length-3)]}
+const PAL=['#E8590C','#FF9500','#F2A93B','#D9480F','#FFB066','#F59F00','#EC6A12','#FFC266'];
+function evColor(id){const base={lev:'#E8590C',man:'#FF9500',lin:'#F2A93B'};if(base[id])return base[id];let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return PAL[3+h%(PAL.length-3)]}
 const kd=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const backTo=(act,l,v)=>`<button class="ib" data-act="${act}" ${v!=null?`data-v="${esc(v)}"`:''} aria-label="zurück zu ${esc(l)}">${ui.back}</button>`;
 
@@ -3707,10 +3707,11 @@ function navCur(){
  if(chef){if(S.asChef)return'uebersicht';return{events:'events',zahlen:'zahlen',kz:'zahlen',stat:'zahlen',mehr:'mehr',team:'mehr',sched:'mehr',cloud:'mehr',kal:'mehr',aufg:'mehr',tag:'uebersicht',claudi:'uebersicht'}[S.tab]||'uebersicht'}
  return S.nv==='kal'?'kal':S.nv==='std'?'std':S.nv==='doc'?'doc':'home';
 }
+const TB_START='<span class="tbo"><span class="tbi"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3.5 10.5 12 3.5l8.5 7\"/><path d=\"M5.5 9v10.5h13V9\"/><path d=\"M10 19.5v-5h4v5\"/></svg></span></span>';
 function navBar2(){
  const n=typeof chatUnread==='function'?chatUnread():0,chef=isChefV(),cur=navCur();
- const items=chef?[['uebersicht','Übersicht',NI.home],['chat','Chat',NI.chat,n],['events','Events',NI.events],['zahlen','Zahlen',NI.zahlen],['mehr','Mehr',NI.mehr]]
-  :[['chat','Chat',NI.chat,n],['std','Stunden',NI.std],['home','Start','<span class="tbo"><span class="tbi"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3.5 10.5 12 3.5l8.5 7\"/><path d=\"M5.5 9v10.5h13V9\"/><path d=\"M10 19.5v-5h4v5\"/></svg></span></span>',0,1],['doc','Unterlagen',NI.doc],['kal','Kalender',NI.kal]];
+ const items=chef?[['chat','Chat',NI.chat,n],['events','Events',NI.events],['uebersicht','Start',TB_START,0,1],['zahlen','Zahlen',NI.zahlen],['mehr','Mehr',NI.mehr]]
+  :[['chat','Chat',NI.chat,n],['std','Stunden',NI.std],['home','Start',TB_START,0,1],['doc','Unterlagen',NI.doc],['kal','Kalender',NI.kal]];
  return `<nav class="tabbar ${items.length>4?'t5':''}"><div class="wrap" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([k,l,ic,b,c])=>`<button data-act="nv" data-v="${k}" ${c?'class="tbc"':''} ${cur===k?'aria-current="page"':''}>${ic}<span>${l}</span>${b?`<i class="dot">${b>99?'99+':b}</i>`:''}</button>`).join('')}</div></nav>`;
 }
 function navGo(k){
@@ -3881,14 +3882,15 @@ async function kalAbo(nu){
 
 /* ---------- Chef: Mehr, Zahlen, Cloud ---------- */
 function vMehr(){
- const row=(act,v,ic,t,s)=>`<button class="act" data-act="${act}" data-v="${v}">${ic.startsWith('<')?`<span style="width:30px;display:flex;justify-content:center;color:var(--sky)">${ic}</span>`:icon(ic,30)}<span class="at"><b>${t}</b><span>${s}</span></span><span class="rt2">${chev}</span></button>`;
- return `<div class="wrap mhr"><div class="hero"><h2>Mehr</h2></div><div class="acts">
- ${row('mtab','team','team','Team','Mitarbeiter, Zugänge, Unterlagen, Hygiene')}
- ${row('mtab','sched','cal','Schichtplaner','Wochenplan für alle Events')}
- ${row('nvinsta','',NI.insta,'Instamaterial','Fotos und Videos von den Events')}
- ${row('mtab','kal',NI.kal,'Kalender','Alle Events, im Handy-Kalender abonnierbar')}
- ${row('mtab','aufg','list','ToDo','Eure Liste · M / F / M+F · fester Tag oder bis spätestens')}
- ${row('mtab','cloud',NI.cloud.replace('width="30" height="30"','width="26" height="26"'),'Dateien','OneDrive: alle Ordner der GbR')}
+ // Mehr als verspielte Kacheln (Mathis 31.12.)
+ const T=(act,v,emo,t,sub)=>`<button class="mht" data-act="${act}" data-v="${v}"><span class="mhe">${emo}</span><b>${t}</b><small>${sub}</small></button>`;
+ return `<div class="wrap mhr"><div class="hero"><h2>Mehr</h2><p>Alles weitere für euch zwei</p></div><div class="mhg acts">
+ ${T('mtab','team','👥','Team','Mitarbeiter, Zugänge, Unterlagen')}
+ ${T('mtab','sched','🗓️','Schichtplaner','Wochenplan für alle Events')}
+ ${T('nvinsta','','📸','Instamaterial','Fotos & Videos vom Team')}
+ ${T('mtab','kal','📅','Kalender','Alle Events, abonnierbar')}
+ ${T('mtab','aufg','✅','ToDo','Eure Liste · M / F / M+F')}
+ ${T('mtab','cloud','☁️','Dateien','OneDrive der GbR')}
  </div></div>`;
 }
 // Dateien (Mathis 31.12.): OneDrive-Ordner „Event Kitchen GbR“ direkt in der App (Funktion "dateien", nur lesen, nur Chefs)
@@ -6265,6 +6267,33 @@ html .jobc{background:linear-gradient(135deg,#FF9A4D,#E8590C)}
 html .grp{color:light-dark(rgba(60,60,67,.55),rgba(235,235,245,.55))}
 html .tabbar button{color:light-dark(#8E8A86,#8E8A86)}
 :root:root{--mute:light-dark(rgba(60,60,67,.6),rgba(235,235,245,.6))}
+/* Weicher & spielerisch (Mathis 31.12.) */
+:root:root{--em:light-dark(#EC6A12,#FF8A3D);--em2:light-dark(#FFF0E3,#3A2414);--c-lin:light-dark(#F2A93B,#E0A23A);--sky:light-dark(#EC8A2B,#FF9F45);--sky2:light-dark(#FFF1E2,#3A2614)}
+html .btn{background:linear-gradient(145deg,#FF9F45,#EC6A12);border-radius:16px;height:52px}
+html .btn.ghost{background:var(--card);color:var(--em);border:1px solid color-mix(in srgb,var(--em) 25%,transparent)}
+html .chip{height:32px;padding:0 14px;border-radius:16px}
+html .chip.on,html .mz .chip.on{background:linear-gradient(145deg,#FFA552,#EC6A12);color:#fff;box-shadow:0 3px 10px rgba(236,106,18,.22)}
+html .acts{border-radius:20px}html .box{border-radius:20px}
+html .stdf{border-radius:26px;padding:18px;background:linear-gradient(180deg,light-dark(#FFFFFF,#1F1914),light-dark(#FFFBF6,#1A1512))}
+html .stdfh span{display:grid;place-items:center;width:46px;height:46px;border-radius:16px;background:var(--em2);font-size:24px;flex:none}
+html .stdl{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--mute);margin:16px 4px 8px}
+html .stdd{gap:8px}html .stdd button{border-radius:18px;background:light-dark(#FBF4EC,#2A211A);padding:9px 0;transition:transform .15s,background .2s}
+html .stdd button.on{background:linear-gradient(160deg,#FFA552,#EC6A12);color:#fff;box-shadow:0 6px 14px rgba(236,106,18,.28);transform:translateY(-2px)}html .stdd button.on small{color:rgba(255,255,255,.85)}
+html .stdp button{border-radius:20px;background:light-dark(#FBF4EC,#2A211A)}html .stdp .on{background:var(--em2);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--em) 55%,transparent)}
+html .stdt select{border-radius:20px;background:light-dark(#FBF4EC,#2A211A);border:0;font-weight:600}
+html .stdpa{gap:8px}html .stdpa button{border-radius:20px;background:light-dark(#FBF4EC,#2A211A);padding:11px 0}
+html .stdpa .on{background:linear-gradient(160deg,#FFA552,#EC6A12);color:#fff;box-shadow:0 5px 12px rgba(236,106,18,.25)}
+html .stdsum{background:light-dark(#FFF4E8,#2A1F16);border-radius:18px;padding:12px 16px;margin-top:16px}
+html .mwarn{color:light-dark(#C2620B,#FFB066)}
+html .stdmb{border-radius:50%;box-shadow:0 2px 8px rgba(80,40,10,.08)}
+html .evc{border-radius:20px;padding:12px 14px 12px 12px;box-shadow:0 1px 2px light-dark(rgba(80,40,10,.04),rgba(0,0,0,.3)),0 8px 24px light-dark(rgba(80,40,10,.06),rgba(0,0,0,.25))}
+html .evc::before{width:auto;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--evc,#888) 12%,transparent),transparent 45%);border-radius:inherit}
+html .evc>*{position:relative}
+html .act{min-height:60px}
+html .mhg{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:none;box-shadow:none;border-radius:0;overflow:visible;margin-top:14px}
+.mht{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:0;font:inherit;color:var(--ink);background:var(--card);border-radius:22px;padding:16px;min-height:132px;cursor:pointer;box-shadow:0 1px 2px light-dark(rgba(80,40,10,.04),rgba(0,0,0,.3)),0 8px 24px light-dark(rgba(80,40,10,.06),rgba(0,0,0,.25));transition:transform .15s}
+.mht:active{transform:scale(.97)}.mhe{display:grid;place-items:center;width:46px;height:46px;border-radius:16px;background:var(--em2);font-size:24px;margin-bottom:8px}
+.mht b{font-size:17px}.mht small{color:var(--mute);font-size:13.5px;line-height:1.3}
 </style>
 </body>
 </html>
