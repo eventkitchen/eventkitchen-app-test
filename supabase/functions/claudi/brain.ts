@@ -50,7 +50,7 @@ const MARKETS: Record<string, { n: string; al: string[] }> = {
   man: { n: "Weihnachtsmarkt Mannheim", al: ["mannheim", "wasserturm"] },
   lin: { n: "Weihnachtsmarkt Lindau", al: ["lindau", "hafenweihnacht"] },
 };
-const STAT: Record<string, string> = { recherche: "noch nicht beworben – steht unter „Bewerben möglich“", zugesagt: "zugesagt", beworben: "beworben, Antwort offen", warte: "auf der Warteliste", abgesagt: "abgesagt", idee: "Idee – noch nicht beworben", gestrichen: "gestrichen" };
+const STAT: Record<string, string> = { recherche: "noch nicht beworben – steht unter „Bewerben möglich“", zugesagt: "zugesagt", beworben: "beworben, Antwort offen", warte: "auf der Warteliste", abgesagt: "abgesagt", verzichtet: "nicht beworben (bewusst verzichtet)", idee: "Idee – noch nicht beworben", gestrichen: "gestrichen" };
 const GENERIC = new Set(["festival", "fest", "open", "air", "openair", "weihnachtsmarkt", "markt", "stadtfest", "events", "event", "der", "die", "das", "und", "von", "am", "im", "in", "auf", "musik", "+"]);
 const CH = /(schweiz|zuerich|zurich|winterthur|basel|bern|luzern|schaffhausen|bischofszell|st gallen|thurgau|\(ch\))/;
 const AT = /(oesterreich|lustenau|bregenz|dornbirn|wien|salzburg|innsbruck|feldkirch|vorarlberg|\(at\))/;
@@ -91,7 +91,7 @@ export function findEvents(L: Ev[], text: string, today: string) {
     const o = fold(e.ort).split(" ")[0]; if (o.length > 3 && s === 0 && T.some((w) => w === o)) s += 4;
     if (s > 0) {
       if (e.to && e.to >= today) s += 1.5;          // laufend/kommend vor Vergangenem
-      if (e.stat === "abgesagt" || e.stat === "gestrichen") s -= 1;
+      if (e.stat === "abgesagt" || e.stat === "gestrichen" || e.stat === "verzichtet") s -= 1;
       out.push({ e, s });
     }
   }
@@ -207,7 +207,7 @@ function evStatus(e: Ev) {
   if (b.kurz) s += " " + cut(b.kurz, 260).replace(/\.+$/, ".");
   else if (e.K.rueck) s += " " + cut(String(e.K.rueck), 200);
   if (b.offen) s += " Wir müssen noch antworten.";
-  if ((b.next || e.K.next) && e.stat !== "abgesagt") s += ` Nächster Schritt: ${String(b.next || e.K.next).replace(/\.+$/, "")}.`;
+  if ((b.next || e.K.next) && e.stat !== "abgesagt" && e.stat !== "verzichtet") s += ` Nächster Schritt: ${String(b.next || e.K.next).replace(/\.+$/, "")}.`;
   return s;
 }
 function evContact(e: Ev) {
@@ -219,7 +219,7 @@ function evContact(e: Ev) {
 function evOverview(e: Ev) {
   const p = [evDate(e).replace(/\.$/, ""), `Status: ${STAT[e.stat] || e.stat}`];
   if (e.I.bew?.kurz) p.push(cut(e.I.bew.kurz, 180));
-  const nx = e.I.bew?.next || e.K.next; if (nx && e.stat !== "abgesagt") p.push("Nächster Schritt: " + nx);
+  const nx = e.I.bew?.next || e.K.next; if (nx && e.stat !== "abgesagt" && e.stat !== "verzichtet") p.push("Nächster Schritt: " + nx);
   if (e.need) p.push(`Mitarbeiter: ${e.need}`);
   return p.map((x) => String(x).replace(/[.\s]+$/, "")).join(". ") + ".";
 }
@@ -430,7 +430,7 @@ export async function answer(D: Data, text: string, who: string, hist: { role: s
     let E = L.filter((e) => e.stat !== "recherche" && !e.mk);
     if (mkAsk) E = L.filter((e) => e.mk || (/weihnacht/i.test(e.n) && e.stat !== "recherche"));
     if (stWant) E = E.filter((e) => e.stat === stWant);
-    else if (!has(T, "alle")) E = E.filter((e) => e.stat !== "abgesagt" && e.stat !== "gestrichen");
+    else if (!has(T, "alle")) E = E.filter((e) => e.stat !== "abgesagt" && e.stat !== "gestrichen" && e.stat !== "verzichtet");
     if (rg && !/(heute|morgen|gestern)/.test(rg.label)) E = E.filter((e) => e.from && !(e.to < rg.from || e.from > rg.to));
     else if (!has(T, "alle", "vergangen", "letzte") && !mkAsk) { const y = +today.slice(5, 7) >= 10 ? +today.slice(0, 4) + 1 : +today.slice(0, 4); if (!stWant || has(T, "saison", "saisonplan")) E = E.filter((e) => !e.from || e.to >= today || e.yr >= y); else E = E.filter((e) => !e.to || e.to >= today); }
     if (inCH) E = E.filter((e) => CH.test(fold(e.ort + " " + e.n)));

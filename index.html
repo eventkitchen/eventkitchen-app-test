@@ -1002,7 +1002,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231242000';
+const BUILD='20261231243000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -1848,7 +1848,9 @@ html:has(.chatwrap),body:has(.chatwrap){background-color:light-dark(#EFEAE2,#0B1
    Mitarbeiter und Manager: ausgeschriebene Events sehen (ohne Umsätze, ohne Namen anderer), sich bewerben,
    Personaldaten bestätigen. Rechte prüft die Datenbank (event_apps, pd_checks, ek_jobs, ek_app_decide). */
 const JB={jobs:null,jobsAt:0,apps:null,appsAt:0,pd:null,pdAt:0,mypd:undefined,mypdAt:0,busy:0};
-const STAT=[['idee','Noch nicht beworben','n'],['beworben','Beworben','s'],['warte','Warteliste','w'],['zugesagt','Zugesagt','ok'],['abgesagt','Abgesagt','e']];
+const STAT=[['idee','Noch nicht beworben','n'],['beworben','Beworben','s'],['warte','Warteliste','w'],['zugesagt','Zugesagt','ok'],['abgesagt','Abgesagt','e'],['verzichtet','Nicht beworben','n']];
+// „Nicht beworben“ (Mathis 31.12.): wir haben bewusst auf die Bewerbung verzichtet – zählt wie abgesagt nicht mehr mit, steht aber ehrlich so da
+const isOff=s=>s==='abgesagt'||s==='verzichtet';
 // Kontakte und Bewerbungsstand je Event: eigenes Dokument nur für Admins (Manager und Mitarbeiter lesen es nicht)
 GLOB.evk='chef';
 const evkOf=id=>(DB.evk&&DB.evk[id])||{};
@@ -1923,11 +1925,11 @@ function vYear(y){
  jobsChefLoad();acctLoad();
  const f=S.evf||'alle',so=S.evs||'datum',A=(JB.apps||[]).filter(a=>a.yr===y);
  const L=evList().filter(e=>e&&evYearOf(e)===y);
- const cnt={idee:0,beworben:0,warte:0,zugesagt:0,abgesagt:0};L.forEach(e=>cnt[statOf(e)]=(cnt[statOf(e)]||0)+1);
- const live=L.filter(e=>statOf(e)!=='abgesagt'),need=live.reduce((a,e)=>a+(+e.need||0),0);
+ const cnt={idee:0,beworben:0,warte:0,zugesagt:0,abgesagt:0,verzichtet:0};L.forEach(e=>cnt[statOf(e)]=(cnt[statOf(e)]||0)+1);
+ const live=L.filter(e=>!isOff(statOf(e))),need=live.reduce((a,e)=>a+(+e.need||0),0);
  const neu=A.filter(a=>a.status==='offen').length;
  const pz=evPeak(L.filter(e=>statOf(e)==='zugesagt')),pb=evPeak(L.filter(e=>['zugesagt','beworben','warte'].includes(statOf(e))));
- const vis=L.filter(e=>f==='alle'?statOf(e)!=='abgesagt':statOf(e)===f);
+ const vis=L.filter(e=>f==='alle'?!isOff(statOf(e)):f==='abgesagt'?isOff(statOf(e)):statOf(e)===f);
  const byName=(a,b)=>String(a.n).localeCompare(b.n,'de');
  const nNew=bwList().filter(r=>r.status!=='gestrichen'&&r.status!=='beworben').length;
  const row=(e,right)=>{const d=e.from?new Date(+e.from.slice(0,4),+e.from.slice(5,7)-1,+e.from.slice(8,10)):null,B=((DB.evinfo||{})[e.id]||{}).bew||{};
@@ -1935,7 +1937,7 @@ function vYear(y){
  const ty=+todayK().slice(0,4);
  const top=`<div class="wrap"><div class="hero"><h2>Saison ${y}</h2><p>Zahl antippen = nur diese Events</p></div>
  ${evSeg()}
- <div class="box"><div class="ysum">${[['zugesagt','zugesagt'],['warte','Warte&shy;liste'],['beworben','beworben'],['idee','noch offen'],['abgesagt','abgesagt']].map(([k,l])=>`<button class="ysb${f===k?' on':''}" data-act="evf" data-v="${f===k?'alle':k}"><b>${cnt[k]}</b><span>${l}</span></button>`).join('')}</div></div>
+ <div class="box"><div class="ysum">${[['zugesagt','zugesagt'],['warte','Warte&shy;liste'],['beworben','beworben'],['idee','noch offen'],['abgesagt','abgesagt / nicht']].map(([k,l])=>`<button class="ysb${f===k?' on':''}" data-act="evf" data-v="${f===k?'alle':k}"><b>${k==='abgesagt'?cnt.abgesagt+cnt.verzichtet:cnt[k]}</b><span>${l}</span></button>`).join('')}</div></div>
  <button class="wa-pin evnewb" data-act="evnew" data-v="1">${icon('store',30)}<span class="at" style="flex:1"><b>Bewerben möglich</b><span>${nNew?nNew+' neue Events & Märkte – mit Fristen':'neue Events & Märkte'}</span></span>${nNew?`<i class="hdn" style="position:static">${nNew}</i>`:''}</button>
  <div class="evsort"><span>Sortieren</span><div class="seg">${[['datum','Datum'],['groesse','Größe'],['frist','Frist'],['name','A–Z']].map(([k,l])=>`<button class="${so===k?'on':''}" data-act="evsort" data-v="${k}">${l}</button>`).join('')}</div></div>`;
  let list='';
@@ -1992,7 +1994,7 @@ const telHref=t=>{const d=String(t||'').replace(/[^\d+]/g,'');return d.length>=6
 const mailOk=m=>/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(String(m||'').trim());
 function vBew(vis){
  const tk=todayK(),soon=addD(tk,14);
- const prio=e=>{const k=evkOf(e.id),s=statOf(e);return s==='zugesagt'?3:s==='abgesagt'?5:k.next||s==='idee'||(k.frist&&k.frist>=tk&&!k.sent)?0:s==='warte'?2:1};
+ const prio=e=>{const k=evkOf(e.id),s=statOf(e);return s==='zugesagt'?3:isOff(s)?5:k.next||s==='idee'||(k.frist&&k.frist>=tk&&!k.sent)?0:s==='warte'?2:1};
  const grpN=['Als Nächstes zu tun','Beworben – noch keine Antwort','Warteliste / Rückmeldung','Zugesagt','','Abgesagt'];
  const G={};vis.forEach(e=>{const p=prio(e);(G[p]=G[p]||[]).push(e)});
  const card=e=>{const k=evkOf(e.id),fr=k.frist&&/^\d{4}-/.test(k.frist)?k.frist:'',due=fr&&fr>=tk&&fr<=soon,past=fr&&fr<tk,url=safeUrl(k.web),tel=telHref(k.tel),mail=mailOk(k.mail)?String(k.mail).trim():'';
@@ -2046,7 +2048,7 @@ function evPlanApply(E,rec){
  if(E._k){const K={};for(const[k]of EVK_F){let v=String(E._k[k]??'').trim().slice(0,400);if(k==='bes'||k==='km'){const n=parseInt(v.replace(/\D/g,''),10);if(n>0)K[k]=n;continue}if(k==='miete'||k==='kost'||k==='lohn'){const n=parseFloat(v.replace(/\./g,'').replace(',','.'));if(n>0)K[k]=Math.round(n*100)/100;continue}if(k==='web'&&v)v=safeUrl(v)||v;if(v)K[k]=v}
   const all=Object.assign({},DB.evk||{});if(Object.keys(K).length)all[rec.id]=K;else delete all[rec.id];DB.evk=all}
  if(E.pub)rec.pub=true;else delete rec.pub;
- if(rec.pub&&rec.stat==='abgesagt'){delete rec.pub;toast('Abgesagte Events werden nicht ausgeschrieben')}
+ if(rec.pub&&isOff(rec.stat)){delete rec.pub;toast('Abgesagte Events werden nicht ausgeschrieben')}
  return true;
 }
 
@@ -2206,10 +2208,10 @@ app.addEventListener('click',async ev=>{
    if(bwFrist(r)){const K=Object.assign({},DB.evk||{});K[id]=Object.assign({},K[id]||{},{frist:bwFrist(r),weg:r.weg||'',web:r.link||'',km:r.km||''});DB.evk=K}
    save();S.evnew=0;S.ev=evDraft(evOf(id));S.evsub=null;render();window.scrollTo(0,0);toast('Als Event angelegt – Status „Offen“');break}
   case'evkt':S.evkOpen=!S.evkOpen;break;
-  case'efstat':S.ev.stat=v;if(v==='abgesagt')S.ev.pub=false;render();break;
+  case'efstat':S.ev.stat=v;if(isOff(v))S.ev.pub=false;render();break;
   case'efterm':if(v==='nod'){S.ev.nod=true;if(!(+S.ev.yr>2000))S.ev.yr=+(S.ev.from||'').slice(0,4)||+S.evy||+todayK().slice(0,4)+1}else{S.ev.nod=false;S.ev.est=v==='est'}render();break;
   case'efyr':S.ev.yr=+v;render();break;
-  case'efpub':S.ev.pub=!S.ev.pub;if(S.ev.pub&&(S.ev.stat||statOf(S.ev))==='abgesagt'){S.ev.pub=false;toast('Abgesagte Events werden nicht ausgeschrieben')}render();break;
+  case'efpub':S.ev.pub=!S.ev.pub;if(S.ev.pub&&isOff(S.ev.stat||statOf(S.ev))){S.ev.pub=false;toast('Abgesagte Events werden nicht ausgeschrieben')}render();break;
   case'jobsnotify':{if(!S.jnot||Date.now()-S.jnot>3000){S.jnot=Date.now();toast('Allen Mitarbeitern eine Mitteilung schicken? Nochmal tippen');break}S.jnot=0;
    try{await api('/rest/v1/rpc/ek_jobs_notify',{method:'POST',body:'{}'});toast('Mitteilung ist raus')}catch(e){toast(dbErr(e))}break}
   case'appdec':{const[id,st]=String(v).split(':');t.disabled=true;
@@ -3595,7 +3597,7 @@ function standView2(){
 function kalData(){
  const chef=isChefV(),tk=todayK(),D={};
  const add=(k,x)=>{(D[k]=D[k]||[]).push(x)};
- const evs=chef?evList().filter(e=>e&&e.from&&!['idee','abgesagt'].includes(typeof statOf==='function'?statOf(e):'zugesagt')).map(e=>e.id).concat(STANDS.filter(s=>isBase&&isBase(s.id)).map(s=>s.id)):evIdsFor();
+ const evs=chef?evList().filter(e=>e&&e.from&&!['idee','abgesagt','verzichtet'].includes(typeof statOf==='function'?statOf(e):'zugesagt')).map(e=>e.id).concat(STANDS.filter(s=>isBase&&isBase(s.id)).map(s=>s.id)):evIdsFor();
  [...new Set(evs)].forEach(id=>{const p=periodOf(id);if(!p)return;const e=evOf(id)||{},ap=typeof statOf==='function'&&e.id&&['beworben','warte'].includes(statOf(e));
   for(let k=p.from,i=0;k<=p.to&&i<400;k=addD(k,1),i++){if((p.off||[]).includes(k))continue;add(k,{t:'ev',id,n:stName(id),ort:e.ort||'',ap,first:k===p.from,last:k===p.to,open:openOn(id,kd(k))})}});
  const me=AUTH&&AUTH.nm||S.maName||'',tm=AUTH&&AUTH.tm||'';
@@ -3690,7 +3692,7 @@ function schedPeople(days){
  return L.sort((a,b)=>a.n<b.n?-1:1);
 }
 const shOf=(p,x)=>p.tm&&x.tm?p.tm===x.tm:p.n===x.n;
-function schedEvs(days){return[...new Set(evList().filter(e=>e&&e.from&&!['idee','abgesagt'].includes(typeof statOf==='function'?statOf(e):'zugesagt')).map(e=>e.id).concat(STANDS.map(s=>s.id)))].filter(id=>{const p=periodOf(id);return p&&days.some(d=>d>=p.from&&d<=p.to)})}
+function schedEvs(days){return[...new Set(evList().filter(e=>e&&e.from&&!['idee','abgesagt','verzichtet'].includes(typeof statOf==='function'?statOf(e):'zugesagt')).map(e=>e.id).concat(STANDS.map(s=>s.id)))].filter(id=>{const p=periodOf(id);return p&&days.some(d=>d>=p.from&&d<=p.to)})}
 function vSched(){
  const tk=todayK(),ws=S.sw||wkStart(tk),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i)),evs=schedEvs(days),fl=S.sfl&&evs.includes(S.sfl)?S.sfl:'';
  const P=schedPeople(days),all=[];
@@ -4246,7 +4248,7 @@ function evSwitch(){const L=mgrEvs().filter(id=>SN[id]);if(L.length<2||S.asChef)
 /* Zugang einer Person (Chef → Team) */
 const ROLLEN=[['ma','Mitarbeiter','sieht nur eigene Stunden, Mitteilungen und Wetter'],['manager','Manager','führt den Stand: Zählen, Einkauf, Abendabschluss'],['admin','Admin','alles wie ihr – mit 2-Faktor-Schutz']];
 const roleName=r=>(ROLLEN.find(x=>x[0]===r)||[0,r])[1];
-function evChoices(cur){const tk=todayK();return STANDS.filter(s=>{const p=periodOf(s.id),e=evOf(s.id);if((cur||[]).includes(s.id))return true;if(e&&e.stat==='abgesagt')return false;if(!p)return isBase(s.id)||!(e&&e.stat);return p.to>=addD(tk,-3)&&(isBase(s.id)||!e||!e.stat||e.stat==='zugesagt'||p.from<=addD(tk,56))})}
+function evChoices(cur){const tk=todayK();return STANDS.filter(s=>{const p=periodOf(s.id),e=evOf(s.id);if((cur||[]).includes(s.id))return true;if(e&&isOff(e.stat))return false;if(!p)return isBase(s.id)||!(e&&e.stat);return p.to>=addD(tk,-3)&&(isBase(s.id)||!e||!e.stat||e.stat==='zugesagt'||p.from<=addD(tk,56))})}
 function personOf(n,m){const P=S.people;if(!P)return null;return P.find(p=>m&&p.tm===m.id)||P.find(p=>p.name===n)||null}
 function vAcct(n,m,art){
  acctLoad();
@@ -4624,7 +4626,7 @@ function vZahl(P,head){const z=zlList().find(x=>x.id===P.id);if(!z)return head('
   (paid?`<button class="btn ghost" data-act="zlundo" data-v="${esc(z.id)}" style="margin-top:10px">Doch nicht überwiesen</button>`:`<button class="btn" data-act="zlpaid" data-v="${esc(z.id)}" style="margin-top:16px">Erledigt – überwiesen</button>`)+'</div>'}
 // Fristen aus Veranstalter-Mails (evinfo[id].fristen = [{id,was,bis,erledigt,quelle}]) – Mathis 30.12.
 function evFristen(id){return (((DB.evinfo||{})[id]||{}).fristen||[]).filter(f=>f&&f.was&&/^\d{4}-\d\d-\d\d$/.test(f.bis||''))}
-function allFristen(days){const tk=todayK(),lim=addD(tk,days),out=[];for(const id in (DB.evinfo||{}))for(const f of evFristen(id))if(!f.erledigt&&f.bis<=lim){const e=evOf(id);if(e&&e.stat==='abgesagt')continue;out.push({...f,ev:id,n:(e&&e.n)||(SN[id]&&SN[id].n)||id})}return out.sort((a,b)=>a.bis<b.bis?-1:1)}
+function allFristen(days){const tk=todayK(),lim=addD(tk,days),out=[];for(const id in (DB.evinfo||{}))for(const f of evFristen(id))if(!f.erledigt&&f.bis<=lim){const e=evOf(id);if(e&&isOff(e.stat))continue;out.push({...f,ev:id,n:(e&&e.n)||(SN[id]&&SN[id].n)||id})}return out.sort((a,b)=>a.bis<b.bis?-1:1)}
 function fristTxt(bis){const tk=todayK(),d=Math.round((new Date(bis+'T12:00')-new Date(tk+'T12:00'))/864e5);return d<0?`<em style="color:var(--red);font-style:normal">${-d===1?'seit gestern':'seit '+(-d)+' Tagen'} überfällig</em>`:d===0?'<em style="color:var(--red);font-style:normal">heute</em>':d===1?'<em style="color:var(--sun);font-style:normal">morgen</em>':'bis '+bis.slice(8,10)+'.'+bis.slice(5,7)+'. ('+d+' Tage)'}
 function fristBox(id,all){const L=evFristen(id).filter(f=>all||!f.erledigt).sort((a,b)=>(a.erledigt?1:0)-(b.erledigt?1:0)||(a.bis<b.bis?-1:1));if(!L.length)return'';
  return `<div class="grp"><span>Fristen</span><span>Kreis antippen = erledigt</span></div><div class="box">${L.map(f=>{const u=evMail(f.quelle&&f.quelle.link);return `<div class="evtl" style="align-items:center"><button class="tdc${f.erledigt?' on':''}" data-act="frdone" data-v="${esc(id)}|${esc(f.id||f.was)}" aria-label="erledigt" style="flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:2px solid ${f.erledigt?'var(--sun)':'var(--line)'};background:${f.erledigt?'var(--sun)':'transparent'}"></button><span class="t"><small>${f.erledigt?'erledigt':fristTxt(f.bis)}</small><b style="white-space:normal;font-weight:500;${f.erledigt?'text-decoration:line-through;color:var(--mute)':''}">${esc(f.was)}</b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="font-size:16px;color:var(--sun);text-decoration:none">Mail öffnen</a>`:''}</span></div>`}).join('')}</div>`}
@@ -4668,7 +4670,7 @@ function planItems(from,to,who){const out=[],add=(d,o)=>{if(d>=from&&d<=to)out.p
  const evs=evList().filter(e=>e&&e.from&&['zugesagt'].includes(statOf(e))).map(e=>({id:e.id,n:e.n,from:e.from,to:e.to||e.from}));
  STANDS.filter(st=>isBase(st.id)).forEach(st=>{const pp=periodOf(st.id);if(pp)evs.push({id:st.id,n:st.n,from:pp.from,to:pp.to})});
  evs.forEach(e=>{if(e.to<from||e.from>to)return;add(e.from>=from?e.from:from,{k:'ev',ic:'store',t:e.n,s:e.from>=from?(e.from===e.to?'heute':'bis '+e.to.slice(8,10)+'.'+e.to.slice(5,7)+'.'):'läuft bis '+e.to.slice(8,10)+'.'+e.to.slice(5,7)+'.',id:e.id})});
- for(const id in (DB.evinfo||{}))evFristen(id).forEach(f=>{if(!f.erledigt){const e=evOf(id);if(e&&statOf(e)==='abgesagt')return;add(f.bis<tk&&tk>=from?tk:f.bis,{k:'frist',ic:'alert',t:'Frist: '+((e&&e.n)||id),s:f.was,id,red:f.bis<=tk})}});
+ for(const id in (DB.evinfo||{}))evFristen(id).forEach(f=>{if(!f.erledigt){const e=evOf(id);if(e&&isOff(statOf(e)))return;add(f.bis<tk&&tk>=from?tk:f.bis,{k:'frist',ic:'alert',t:'Frist: '+((e&&e.n)||id),s:f.was,id,red:f.bis<=tk})}});
  evList().forEach(e=>{const k=evkOf(e.id);if(k.frist&&/^\d{4}-\d\d-\d\d$/.test(k.frist)&&!k.sent&&statOf(e)==='idee')add(k.frist,{k:'frist',ic:'note',t:'Bewerbungsfrist: '+e.n,s:k.weg||'',id:e.id})});
  bwList().forEach(r=>{if(r.status!=='gestrichen'&&r.status!=='beworben'&&bwFrist(r))add(bwFrist(r),{k:'bw',ic:'note',t:'Bewerbungsfrist: '+r.n,s:r.ort||'',id:r.id})});
  zlOpen().forEach(z=>add(z.faellig&&z.faellig>=tk?z.faellig:tk,{k:'zahl',ic:'coins',t:'Überweisen: '+(z.empf||''),s:eur2(z.betrag),id:z.id}));
@@ -5268,7 +5270,7 @@ function vEvents(){
  if(S.evy&&typeof vYear==='function')return vYear(S.evy);
  acctLoad();
  const tk=todayK(),L=STANDS.map(s=>({s,p:periodOf(s.id),e:evOf(s.id)})),PP=S.people;
- const live=x=>!x.e||!x.e.stat||x.e.stat!=='abgesagt',run=L.filter(x=>live(x)&&x.p&&x.p.from<=tk&&tk<=x.p.to),fut0=L.filter(x=>live(x)&&x.p&&x.p.from>tk).sort((a,b)=>a.p.from<b.p.from?-1:1),fut=fut0.filter(x=>x.p.from<=addD(tk,56)),past=L.filter(x=>x.p&&x.p.to<tk&&(!x.e||!x.e.stat||x.e.stat==='zugesagt')).sort((a,b)=>(a.p?a.p.to:'')<(b.p?b.p.to:'')?1:-1);
+ const live=x=>!x.e||!x.e.stat||!isOff(x.e.stat),run=L.filter(x=>live(x)&&x.p&&x.p.from<=tk&&tk<=x.p.to),fut0=L.filter(x=>live(x)&&x.p&&x.p.from>tk).sort((a,b)=>a.p.from<b.p.from?-1:1),fut=fut0.filter(x=>x.p.from<=addD(tk,56)),past=L.filter(x=>x.p&&x.p.to<tk&&(!x.e||!x.e.stat||x.e.stat==='zugesagt')).sort((a,b)=>(a.p?a.p.to:'')<(b.p?b.p.to:'')?1:-1);
  const row=x=>`<button class="act" data-act="evopen" data-v="${x.s.id}">${evAv(x.s.id,30)}<span class="at"><b>${esc(x.s.n)}</b><span>${esc([x.e&&x.e.ort,x.p?rangeTxt(x.p):'ohne Datum'].filter(Boolean).join(' · '))}</span></span><span class="rt2">${PP&&(!x.p||x.p.to>=tk)?(evTeam(x.s.id).length?`<span class="tag n">${evTeam(x.s.id).length} im Team</span>`:'<span class="tag e">Kein Team</span>'):''}${chev}</span></button>`;
  return `<div class="wrap"><div class="hero"><h2>Märkte &amp; Events</h2><p>Anlegen und ändern könnt nur ihr beide</p></div>
  ${typeof evSeg==='function'?evSeg():''}
