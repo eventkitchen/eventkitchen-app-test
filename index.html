@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231346000';
+const BUILD='20261231349000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2303,11 +2303,11 @@ function lohnCard(t){
 // Datenschutz + App-Regeln als Grundbedingung vor der Nutzung (Mathis 31.12.)
 function dsGateOn(){try{if(!LIVE||!AUTH||!S.role||typeof hrStaff!=='function'||!hrStaff())return false;hrLoadMe();const me=HR.me;if(!me)return false;return !(consOk(me.cons,AUTH.uid,'ds')&&consOk(me.cons,AUTH.uid,'regeln'))}catch(e){return false}}
 function vDsGate(){const f=String(S.maName||(AUTH&&AUTH.nm)||'').split(' ')[0];
- return `<div class="pgate dsg"><div class="pgi" style="animation:none">🤝</div><h2>Willkommen im Team${f?', '+esc(f):''}!</h2><p>Bevor du loslegst, kurz zwei Dinge zum Lesen und Bestätigen.</p>
- <div class="pgs dsl"><div><i>🔒</i><span><b>Datenschutz</b><br><small>Wir nutzen deine Daten nur für Einsatzplanung, Lohn und Anmeldung beim Steuerbüro.</small></span></div><div><i>💬</i><span><b>Regeln für App & Chat</b><br><small>Respektvoll bleiben, keine Fotos von Gästen ohne Erlaubnis, Firmeninfos bleiben intern.</small></span></div></div>
+ return `<div class="pgate dsg"><img class="brandlogo dsgl" src="${LOGO_BIG}" alt="Event Kitchen"><h2>Willkommen im Team${f?', '+esc(f):''}!</h2><p>Bevor du loslegst, kurz zwei Dinge zum Lesen und Bestätigen.</p>
+ <div class="pgs dsl"><div><i>🔒</i><span><b>Datenschutz</b><br><small>Wir nutzen deine Daten nur für Einsatzplanung, Lohn und Anmeldung beim Steuerbüro.</small></span></div><div><i class="dsn"></i><span><b>Regeln für App & Chat</b><br><small>Respektvoll bleiben, keine Fotos von Gästen ohne Erlaubnis, Firmeninfos bleiben intern.</small></span></div></div>
  <details class="dsd"><summary>Datenschutz-Hinweise ganz lesen</summary><div class="hrtxt">${TXT_DS}</div></details>
  <details class="dsd"><summary>Regeln für App & Chat ganz lesen</summary><div class="hrtxt">${TXT_REG}</div></details>
- <div class="pgs dsl" style="margin:14px 0 0"><div><i>📸</i><span><b>Fotos & Videos (freiwillig)</b><br><small>Darfst du auf Fotos zu sehen sein? Du kannst das jederzeit unter „Alle Unterlagen“ ändern.</small></span></div></div>
+ <div class="pgs dsl" style="margin:14px 0 0"><div><i class="dsn"></i><span><b>Fotos & Videos (freiwillig)</b><br><small>Darfst du auf Fotos zu sehen sein? Du kannst das jederzeit unter „Alle Unterlagen“ ändern.</small></span></div></div>
  <label class="remx" style="margin:10px 0 4px"><input type="checkbox" data-dsfi ${S.dsfi?'checked':''}><span class="sw"></span><span class="t">Intern<small>Team-Chat und Fotoalbum der App</small></span></label>
  <label class="remx" style="margin:4px 0 4px"><input type="checkbox" data-dsfp ${S.dsfp?'checked':''}><span class="sw"></span><span class="t">Öffentlich<small>Unser Instagram und unsere Website</small></span></label>
  <details class="dsd"><summary>Mehr zu Fotos & Videos</summary><div class="hrtxt">${TXT_FOTO}</div></details>
@@ -2348,12 +2348,12 @@ function vJobs(J){
   // Gleicher Stil wie die Chef-Eventkarten (Mathis 31.12.)
   return `<button class="evc jrow" style="--evc:${evColor(j.id)}" data-act="jobopen" data-v="${esc(j.id)}">${evBg(j.id)}${evLogoUrl(j.id)?evAv(j.id,44):`<span class="jemo">${emo(j)}</span>`}<span class="et"><b>${esc(j.n||'Event')}</b><span>${esc([j.ort,j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt'].filter(Boolean).join(' · '))}</span>${free!==null?`<span class="jfree">${free?'noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'}</span>`:''}</span><span class="ew">${mt||'<span class="tag jgo">Bewerben</span>'}</span></button>`};
  const nMine=J.filter(j=>j.mine&&j.mine.status!=='zurueck').length;
- return `<div class="wrap"><div class="jobhero"><h2>Sei dabei! 🔥</h2><p>${J.length} ${J.length===1?'Event sucht':'Events suchen'} Leute für unser Team. Tippe auf ein Event und bewirb dich – fertig. ${nMine?'Du hast dich schon für '+nMine+' beworben.':'Du entscheidest selbst, wann du kannst.'}</p></div>
+ return `<div class="wrap"><div class="jobhero"><h2>Sei dabei</h2><p>${J.length} ${J.length===1?'Event sucht':'Events suchen'} Leute für unser Team. Tippe auf ein Event und bewirb dich – fertig. ${nMine?'Du hast dich schon für '+nMine+' beworben.':'Du entscheidest selbst, wann du kannst.'}</p></div>
  ${(()=>{const M=J.filter(j=>j.mine&&j.mine.status!=='zurueck');if(!M.length)return'';const st=j=>j.mine.status==='angenommen'?['✅','Du bist dabei','ok']:j.mine.status==='abgelehnt'?['🙏','Diesmal leider nicht','n']:!j.conf?['🤞','Beworben · noch unsicher','s']:['⏳','Beworben','s'];
-  return `<div class="grp"><span>Meine Bewerbungen</span><span>${M.length}</span></div><div>${M.map(j=>{const x=st(j);return `<button class="wl" data-act="jobopen" data-v="${esc(j.id)}" style="--evc:${evColor(j.id)};width:100%;text-align:left;border:0;padding:12px;margin:6px 0;border-radius:18px;font:inherit;color:inherit;background:linear-gradient(100deg,color-mix(in srgb,var(--evc) 18%,var(--card)),var(--card) 70%)">${evAv(j.id,36)}<span class="t">${x[0]} ${esc(j.n||'Event')}<span>${j.from?rngShort(j.from,j.to):'Termin folgt'}${j.ort?' · '+esc(j.ort):''}</span></span><span class="tag ${x[2]}">${x[1]}</span></button>`}).join('')}</div>`})()}
+  return `<div class="grp"><span>Meine Bewerbungen</span><span>${M.length}</span></div><div>${M.map(j=>{const x=st(j);return `<button class="wl" data-act="jobopen" data-v="${esc(j.id)}" style="--evc:${evColor(j.id)};width:100%;text-align:left;border:0;padding:12px;margin:6px 0;border-radius:18px;font:inherit;color:inherit;background:linear-gradient(100deg,color-mix(in srgb,var(--evc) 18%,var(--card)),var(--card) 70%)">${evAv(j.id,36)}<span class="t">${esc(j.n||'Event')}<span>${j.from?rngShort(j.from,j.to):'Termin folgt'}${j.ort?' · '+esc(j.ort):''}</span></span><span class="tag ${x[2]}">${x[1]}</span></button>`}).join('')}</div>`})()}
  ${Object.keys(months).sort().map(k=>`<div class="grp"><span>${MONS[+k.slice(5)-1]} ${k.slice(0,4)}</span><span>${months[k].length}</span></div>${months[k].map(row).join('')}`).join('')}
  ${und.length?`<div class="grp"><span>Termin folgt</span></div>${und.map(row).join('')}`:''}
- ${JU.length?`<div class="jun"><b>🤞 Noch unsicher</b><small>Hier warten wir noch auf die Zusage vom Veranstalter. Du kannst dich trotzdem schon bewerben – kommt die Zusage, bist du direkt eingeplant und bekommst eine Mitteilung.</small></div>${JU.slice().sort((a,b)=>(a.from||'9')<(b.from||'9')?-1:1).map(row).join('')}`:''}
+ ${JU.length?`<div class="jun"><b>Noch unsicher</b><small>Hier warten wir noch auf die Zusage vom Veranstalter. Du kannst dich trotzdem schon bewerben – kommt die Zusage, bist du direkt eingeplant und bekommst eine Mitteilung.</small></div>${JU.slice().sort((a,b)=>(a.from||'9')<(b.from||'9')?-1:1).map(row).join('')}`:''}
  <p class="meta">„ca.“ = Termin noch ungefähr.</p></div>`;
 }
 // Abwesenheitsantrag (Mathis 31.12.): fest eingeteilt, aber an einem Tag doch nicht da
@@ -2378,7 +2378,7 @@ function vJob(j){
   <div class="jobf"><div><span>📅</span><b>${esc(dt)}</b><small>${nd} ${nd===1?'Tag':'Tage'}${j.est?' · Termin noch ungefähr':''}</small></div>
   ${j.ort?`<a href="https://maps.apple.com/?q=${encodeURIComponent(j.ort)}" target="_blank" rel="noopener"><span>📍</span><b>${esc(j.ort)}</b><small>in Karten öffnen</small></a>`:''}
   <div><span>👥</span><b>${free!==null?(free?'Noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll'):'Leute gesucht'}</b><small>${free===0?'Warteliste – trotzdem bewerben':n?n+' insgesamt':'meld dich einfach'}</small></div></div></div>
- ${!j.conf?`<div class="jst wait"><span>🤞</span><div><b>Noch unsicher</b><small>Wir warten noch auf die Zusage vom Veranstalter. Bewirb dich ruhig schon – kommt die Zusage, bist du eingeplant und bekommst eine Mitteilung.</small></div></div>`:''}
+ ${!j.conf?`<div class="jst wait"><span></span><div><b>Noch unsicher</b><small>Wir warten noch auf die Zusage vom Veranstalter. Bewirb dich ruhig schon – kommt die Zusage, bist du eingeplant und bekommst eine Mitteilung.</small></div></div>`:''}
  ${m&&m.status==='angenommen'?`<div class="jst ok"><span>🎉</span><div><b>Du bist dabei!</b><small>Event-Chat und Schichtplan findest du jetzt in der App. Wenn du doch nicht kannst, schreib Mathis oder Flo im Chat.</small></div></div>`:''}
  ${m&&m.status==='angenommen'?abwForm(j,D):''}
  ${m&&m.status==='abgelehnt'?`<div class="jst"><span>🙏</span><div><b>Diesmal hat es nicht gepasst</b><small>Danke für deine Bewerbung – beim nächsten Event klappt's bestimmt.</small></div></div>`:''}
@@ -2633,11 +2633,11 @@ function vHrHome(me){
  return `<div class="dcc" style="margin-top:14px"><span class="dcbg">📂</span><h3>Deine Unterlagen</h3><div class="jm">${done} von ${all} erledigt · das sehen nur Mathis und Flo.</div><div class="dcbar"><i style="width:${Math.round(done/all*100)}%"></i></div>
  <div class="dcg">${st.map(([k,l,sub,ok])=>`<button class="dct ${ok?'done':'todo'}" data-act="hrv" data-v="${k}"><span class="dce">${EMO[k]||'📄'}</span><b>${esc(l.replace(' (freiwillig)','').replace(' (Minijob)','').replace('Personalfragebogen','Personal\u00ADfragebogen').replace('Rentenversicherung','Renten\u00ADversicherung').replace('Datenschutz & Fotos','Daten\u00ADschutz & Fotos'))}</b><small>${ok?'✓ ':''}${esc(sub)}</small></button>`).join('')}${up.map(([k,e,l,sub,ok,inp])=>`<label class="dct ${ok?'done':'todo'}"><span class="dce">${e}</span><b>${esc(l)}</b><small>${ok?'✓ ':''}${esc(sub)}</small>${inp}</label>`).join('')}</div></div>
  <div class="grp"><span>Arbeitsvertrag & Dokumente</span></div>
- ${L.length?L.map(d=>docRow(d,d.kind==='vertrag'?'✍️':'📄')).join(''):'<div class="dlr dlx"><span class="dle">🔒</span><span class="dlt"><b>Arbeitsvertrag</b><small>kommt, sobald deine Einsätze feststehen</small></span></div>'}
+ ${L.length?L.map(d=>docRow(d,d.kind==='vertrag'?icon('note',24):icon('note',24))).join(''):'<div class="dlr dlx"><span class="dle">🔒</span><span class="dlt"><b>Arbeitsvertrag</b><small>kommt, sobald deine Einsätze feststehen</small></span></div>'}
  <div class="grp"><span>Lohnabrechnungen</span><span>${LO.length||''}</span></div>
- ${LO.length?LO.slice(0,3).map(d=>docRow(d,'💶')).join('')+(LO.length>3?`<button class="tx" data-act="hrv" data-v="lohn" style="display:block;margin:4px auto 10px;color:var(--em)">Alle ${LO.length} ansehen</button>`:''):'<div class="dlr dlx"><span class="dle">💶</span><span class="dlt"><b>Noch keine Abrechnung</b><small>Sie kommen jeden Monat hierher – du bekommst eine Mitteilung.</small></span></div>'}
- ${B.length?`<div class="grp"><span>Deine Nachweise</span></div>${B.map(d=>docRow(d,'🎓')).join('')}`:''}
- <label class="dlr dlup"><span class="dle">➕</span><span class="dlt"><b>Weiteren Nachweis hochladen</b><small>Foto oder PDF, z. B. neue Bescheinigung</small></span><input type="file" accept="image/*,application/pdf" data-hrbeleg="1" hidden></label>
+ ${LO.length?LO.slice(0,3).map(d=>docRow(d,icon('coins',24))).join('')+(LO.length>3?`<button class="tx" data-act="hrv" data-v="lohn" style="display:block;margin:4px auto 10px;color:var(--em)">Alle ${LO.length} ansehen</button>`:''):'<div class="dlr dlx"><span class="dle">'+icon('coins',24)+'</span><span class="dlt"><b>Noch keine Abrechnung</b><small>Sie kommen jeden Monat hierher – du bekommst eine Mitteilung.</small></span></div>'}
+ ${B.length?`<div class="grp"><span>Deine Nachweise</span></div>${B.map(d=>docRow(d,icon('note',24))).join('')}`:''}
+ <label class="dlr dlup"><span class="dle dlplus">+</span><span class="dlt"><b>Weiteren Nachweis hochladen</b><small>Foto oder PDF, z. B. neue Bescheinigung</small></span><input type="file" accept="image/*,application/pdf" data-hrbeleg="1" hidden></label>
  <p class="meta">Den Arbeitsvertrag bekommst du zusätzlich auf Papier zum Unterschreiben – in der Gastronomie ist das Pflicht.</p>`;
 }
 function vHrLohn(me){
@@ -2896,7 +2896,7 @@ GLOB.wkcfg='chef';
 const WK={d:null,at:0,b:null,bat:0,busy:0,zAt:0};
 const WK_BADGE={hygiene:'🧊 Kühlschrank-Profis',abend:'🌙 Jeden Tag Abschluss',putz:'🧽 Wochenputz erledigt',foto:'📸 Jeden Tag ein Foto',ziel:'🎯 Ziel geknackt'};
 const WK_MED=['🥇','🥈','🥉'];
-const SPRUECHE=['Der Ofen ist schon wach – ihr hoffentlich auch. ☕','Eine Schlange vor der Hütte ist das beste Kompliment für den Teig. 😎','Regen? Perfekt. Nichts wärmt besser als ein Dinnele direkt aus dem Holzofen. 🌧️','Kühlschrank-Temperatur eingetragen? Glückwunsch, du bist offiziell Hygiene-Held:in. 🦸','Wer heute das schönste Blech macht: Foto in den Event-Chat! 📸','Lächeln ist die beste Zutat – und kostet nix. 🙂','Teamwork: Einer rollt, einer belegt, einer schiebt – und alle sind satt. 🔥','Heute schon jemandem gesagt, dass er gute Arbeit macht? 🙌','Holz nachlegen, Musik an, los geht’s. 🎶','Minusgrade draußen? Ihr habt den wärmsten Arbeitsplatz am ganzen Markt. 🔥'];
+const SPRUECHE=['Der Ofen ist schon wach – ihr hoffentlich auch.','Eine Schlange vor der Hütte ist das beste Kompliment für den Teig.','Regen? Perfekt. Nichts wärmt besser als ein Dinnele direkt aus dem Holzofen.','Kühlschrank-Temperatur eingetragen? Glückwunsch, du bist offiziell Hygiene-Held:in.','Wer heute das schönste Blech macht: Foto in den Event-Chat!','Lächeln ist die beste Zutat – und kostet nix.','Teamwork: Einer rollt, einer belegt, einer schiebt – und alle sind satt.','Heute schon jemandem gesagt, dass er gute Arbeit macht?','Holz nachlegen, Musik an, los geht’s.','Minusgrade draußen? Ihr habt den wärmsten Arbeitsplatz am ganzen Markt.'];
 const DANKE=['Danke, Team {n}! Gestern war richtig stark – ihr seid die Besten. 🙌','Was für ein Tag in {n}! Danke für euren Einsatz – ihr seid echte Ofen-Profis. 🔥','Team {n}, ihr habt gestern alles gegeben. Danke! Heute wieder mit Spaß dabei. ❤️'];
 const wkOk=()=>LIVE&&AUTH&&isReady();
 const wkWeek=()=>isoWeek(new Date());
@@ -4987,7 +4987,7 @@ function vorOpen(){return vorList().filter(x=>!x.status)}
 // Neue Bewerbungen direkt auf der Übersicht (Mathis 31.12.)
 function appsCard(){if(!jbChef())return'';jobsChefLoad();if(typeof acctLoad==='function')acctLoad();const L=(JB.apps||[]).filter(a=>a.status==='offen');if(!L.length)return'';
  const evn=id=>{const e=evOf(id);return e?(e.n||stName(id)):stName(id)},uns=id=>{const e=evOf(id);return e&&(e.stat||'zugesagt')!=='zugesagt'};
- return `<div class="grp"><span>Neue Bewerbungen</span><span>${L.length}</span></div><div class="box">${L.slice(0,10).map(a=>`<div class="mvi" style="background:linear-gradient(100deg,color-mix(in srgb,${evColor(a.ev)} 16%,var(--card)),var(--card) 70%);border-radius:18px;padding:12px;margin:8px 0"><b style="display:flex;align-items:center;gap:10px">${evAv(a.ev,32)}<span>${esc(pplName(a.uid))} · ${esc(evn(a.ev))} ${a.yr}</span></b><span>${uns(a.ev)?'🤞 Event noch unsicher · ':''}ganzes Event${a.note?' – „'+esc(a.note)+'“':''}</span><small>${esc(when(Date.parse(a.created_at)))}</small><div class="mvb"><button class="btn ghost" data-act="appdec" data-v="${a.id}:abgelehnt">Absagen</button><button class="btn" data-act="appdec" data-v="${a.id}:angenommen">Annehmen</button></div></div>`).join('')}${L.length>10?`<p class="meta">+ ${L.length-10} weitere – im jeweiligen Event unter „Bewerbungen“.</p>`:''}</div>`}
+ return `<div class="grp"><span>Neue Bewerbungen</span><span>${L.length}</span></div><div class="box">${L.slice(0,10).map(a=>`<div class="mvi" style="background:linear-gradient(100deg,color-mix(in srgb,${evColor(a.ev)} 16%,var(--card)),var(--card) 70%);border-radius:18px;padding:12px;margin:8px 0"><b style="display:flex;align-items:center;gap:10px">${evAv(a.ev,32)}<span>${esc(pplName(a.uid))} · ${esc(evn(a.ev))} ${a.yr}</span></b><span>${uns(a.ev)?'Event noch unsicher · ':''}ganzes Event${a.note?' – „'+esc(a.note)+'“':''}</span><small>${esc(when(Date.parse(a.created_at)))}</small><div class="mvb"><button class="btn ghost" data-act="appdec" data-v="${a.id}:abgelehnt">Absagen</button><button class="btn" data-act="appdec" data-v="${a.id}:angenommen">Annehmen</button></div></div>`).join('')}${L.length>10?`<p class="meta">+ ${L.length-10} weitere – im jeweiligen Event unter „Bewerbungen“.</p>`:''}</div>`}
 function abwCard(){const L=((DB.ma_abwesend||{}).list||[]).filter(v=>v.status==='offen');if(!L.length)return'';
  return `<div class="grp"><span>Abwesenheiten</span><span>${L.length}</span></div><div class="box">${L.slice(0,8).map(v=>`<div class="mvi"><b>${esc(String(v.von||'').split(' ')[0]||'Mitarbeiter')} · ${esc(v.evn||stName(v.ev))}</b><span>kann am ${esc(dkLabel(v.d))} nicht${v.grund?' – „'+esc(v.grund)+'“':''}</span><small>${esc(when(Date.parse(v.ts)))}</small><div class="mvb"><button class="btn ghost" data-act="abwnein" data-v="${esc(v.id)}">Geht nicht</button><button class="btn" data-act="abwja" data-v="${esc(v.id)}">Genehmigen</button></div></div>`).join('')}</div>`}
 async function abwDecide(id,st){const A=DB.ma_abwesend||{list:[]},v=(A.list||[]).find(x=>x.id===id);if(!v)return;v.status=st;render();try{await fn('claudi',{messages:[{role:'user',content:'-'}],decideAbw:{id,status:st}},1);toast((st==='ja'?'Genehmigt':'Abgelehnt')+' – '+String(v.von||'').split(' ')[0]+' bekommt Bescheid')}catch(e){v.status='offen';render();toast('Ging gerade nicht – bitte nochmal')}}
@@ -5535,7 +5535,7 @@ function vStunden(){
  return `<div class="wrap"><div class="hero"><h2>Stunden</h2><p>${hNow?fmt(hNow,1)+' Stunden im '+esc(mon):'Noch keine Stunden im '+esc(mon)}</p></div>${chk?'':clockCard(z,hNow,mon)}${form}
  <div class="grp"><span>Deine Schichten</span></div><div class="stdm"><button class="stdmb" data-act="mfym" data-v="-1">‹</button><div><b>${MONS[mm-1]} ${yy}</b><small>${ks.length} ${ks.length===1?'Schicht':'Schichten'} · ${fmt(sum,2)} h</small></div><button class="stdmb" data-act="mfym" data-v="1" ${ymS>=ym?'disabled':''}>›</button></div>
  ${ks.map(row).join('')||'<p class="meta" style="text-align:center;padding:14px 0">Noch keine Schichten in diesem Monat.</p>'}
- ${S.role!=='chef'?`<button class="stdkal" data-act="stdkal"><span>📅</span><span><b>Schichten im App-Kalender zeigen</b><small>Deine fertigen Schichten erscheinen dann grün in deinem Kalender – nur bei dir.</small></span><i class="sw ${z.kal?'on':''}"></i></button>`:''}
+ ${S.role!=='chef'?`<button class="stdkal" data-act="stdkal"><span>${icon('cal',26)}</span><span><b>Schichten im App-Kalender zeigen</b><small>Deine fertigen Schichten erscheinen dann grün in deinem Kalender – nur bei dir.</small></span><i class="sw ${z.kal?'on':''}"></i></button>`:''}
  <p class="meta">Schichten der letzten ${STD_DAYS} Tage kannst du antippen und ändern – ältere sind abgeschlossen (🔒). Deine Stunden sehen nur Mathis und Flo.</p></div>`;
 }
 function vStdTab(){const t=(AUTH&&AUTH.tm)||'';if(t)S.st=t;return vStunden()}
@@ -6252,6 +6252,16 @@ app.addEventListener('change',ev=>{const t=ev.target;
 applyEvents();
 boot();
 }
+
+// Nach rechts wischen = zurück (Mathis 31.12.): vom linken Rand aus, wie bei iPhone-Apps; nutzt den sichtbaren Zurück-Pfeil
+(function(){let sx=0,sy=0,st=0,ok=false;
+ document.addEventListener('touchstart',e=>{const t=e.touches[0];if(!t||e.touches.length>1){ok=false;return}sx=t.clientX;sy=t.clientY;st=Date.now();
+  ok=sx<=Math.max(48,innerWidth*.14)&&!e.target.closest('input,textarea,select,.chips,.stdd,.stdpa,.kgrid,.wa-stories,[data-noswipe]')},{passive:true});
+ document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0];if(!t)return;const dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);
+  if(dx<70||dy>dx*.6||Date.now()-st>800)return;
+  const b=[...document.querySelectorAll('.top .ib[aria-label="zurück"],.top [data-act="jobback"],.top [data-act="jobsclose"],.backl,button[aria-label="zurück"]')].find(x=>x.offsetParent!==null);
+  if(b){b.click()}},{passive:true});
+})();
 </script>
 <style id="edel">
 /* Edler Look (Mathis 31.12.): warmes Off-White, ruhige Schatten, leicht getönte Leisten – Farben bleiben Orange/Espresso/Amber */
@@ -6330,6 +6340,31 @@ html .act.evr:has(.ecov) .tag,html .evc:has(.ecov) .tag{background:rgba(255,255,
 html .jrow{margin:0 0 10px}html .jrow .et b{white-space:normal}html .jrow .jfree{color:var(--em);font-weight:600;font-size:13px}
 html .jrow .jemo{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--card);font-size:24px;flex:none;position:relative;box-shadow:0 0 0 2px color-mix(in srgb,var(--evc,#888) 35%,transparent)}
 html .jrow .tag.jgo{background:linear-gradient(145deg,#FFA552,#EC6A12);color:#fff}
+/* Schlicht & edel (Mathis 31.12.): keine grellen Vollflächen, Emojis nur gezielt (Schloss beim Vertrag) */
+html .jobhero{background:linear-gradient(160deg,light-dark(#FFF4E8,#2A1F16),var(--card));color:var(--ink);box-shadow:0 1px 2px light-dark(rgba(80,40,10,.04),rgba(0,0,0,.3)),0 8px 26px light-dark(rgba(80,40,10,.06),rgba(0,0,0,.25));border:1px solid light-dark(rgba(236,106,18,.12),rgba(255,160,90,.14))}
+html .jobhero h2{color:var(--ink)}html .jobhero p{color:var(--mute)}
+html .jobc,html .dcc,html .dcc.insc,html .dcc.lc,html .dcc.ok{background:linear-gradient(160deg,light-dark(#FFF4E8,#2A1F16) 0%,var(--card) 70%);color:var(--ink);text-shadow:none;border:1px solid light-dark(rgba(236,106,18,.12),rgba(255,160,90,.14));box-shadow:0 1px 2px light-dark(rgba(80,40,10,.04),rgba(0,0,0,.3)),0 8px 26px light-dark(rgba(80,40,10,.06),rgba(0,0,0,.25))}
+html .jobc h3,html .dcc h3{color:var(--ink)}html .jobc .jm,html .dcc .jm{color:var(--mute);opacity:1}
+html .dcbg,html .jobc .je{display:none}
+html .jobc .jt span{background:light-dark(#FBF0E4,#33261C);color:var(--ink)}
+html .jobc .jb,html .inscb{background:linear-gradient(145deg,#FFA552,#EC6A12);color:#fff;box-shadow:0 4px 12px rgba(236,106,18,.25);text-shadow:none}
+html .dcbar{background:light-dark(#F3E6D8,#33261C)}html .dcbar i{background:linear-gradient(90deg,#FFA552,#EC6A12)}
+html .dct{background:var(--card);color:var(--ink);border:1px solid light-dark(rgba(120,72,30,.1),rgba(255,190,130,.12));box-shadow:none;animation:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html .dct small{color:var(--mute);opacity:1}html .dct.todo small{color:var(--em);font-weight:600}
+html .dct.todo{border-color:color-mix(in srgb,var(--em) 35%,transparent)}
+html .dct.done{background:light-dark(#F4FBF4,#16241A);border-color:light-dark(rgba(52,199,89,.25),rgba(48,209,88,.25))}html .dct.done small{color:light-dark(#2B8A3E,#69DB7C)}
+html .dct:not(.lock) .dce{font-size:0;width:26px;height:26px;border-radius:50%;border:2px solid color-mix(in srgb,var(--em) 55%,transparent);margin-bottom:10px;display:grid;place-items:center}
+html .dct.done .dce{background:#34C759;border-color:#34C759}html .dct.done .dce::after{content:'✓';font-size:14px;font-weight:800;color:#fff}
+html .dct.lock{opacity:.7}html .dct.lock .dce{font-size:22px}
+html .dle{background:light-dark(#FBF0E4,#33261C);color:var(--em)}html .dlplus{font-size:26px;font-weight:300;color:var(--em)}
+html .dlo{background:linear-gradient(145deg,#FFA552,#EC6A12)}
+html .jun{box-shadow:none;border:1px solid light-dark(rgba(120,72,30,.14),rgba(255,190,130,.16));background:transparent}
+html .jst.wait>span:first-child{display:none}
+html .stdfh span{font-size:0}html .stdfh span::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--em)}
+html .stdkal>span:first-child{color:var(--em);display:grid;place-items:center}
+html .dsg .dsgl{width:96px;height:96px;border-radius:50%;margin:0 auto 8px;display:block;box-shadow:0 6px 20px rgba(80,40,10,.12)}
+html .dsg i.dsn{display:none}html .dsg .remx{display:flex;width:100%;box-sizing:border-box;background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0!important;box-shadow:0 1px 2px rgba(80,40,10,.04)}
+html .dsg .dsd{border-radius:16px}
 </style>
 </body>
 </html>
