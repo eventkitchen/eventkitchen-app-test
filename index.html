@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231352000';
+const BUILD='20261231353000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -4964,6 +4964,8 @@ function hdGo(x){
  if(r.k==='bewlist'){S.chats=0;S.tab='events';S.ev=null;render();window.scrollTo(0,0);return}
  S.pg={k:r.k||'info',x};render();window.scrollTo(0,0);
 }
+// ToDo-Titel (Mathis 31.12.): Überschrift groß, Beschreibung kleiner – geteilt am ersten „:“ oder „ – “
+function tdSplit(x){x=String(x||'');const m=x.match(/^(.{2,60}?)(?::\s+|\s+[–-]\s+)(.+)$/);return m?[m[1],m[2]]:[x,'']}
 function pgAufg(hl){S.aufgFrom=S.tab==='aufg'?S.aufgFrom:(S.tab==='mehr'?'mehr':S.tab==='tag'?'tag':'uebersicht');S.chats=0;S.tab='aufg';S.ev=null;S.pg=null;S.tdhl=hl||null;render();window.scrollTo(0,0);if(hl)setTimeout(()=>{const el=document.querySelector('[data-tdrow="'+hl+'"]');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})},80)}
 // Meine Woche / Mein Monat (Mathis 31.12.): ToDos, Termine, Events, Fristen je Person
 function planItems(from,to,who){const out=[],add=(d,o)=>{if(d>=from&&d<=to)out.push(Object.assign({d},o))},tk=todayK();
@@ -5051,11 +5053,11 @@ function todoCard(full){
   <div class="tdopt"><span>Wichtig</span><button class="tdsw ${n.i?'on':''}" data-act="tdni" aria-label="wichtig"><i></i></button></div>
   <button class="btn" data-act="tdsave">${n.id?'Fertig':'Hinzufügen'}</button>${n.id?`<button class="tx" style="display:block;margin:14px auto 0;color:var(--red)" data-act="tddel" data-v="${esc(n.id)}">Aufgabe löschen</button>`:''}<button class="tx" style="display:block;margin:12px auto 0;color:var(--mute)" data-act="tdcancel">Abbrechen</button></div>`:'';
  const who=t=>`<span class="tdwho">${[['Mathis','M'],['Flo','F'],['beide','M+F']].map(([w,l])=>`<button class="${t.who===w?'on':''}" data-act="tdwho" data-v="${esc(t.id)}|${w}" aria-label="${w==='beide'?'Zusammen':w}">${l}</button>`).join('')}</span>`;
- const row=t=>{if(t.ms)return `<div class="tdr" data-act="tdms" data-v="${esc(t.title)}"><span class="tdc ms"></span><span class="tdm"><b>${esc(t.title)}</b><span>${esc(t.area||'')} · aus To Do</span></span>${chev}</div>`;
+ const row=t=>{if(t.ms)return `<div class="tdr" data-act="tdms" data-v="${esc(t.title)}"><span class="tdc ms"></span><span class="tdm"><b>${esc(tdSplit(t.title)[0])}</b>${tdSplit(t.title)[1]?`<em class="tdd">${esc(tdSplit(t.title)[1])}</em>`:''}<span>${esc(t.area||'')} · aus To Do</span></span>${chev}</div>`;
   const od=tdOver(t,tk),td=t.am===tk||t.due===tk,col=od?'var(--red)':td?'var(--sun)':'var(--mute)';
   const dl=t.am?`<span style="color:${t.am<tk&&!t.due?'var(--red)':t.am===tk?'var(--sun)':'var(--mute)'}">📌 ${dm(t.am)}</span>${t.due?' · ':''}`:'';
   return `<div class="tdr ${S.tdhl===t.id?'hl':''}" data-tdrow="${esc(t.id)}"><button class="tdc ${od?'od':''}" data-act="tddone" data-v="${esc(t.id)}" aria-label="erledigt"></button>
-  <span class="tdm" data-act="tdedit" data-v="${esc(t.id)}"><b>${t.imp?'<i class="tdimp">!</i>':''}${esc(t.title)}</b><span>${dl}${t.due||!t.am?`<label class="tddl" style="color:${t.due&&t.due<tk?'var(--red)':t.due===tk?'var(--sun)':'var(--mute)'}" data-stop="1">${t.due?'⏳ bis '+dm(t.due):'+ Datum'}<input type="date" data-tddue="${esc(t.id)}" value="${esc(t.due||'')}"></label>`:''} · ${esc(t.area||'Büro')}</span></span>${who(t)}</div>`};
+  <span class="tdm" data-act="tdedit" data-v="${esc(t.id)}"><b>${t.imp?'<i class="tdimp">!</i>':''}${esc(tdSplit(t.title)[0])}</b>${tdSplit(t.title)[1]?`<em class="tdd">${esc(tdSplit(t.title)[1])}</em>`:''}<span>${dl}${t.due||!t.am?`<label class="tddl" style="color:${t.due&&t.due<tk?'var(--red)':t.due===tk?'var(--sun)':'var(--mute)'}" data-stop="1">${t.due?'⏳ bis '+dm(t.due):'+ Datum'}<input type="date" data-tddue="${esc(t.id)}" value="${esc(t.due||'')}"></label>`:''} · ${esc(t.area||'Büro')}</span></span>${who(t)}</div>`};
  const grp=[['Überfällig',x=>tdOver(x,tk)],['Heute',x=>!tdOver(x,tk)&&(x.am===tk||x.due===tk)],['Demnächst',x=>!tdOver(x,tk)&&x.am!==tk&&x.due!==tk&&!!tdEff(x)],['Ohne Datum',x=>!tdEff(x)]];
  const body=grp.map(([g,fn])=>{const L=L0.filter(fn);return L.length?`<div class="grp"><span ${g==='Überfällig'?'style="color:var(--red)"':''}>${g}</span><span>${L.length}</span></div><div class="box tdbox">${L.map(row).join('')}</div>`:''}).join('');
  const done=tdList().filter(t=>t.done).sort((a,b)=>(b.dts||0)-(a.dts||0)).slice(0,5);
@@ -6378,6 +6380,7 @@ html .kgrid button.t.s i{background:linear-gradient(145deg,#FFA552,#EC6A12);colo
 html .kal .ki[style*="var(--red)"]{--evc:#EC6A12!important}
 html .jobc span.je{position:absolute!important;right:18px;top:16px;font-size:28px}
 html .evav.lagr{display:inline-grid;place-items:center;border-radius:50%;background:light-dark(#FBF0E4,#33261C);color:#B4581A;flex:none}
+html .tdm b{font-size:17px;font-weight:600;line-height:1.25}html .tdm em.tdd{display:block;font-style:normal;font-size:14.5px;color:light-dark(rgba(60,60,67,.78),rgba(235,235,245,.75));line-height:1.3;margin-top:2px}html .tdm>span{font-size:12.5px;margin-top:3px}
 </style>
 </body>
 </html>
