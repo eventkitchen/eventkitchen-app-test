@@ -1123,7 +1123,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231371500';
+const BUILD='20261231380500';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -4904,7 +4904,7 @@ function vTodayRev(){
 }
 // Tagesplan (Morgen-Push um 7 Uhr, Funktion "morgen" schreibt kv "brief:<datum>")
 function claudiBtn(){const act=CL.listening||CL.busy||CL.speaking,on=CL.voice&&CL.home;
- const cap=on?(CL.listening?(CL.draft?esc(CL.draft):'Ich höre zu …'):CL.busy?'Moment …':CL.speaking?esc(String(CL.last||'').slice(0,160))+'<br><small style="opacity:.7">Tippen zum Unterbrechen</small>':'Tippe aufs Mikro zum Sprechen'):'';
+ const cap=on?(CL.listening?(CL.draft?esc(CL.draft):(CL.hi?esc(CL.hi)+' – ich höre zu …':'Ich höre zu …')):CL.busy?'Moment …':CL.speaking?esc(String(CL.last||'').slice(0,160))+'<br><small style="opacity:.7">Tippen zum Unterbrechen</small>':CL.idle?'Ich hab nichts gehört – tippe aufs Mikro, wenn du was sagen willst.':'Tippe aufs Mikro zum Sprechen'):'';
  return `<div class="clring ${act?'pulse':''}"><button class="clrg" data-act="cldopen" aria-label="Claudi Chat öffnen"><svg viewBox="0 0 240 240" width="232" height="232"><defs><linearGradient id="clgr" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#F07B1E"/><stop offset=".45" stop-color="#FF9F45"/><stop offset=".8" stop-color="#FFCB91"/><stop offset="1" stop-color="#FFF3E4"/></linearGradient><path id="clarc" d="M 30 120 A 90 90 0 0 1 210 120"/></defs><circle cx="120" cy="120" r="96.85" fill="none" stroke="url(#clgr)" stroke-width="45.7"/><text font-size="20" font-weight="700" letter-spacing="8" fill="#fff" font-family="-apple-system,system-ui,sans-serif"><textPath href="#clarc" startOffset="50%" text-anchor="middle">CLAUDI</textPath></text></svg></button>
  <span class="clglow"></span><button class="clmc ${act?'on':''}" data-act="cldvoice" aria-label="Mit Claudi sprechen">${CLD_MIC.replace(/width="20" height="20"/,'width="34" height="34"')}</button></div>${cap?`<p class="clcap" id="clcap">${cap}</p>`:''}`}
 const CLD_MIC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
@@ -5081,24 +5081,24 @@ function vClaudi(){
  <div class="clmsgs">${CL.msgs.map(bub).join('')}${CL.busy?'<div class="clm"><div class="cldots"><i></i><i></i><i></i></div></div>':''}</div>
  ${(()=>{const O=((DB.claudi_offen||{}).list||[]).slice(0,10),W=((DB.claudi_wissen||{}).list||[]);return (O.length?`<details class="claf"><summary>Fragen, die ich gerade lerne · ${O.length}</summary><p class="meta" style="margin:6px 0 10px">Claude bringt mir die Antworten bei – du musst nichts tun.</p>${O.map(o=>`<div class="clai"><b>${esc(o.q)}</b><span>${esc(o.von||'')}</span></div>`).join('')}</details>`:'')+(W.length?`<details class="claf"><summary>Was ich schon gelernt habe · ${W.length}</summary>${W.slice().reverse().slice(0,30).map(w=>`<div class="clai"><b>${esc(w.q)}</b><span>${esc(w.a)} · ${esc(w.von||'')}</span></div>`).join('')}</details>`:'')})()}
  ${A.length?`<details class="claf"><summary>Aufträge an Claude${open?` · ${open} offen`:''}</summary>${A.map(a=>`<div class="clai"><b>${esc(a.text)}</b><span>${a.status==='offen'?'⏳ wird im nächsten Lauf erledigt':(a.status==='erledigt'?'✓ ':a.status==='braucht_freigabe'?'👉 ':'✕ ')+esc(a.antwort||a.status)} · ${esc(a.von||'')}</span></div>`).join('')}</details>`:''}
+ ${TTS.ok?(()=>{const V=ttsVoices().slice(0,8),cur=(ttsVoice()||{}).name,r=+(lsGet('ek2-ttsrate')||1);return `<details class="claf"><summary>Claudis Stimme</summary><p class="meta" style="margin:6px 0 10px">Antippen = Probe hören. Schönere Stimmen: iPhone-Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → z. B. „Anna (Premium)“ laden. Danach erscheint sie hier.</p><div class="clsug" style="justify-content:flex-start">${V.length?V.map(v=>`<button class="chip ${v.name===cur?'on':''}" data-act="clvoicesel" data-v="${esc(v.name)}">${esc(v.name.replace(/\s*\(.*?Deutsch.*?\)/i,''))}</button>`).join(''):'<span class="meta">Keine deutsche Stimme gefunden.</span>'}</div><div class="clsug" style="justify-content:flex-start;margin-top:8px">${[[0.9,'Langsam'],[1,'Normal'],[1.12,'Schnell']].map(([x,l])=>`<button class="chip ${Math.abs(r-x)<0.01?'on':''}" data-act="clrate" data-v="${x}">${l}</button>`).join('')}</div></details>`})():''}
  ${CL.msgs.length?`<button class="tx" data-act="clnew" style="display:block;margin:6px auto 0;color:var(--mute);font-size:14px">Neues Gespräch</button>`:''}
  </div>
  <div class="clbar"><button class="clvb ${CL.voice?'on':''}" data-act="clvmode" aria-label="Sprachmodus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/>${CL.voice?'<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>':'<path d="M16 9l5 6M21 9l-5 6"/>'}</svg></button><textarea data-cl="1" rows="1" placeholder="${CL.listening?'Ich höre zu …':'Nachricht an Claudi'}">${esc(CL.draft||'')}</textarea>
  <button class="clmic ${CL.listening?'on':''}" data-act="clmic" aria-label="Sprechen">${CLD_MIC}</button><button class="clsend" data-act="clsend" aria-label="Senden">↑</button></div>`;
 }
 async function clSend(txt){
- txt=String(txt||'').trim();if(!txt||CL.busy)return;CL.draft='';CL.msgs.push({role:'user',content:txt});CL.busy=true;clSave();render();clScroll();
- try{const j=await fn('claudi',{messages:CL.msgs.map(m=>({role:m.role,content:m.content}))},1);CL.msgs.push({role:'assistant',content:j.a||'…',tools:j.tools||[]});CL.last=j.a||'';if(CL.voice)clSpeak(j.a||'');if(j.act==='tour')setTimeout(()=>tourGo(0),900)}
- catch(e){CL.msgs.push({role:'assistant',content:'Ich bin gerade nicht erreichbar – bitte gleich nochmal.'})}
+ txt=String(txt||'').trim();if(!txt||CL.busy)return;CL.draft='';CL.hi='';CL.msgs.push({role:'user',content:txt});CL.busy=true;clSave();render();clScroll();
+ try{const j=await fn('claudi',{messages:CL.msgs.map(m=>({role:m.role,content:m.content}))},1);CL.msgs.push({role:'assistant',content:j.a||'…',tools:j.tools||[]});CL.last=j.a||'';if(CL.voice){const sa=j.a||'';setTimeout(()=>clSpeak(sa),0)}if(j.act==='tour')setTimeout(()=>tourGo(0),900)}
+ catch(e){const m=e&&/429|Zu viele/.test(String(e.message||e))?'Langsam, langsam – zu viele Fragen auf einmal. Gib mir eine Minute.':'Ich bin gerade nicht erreichbar – bitte gleich nochmal.';CL.msgs.push({role:'assistant',content:m});CL.last=m;if(CL.voice)setTimeout(()=>clSpeak(m),0)}
  CL.busy=false;clSave();render();clScroll();
 }
 function clScroll(){if(S.tab!=='claudi')return;setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),50)}
 // Claudis Stimme: Sprachausgabe direkt im Handy (Web Speech API, kein fremder Dienst)
 const TTS={ok:typeof window!=='undefined'&&'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window,v:null,gen:0,unlocked:false,greeted:false};
 if(TTS.ok)try{speechSynthesis.onvoiceschanged=()=>{TTS.v=null}}catch(e){}
-function ttsVoice(){if(!TTS.ok)return null;if(TTS.v)return TTS.v;const L=speechSynthesis.getVoices().filter(x=>/^de/i.test(x.lang||''));if(!L.length)return null;
- const sc=x=>(/de[-_]DE/i.test(x.lang)?4:0)+(/premium|enhanced|verbessert|neural|natural|online/i.test(x.name)?6:0)+(/Anna|Petra|Helena|Marlene|Vicki|Katja|Hedda|Google Deutsch|Amala|Seraphina/i.test(x.name)?3:0)+(x.localService?1:0);
- return TTS.v=L.slice().sort((a,b)=>sc(b)-sc(a))[0]}
+function ttsVoices(){if(!TTS.ok)return[];const L=speechSynthesis.getVoices().filter(x=>/^de/i.test(x.lang||''));const sc=x=>(/de[-_]DE/i.test(x.lang)?4:0)+(/premium|erweitert|enhanced|verbessert|neural|natural|online|siri/i.test(x.name)?8:0)+(/Anna|Petra|Helena|Marlene|Vicki|Katja|Hedda|Google Deutsch|Amala|Seraphina|Katja/i.test(x.name)?3:0)+(/Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|Zarvox|Jester|Organ|Superstar|Trinoids|Whisper|Albert|Bad News|Good News/i.test(x.name)?-20:0);return L.slice().sort((a,b)=>sc(b)-sc(a))}
+function ttsVoice(){if(!TTS.ok)return null;if(TTS.v)return TTS.v;const L=ttsVoices();if(!L.length)return null;const want=lsGet('ek2-voice');return TTS.v=(want&&L.find(x=>x.name===want))||L[0]}
 function ttsUnlock(){if(!TTS.ok||TTS.unlocked)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='de-DE';speechSynthesis.speak(u);TTS.unlocked=true}catch(e){}}
 function ttsText(t){let s=String(t||'');
  s=s.replace(/(\s*(Mehr|Link|Website|Seite):)?\s*https?:\/\/\S+/g,' Den Link findest du im Chat.').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}✦✓⏳👉•]/gu,'');
@@ -5110,14 +5110,12 @@ function ttsStop(){TTS.gen++;try{speechSynthesis.cancel()}catch(e){}if(CL.speaki
 function clSpeak(t,opt){opt=opt||{};CL.last=String(t||'');
  if(!TTS.ok){if(!TTS.warned){TTS.warned=1;toast('Dieses Gerät kann keine Sprachausgabe – die Antwort steht im Chat')}return}
  try{CL.sr&&CL.sr.abort()}catch(e){}CL.listening=false;
- // Mikro freigeben, damit die Stimme laut über den Lautsprecher kommt (iPhone)
- try{CL.stream&&CL.stream.getTracks().forEach(x=>x.stop())}catch(e){}CL.stream=null;
- let s=ttsText(t);if(s.length>700){s=s.slice(0,700).replace(/[^.!?]*$/,'')+' Den Rest siehst du im Chat.'}
+ let s=ttsText(t);const MAX=CL.home?380:600;if(s.length>MAX){s=s.slice(0,MAX).replace(/[^.!?]*$/,'')+' Den Rest siehst du im Chat.'}
  const parts=ttsChunks(s);const g=++TTS.gen;
  try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}
  if(!parts.length)return;
  CL.speaking=true;softRender();
- const v=ttsVoice(),rate=+(lsGet('ek2-ttsrate')||1.05);let i=0;
+ const v=ttsVoice(),rate=+(lsGet('ek2-ttsrate')||1);let i=0;
  const fin=()=>{if(g!==TTS.gen)return;CL.speaking=false;if(opt.listen!==false&&CL.voice&&(S.tab==='claudi'||CL.home))setTimeout(()=>{if(g===TTS.gen&&!CL.speaking)clListen()},300);else softRender()};
  const next=()=>{if(g!==TTS.gen)return;if(i>=parts.length)return fin();const txt=parts[i++];let done=0;const go=()=>{if(done)return;done=1;clearInterval(wd);next()};
   const u=new SpeechSynthesisUtterance(txt);u.lang='de-DE';if(v)u.voice=v;u.rate=rate;u.pitch=1;u.volume=1;u.onend=go;u.onerror=go;
@@ -5134,7 +5132,8 @@ function clSR(){
  if(CL.sr)return CL.sr;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
  const r=new SR();r.lang='de-DE';r.interimResults=true;r.continuous=false;
  r.onresult=e=>{let t='',fin='';for(const x of e.results){t+=x[0].transcript;if(x.isFinal)fin=t}CL.fin=fin||CL.fin;const el=document.querySelector('[data-cl]');if(el)el.value=t;CL.draft=t;const c=document.getElementById('clcap');if(c)c.textContent=t};
- r.onend=()=>{const was=CL.listening;CL.listening=false;render();const t=(CL.fin||CL.draft||'').trim();CL.fin='';if(was&&t)clSend(t)};
+ r.onend=()=>{const was=CL.listening;CL.listening=false;clearTimeout(CL.lto);const t=(CL.fin||CL.draft||'').trim();CL.fin='';if(was&&t){CL.miss=0;render();clSend(t);return}
+  if(was&&CL.voice&&CL.home&&!CL.speaking&&!CL.busy){CL.miss=(CL.miss||0)+1;if(CL.miss<2){render();setTimeout(()=>{if(CL.voice&&CL.home&&!CL.listening&&!CL.speaking)clListen()},350);return}CL.miss=0;CL.idle=1}render()};
  r.onerror=e=>{CL.listening=false;if(e&&e.error==='not-allowed'){toast('Mikrofon ist nicht freigegeben');CL.voice=false;CL.home=false}render()};
  return CL.sr=r;
 }
@@ -5142,8 +5141,8 @@ async function clListen(){
  const r=clSR();
  if(!r){toast('Sprechen: einfach das Mikrofon auf der Tastatur nutzen');if(CL.home){CL.home=false;CL.voice=false;S.tab='claudi';render()}const el=document.querySelector('[data-cl]');if(el)el.focus();return}
  if(CL.listening){try{r.stop()}catch(e){}return}
- CL.listening=true;CL.draft='';CL.fin='';render();
- await clMicOnce();
+ if(CL.hi&&CL.draft)CL.hi='';CL.listening=true;CL.idle=0;CL.draft='';CL.fin='';render();
+ await clMicOnce();clearTimeout(CL.lto);CL.lto=setTimeout(()=>{if(CL.listening)try{r.stop()}catch(e){}},15000);
  try{r.start()}catch(e){try{r.abort()}catch(_){}setTimeout(()=>{try{r.start()}catch(_){CL.listening=false;render()}},250)}
 }
 function vOverview(){
@@ -6098,9 +6097,11 @@ app.addEventListener('click',ev=>{
    if(k==='bw'){S.pg=null;S.chats=0;S.tab='events';S.ev=null;S.evy=+todayK().slice(0,4)+1;S.evnew=id;render();window.scrollTo(0,0);break}
    if(k==='ev'||k==='frist'){const e=evOf(id)||(isBase(id)?{id,n:SN[id].n,base:1,...(periodOf(id)||{})}:null);if(e){S.pg=null;S.chats=0;S.tab='events';S.ev=evDraft(e);S.evsub=k==='frist'?'bew':null;render();window.scrollTo(0,0)}}break}
   case'cldopen':CL.home=false;S.chats=0;S.tab='claudi';S.pg=null;render();clScroll();break;
-  case'cldvoice':ttsUnlock();if(CL.speaking){ttsStop();CL.voice=true;CL.home=true;clListen();break}if(CL.home&&CL.voice){CL.voice=false;CL.home=false;try{CL.sr&&CL.sr.stop()}catch(e){}ttsStop();CL.speaking=false;render();break}CL.voice=true;CL.home=true;render();if(TTS.ok)clSpeak(clGreet());else clListen();break;
+  case'cldvoice':ttsUnlock();if(CL.speaking){ttsStop();CL.voice=true;CL.home=true;clListen();break}if(CL.home&&CL.voice){CL.voice=false;CL.home=false;try{CL.sr&&CL.sr.stop()}catch(e){}ttsStop();CL.speaking=false;render();break}CL.voice=true;CL.home=true;CL.hi=TTS.greeted?'':clGreet().replace(/, was kann ich für dich tun\?/,'');TTS.greeted=true;render();clListen();break;
   case'clsug':if(/…$/.test(v)){CL.draft=v.replace(/…$/,'');render();const el=document.querySelector('[data-cl]');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}}else clSend(v);break;
   case'clsend':{const el=document.querySelector('[data-cl]');clSend(el?el.value:CL.draft);break}
+  case'clvoicesel':ttsUnlock();lsSet('ek2-voice',v);TTS.v=null;clSpeak('Hallo, so klinge ich. Passt das?',{listen:false});render();break;
+  case'clrate':ttsUnlock();lsSet('ek2-ttsrate',+v);clSpeak('So schnell spreche ich jetzt.',{listen:false});render();break;
   case'clmic':ttsUnlock();if(CL.speaking)ttsStop();clListen();break;
   case'clvmode':ttsUnlock();CL.voice=!CL.voice;if(!CL.voice)ttsStop();else if(TTS.ok)clSpeak('Okay, ich antworte dir jetzt laut.',{listen:false});toast(CL.voice?'Sprachmodus an: Claudi spricht die Antworten':'Sprachmodus aus');render();break;
   case'clnew':CL.msgs=[];clSave();render();break;
