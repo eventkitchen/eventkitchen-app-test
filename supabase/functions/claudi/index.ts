@@ -6,7 +6,7 @@
 // Mitarbeiter (nicht Chefs) bekommen nur App-Hilfe und die Einführung, keine Firmendaten.
 import { createClient } from "npm:@supabase/supabase-js@2";
 // brain.ts aus dem eigenen öffentlichen Repo, fest auf einen Stand (Commit) gepinnt
-import { answer } from "https://raw.githubusercontent.com/eventkitchen/eventkitchen-app-test/dd33d897ad3ef4a81b8c4b40fee6317a79cd26c9/supabase/functions/claudi/brain.ts";
+import { answer } from "https://raw.githubusercontent.com/eventkitchen/eventkitchen-app-test/c95613b95d2c4510d7dfd8c3e7faaab04e121cb5/supabase/functions/claudi/brain.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" };
