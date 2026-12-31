@@ -79,6 +79,16 @@ async function runTool(name: string, x: any, who: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
+    // Probe-Modus für Claude (Training): x-cron = cron_token → liest wie Chef, schreibt nichts
+    const xc = req.headers.get("x-cron") || "";
+    if (xc) {
+      const tok = ((await rq("app_secret?select=v&k=eq.cron_token")) as any[])[0]?.v || "";
+      if (!tok || xc !== tok) return json({ error: "auth" }, 401);
+      const b = await req.json(); const q = String(b.q || "").slice(0, 2000); if (!q) return json({ error: "bad" }, 400);
+      const D = await loadAll(); const calls: any[] = [];
+      const r = await answer(D as any, q, "Mathis", Array.isArray(b.hist) ? b.hist : [], (n, a) => { calls.push({ n, a }); return Promise.resolve("ok (Probe)"); }, "admin", typeof b.ev === "string" ? b.ev : "");
+      return json({ ...r, calls, mode: "probe" });
+    }
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const ur = await fetch(`${BASE}/auth/v1/user`, { headers: { apikey: SRK, Authorization: `Bearer ${jwt}` } });
     const user = ur.ok ? await ur.json() : null;

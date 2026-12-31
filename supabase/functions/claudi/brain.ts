@@ -525,6 +525,6 @@ export async function answer(D: Data, text: string, who: string, hist: { role: s
   // App-Hilfe auch ohne „wo/wie“
   if (bestH && bs > 0 && bestH.a !== "HELP" && bestH.a !== "TOUR") return R(bestH.a);
   { const W = wissen(D, raw); if (W && W.s >= 0.5) return R(W.x.a); }
-  if (raw.length > 6) { tools.push(await run("frage_offen", { q: raw })); return R(`Das weiß ich noch nicht – ich habe mir die Frage gemerkt und lerne sie. Du kannst sie mir direkt beibringen: „Wenn ich frage ${cut(raw, 40)}, antworte …“. Oder frag z. B. „Wann ist Summer Breeze?“, „Meine Woche“, „Wo finde ich die Dateien?“.`); }
+  if (raw.length > 6) { tools.push(await run("frage_offen", { q: raw })); return R(`Das weiß ich noch nicht – ich habe mir die Frage gemerkt, Claude bringt mir die Antwort bei. Frag mich solange z. B. z. B. „Wann ist Summer Breeze?“, „Meine Woche“, „Wo finde ich die Dateien?“.`); }
   return R(`Das habe ich nicht verstanden. ${raw.length > 40 ? "Versuch es kürzer, z. B." : "Frag mich z. B."} „Wann ist Summer Breeze?“, „Welche Events sind zugesagt?“, „Meine Woche“ oder „Wo finde ich die Dateien?“. Wenn Claude etwas erledigen soll, fang mit „Such …“, „Schreib …“ oder „Prüf …“ an.`);
 }
