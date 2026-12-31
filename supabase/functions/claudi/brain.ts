@@ -157,6 +157,89 @@ function dayRows(D: Data, id?: string) {
   return out;
 }
 
+
+// ---------------- Kennzahlen aus der Saison (Umsatz, Stunden, Einkauf, Ware) – 31.12. ----------------
+const MINLOHN: Record<string, number> = { "2026": 13.9, "2027": 14.6 };
+const hm = (t: string) => { const m = /^(\d{1,2}):(\d\d)$/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : NaN; };
+const fmtH = (h: number) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 }).format(Math.round(h * 4) / 4) + " Std.";
+function hoursRows(D: Data) {
+  const team = (D.get("team")?.list || []) as any[]; const nm: Record<string, string> = {}; for (const t of team) nm[t.id] = t.n;
+  const out: { name: string; st: string; d: string; h: number }[] = []; const seen = new Set<string>();
+  for (const r of D.rows) if (r.k.startsWith("days:")) for (const [d, x] of Object.entries<any>(r.v || {})) for (const h of (x?.hours || [])) if (h?.name && isD(d)) {
+    const hh = h.h != null ? +h.h : (() => { let a = hm(h.b), b = hm(h.e); if (b < a) b += 1440; return (b - a - (+h.pa || 0)) / 60; })();
+    if (hh > 0) { out.push({ name: h.name, st: r.k.slice(5), d, h: hh }); seen.add(fold(h.name) + "|" + d); }
+  }
+  for (const r of D.rows) if (r.k.startsWith("zeit:")) { const name = nm[r.k.slice(5)] || r.k.slice(5); for (const [d, x] of Object.entries<any>(r.v?.e || {})) if (x && isD(d) && !seen.has(fold(name) + "|" + d)) {
+    let a = hm(x.b), b = hm(x.e); if (b < a) b += 1440; const hh = (b - a - (+x.pa || 0)) / 60; if (hh > 0) out.push({ name, st: x.st || "", d, h: hh }); } }
+  return out;
+}
+function rechRows(D: Data) { const out: any[] = []; for (const r of D.rows) if (r.k.startsWith("rech:")) for (const x of (r.v?.list || [])) out.push({ ...x, st: r.k.slice(5) }); return out; }
+const ART: Record<string, [string, string]> = { kaese: ["Käse", "kg"], speck: ["Speck", "kg"], schmand: ["Schmand", "l"], hefe: ["Hefe", "Würfel"], teller: ["Teller", "Stk."], servietten: ["Servietten", "Stk."], zwiebeln: ["Zwiebeln", "kg"], kartoffeln: ["Kartoffeln", "kg"], zucchini: ["Zucchini", "kg"], karotten: ["Karotten", "kg"], semola: ["Semola", "kg"], rollmehl: ["Rollmehl", "kg"], vegan: ["veganer Schmand", "l"], dill: ["Dill", "g"], knoblauch: ["Knoblauch", "g"], petersilie: ["Petersilie", "g"], handschuhe: ["Handschuhe", "Stk."], zewa: ["Zewa", "Rollen"], tomaten: ["Tomaten", "kg"], salz: ["Salz", "kg"], pfeffer: ["Pfeffer", "g"] };
+function kennzahl(D: Data, raw: string, T: string[], f: string, L: Ev[], ev: Ev | null, rg: any, today: string): string | null {
+  const nm = (id: string) => L.find((e) => e.id === id)?.n || id;
+  const n1 = (x: number) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(x);
+  // Personen
+  const H = hoursRows(D); const names = [...new Set([...H.map((x) => x.name), ...((D.get("team")?.list || []) as any[]).filter((t) => !t.del).map((t) => t.n)])];
+  const person = names.find((n) => { const p = fold(n).split(" "); return T.some((w) => w.length > 2 && (wm(w, p[0]) || (p[1] && wm(w, p[p.length - 1])))); });
+  const yr = (ev?.from || rg?.from || today).slice(0, 4);
+  const inR = (d: string) => (!rg || (d >= rg.from && d <= rg.to));
+  // Stunden / wer hat gearbeitet / Personalkosten
+  if (has(T, "stunden", "gearbeitet", "arbeitszeit", "personalkosten", "lohnkosten", "lohn", "schichten") || /wer (hat|war) .*(gearbeitet|da|dabei|im einsatz)/.test(f)) {
+    let X = H.filter((x) => inR(x.d)); if (ev) X = X.filter((x) => x.st === ev.id); if (person) X = X.filter((x) => x.name === person);
+    if (!X.length) return person ? `Für ${person} sind${ev ? " bei " + ev.n : ""} keine Stunden eingetragen.` : ev ? `Für ${ev.n} sind keine Mitarbeiterstunden eingetragen.` : null;
+    const sum = X.reduce((a, x) => a + x.h, 0); const by: Record<string, number> = {}; for (const x of X) by[person ? nm(x.st) : x.name] = (by[person ? nm(x.st) : x.name] || 0) + x.h;
+    const lohn = MINLOHN[yr] || 13.9; const cost = has(T, "personalkosten", "lohnkosten", "kosten", "lohn");
+    const det = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${fmtH(v)}`).join(", ");
+    const tage = new Set(X.map((x) => x.d)).size;
+    return `${person ? person : ev ? ev.n : "Alle"}${rg ? " (" + rg.label + ")" : ""}: ${fmtH(sum)} an ${tage} Tagen` + (Object.keys(by).length > 1 || !person ? ` – ${det}` : "") + "." +
+      (cost ? ` Kosten geschätzt: ca. ${eur(sum * lohn)} (Mindestlohn ${n1(lohn)} €/Std., ohne Abgaben – Schätzung).` : "") +
+      (ev ? " Hinweis: Eure eigenen Stunden sind nicht drin." : "");
+  }
+  // Einkauf / Wareneinsatz / Metro
+  const artK = Object.keys(ART).find((k) => T.some((w) => wm(w, fold(ART[k][0]).split(" ").pop()!) || w === k));
+  if (has(T, "wareneinsatz", "einkauf", "eingekauft", "ausgegeben", "metro", "edeka", "warenkosten", "einkaeufe") && !artK && !has(T, "offen", "offene", "ueberweisung", "ueberweisungen", "bezahlen", "zahlen")) {
+    let X = rechRows(D).filter((x) => inR(x.d)); if (ev) X = X.filter((x) => x.st === ev.id); if (has(T, "metro")) X = X.filter((x) => x.store === "metro"); if (has(T, "edeka")) X = X.filter((x) => x.store === "edeka");
+    if (!X.length) return `Keine Einkaufsrechnungen${ev ? " für " + ev.n : ""} in der App.`;
+    const net = X.reduce((a, x) => a + (+x.net || 0), 0), br = X.reduce((a, x) => a + (+x.brutto || 0), 0), by: Record<string, number> = {}; for (const x of X) by[x.st] = (by[x.st] || 0) + (+x.net || 0);
+    let t = `Einkauf${has(T, "metro") ? " bei Metro" : ""}${ev ? " " + ev.n : ""}: ${eur(net)} netto (${eur(br)} brutto) aus ${X.length} Rechnungen`;
+    if (!ev && Object.keys(by).length > 1) t += " – " + Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${nm(k)} ${eur(v)}`).join(", ");
+    if (ev) { const U = dayRows(D, ev.id).reduce((a, x) => a + x.s, 0); if (U > 0) t += `. Das sind ${n1(net / U * 100)} % vom Umsatz (${eur(U)})`; }
+    return t + ". Nur Rechnungen, die in der App erfasst sind (Holz, Mehl usw. separat).";
+  }
+  // Artikel: gekauft / verbraucht
+  if (artK && has(T, "verbraucht", "verbrauch", "gekauft", "eingekauft", "brauchen", "gebraucht", "wie viel", "wieviel", "menge")) {
+    const [an, un] = ART[artK]; let X = rechRows(D); if (ev) X = X.filter((x) => x.st === ev.id);
+    const by: Record<string, number> = {}; for (const x of X) { const v = +(x.items || {})[artK] || 0; if (v) by[x.st] = (by[x.st] || 0) + v; }
+    const ids = ev ? [ev.id] : Object.keys(by); if (!ids.length) return `Für ${an} finde ich keine Einkäufe${ev ? " bei " + ev.n : ""}.`;
+    return `${an}${ev ? " " + ev.n : ""}: ` + ids.map((id) => { const c = D.get("counts:" + id)?.items?.[artK]; const rest = typeof c === "number" ? c : 0; const b = by[id] || 0; const U = dayRows(D, id).reduce((a, x) => a + x.s, 0);
+      return `${ev ? "" : nm(id) + " – "}gekauft ${n1(b)} ${un}${typeof c === "number" ? `, Rest bei der letzten Zählung ${n1(rest)} ${un}, also ca. ${n1(b - rest)} ${un} verbraucht` : ""}${U > 0 && b - rest > 0 ? ` (≈ ${n1((b - rest) / U * 1000)} ${un} je 1.000 € Umsatz)` : ""}`; }).join("; ") + ". Grundlage: erfasste Rechnungen + Zählung (Schätzung, Anfangsbestand nicht drin).";
+  }
+  // Bar / Karte
+  if (has(T, "karte", "kartenzahlung", "ec", "bar", "bargeld", "sumup")) {
+    let X = dayRows(D).filter((x) => inR(x.d)); if (ev) X = X.filter((x) => x.st === ev.id); if (!X.length) return null;
+    const b = X.reduce((a, x) => a + x.bar, 0), k = X.reduce((a, x) => a + x.karte, 0);
+    return `${ev ? ev.n : "Alle Märkte"}${rg ? " " + rg.label : ""}: bar ${eur(b)}, Karte ${eur(k)} (${n1(k / (b + k) * 100)} % Karte).`;
+  }
+  // Umsatz an einem Tag
+  const dm1 = raw.match(/\b(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?\b/);
+  if (dm1 && has(T, "umsatz", "umsaetze", "eingenommen", "verkauft", "kasse", "gemacht", "lief")) {
+    const y = dm1[3] ? (dm1[3].length === 2 ? "20" + dm1[3] : dm1[3]) : today.slice(0, 4); let d = `${y}-${dm1[2].padStart(2, "0")}-${dm1[1].padStart(2, "0")}`; if (!dm1[3] && d > today) d = `${+y - 1}${d.slice(4)}`;
+    let X = dayRows(D).filter((x) => x.d === d); if (ev) X = X.filter((x) => x.st === ev.id);
+    if (!X.length) return `Am ${dm(d)} ist${ev ? " für " + ev.n : ""} kein Umsatz eingetragen.`;
+    return X.map((x) => `${nm(x.st)} am ${WD[wdOf(d)]} ${dm(d)}: ${eur(x.s)} (bar ${eur(x.bar)}, Karte ${eur(x.karte)})`).join("\n");
+  }
+  // Ranking / Vergleich
+  if ((/(welche[rs]?|was fuer ein) .*(beste|besten|meisten|staerkste|schlechteste|lohnt|gelohnt)|am besten gelaufen|vergleich|ranking|rangliste/.test(f)) && (has(T, "markt", "maerkte", "weihnachtsmarkt", "weihnachtsmaerkte", "stand", "event", "events", "standort") || /vergleich|ranking|rangliste/.test(f))) {
+    const by: Record<string, { s: number; n: number }> = {}; for (const x of dayRows(D).filter((x) => inR(x.d))) { by[x.st] = by[x.st] || { s: 0, n: 0 }; by[x.st].s += x.s; by[x.st].n++; }
+    const E = Object.entries(by); if (!E.length) return null; const ein: Record<string, number> = {}; for (const x of rechRows(D)) ein[x.st] = (ein[x.st] || 0) + (+x.net || 0);
+    const hrs: Record<string, number> = {}; for (const x of H) hrs[x.st] = (hrs[x.st] || 0) + x.h;
+    return "Vergleich (Umsatz):\n" + E.sort((a, b) => b[1].s - a[1].s).map(([k, v], i) => `${i + 1}. ${nm(k)}: ${eur(v.s)} an ${v.n} Tagen (${eur(v.s / v.n)}/Tag)${ein[k] ? `, Einkauf ${eur(ein[k])} netto` : ""}${hrs[k] ? `, ${fmtH(hrs[k])} Personal` : ""}`).join("\n") + "\nStandmiete und Fahrtkosten fehlen hier noch – die vollständige Auswertung steht unter Zahlen.";
+  }
+  // Durchschnitt pro Tag (Event)
+  if (ev && has(T, "durchschnitt", "schnitt", "pro tag", "je tag", "taeglich")) { const X = dayRows(D, ev.id); if (X.length) { const s = X.reduce((a, x) => a + x.s, 0); return `${ev.n}: im Schnitt ${eur(s / X.length)} pro Tag (${X.length} Tage, gesamt ${eur(s)}).`; } }
+  return null;
+}
+
 // ---------------- Event-Merkmale ----------------
 type Attr = { k: string; w: string[]; f?: string[] };
 const ATTR: Attr[] = [
@@ -393,6 +476,7 @@ export async function answer(D: Data, text: string, who: string, hist: { role: s
 
   // Globale Fragen (nur wenn kein bestimmtes Event gemeint ist)
   const rg = range(raw, today);
+  { const evK = hits[0] && hits[0].s >= 8 ? hits[0].e : ctxEv; const k = kennzahl(D, raw, T, f, L, evK, rg, today); if (k) return R(k, evK ? { ev: evK.id } : {}); }
   const w = /\b(flo|flos|florian)\b/.test(f) ? "Flo" : /\b(mathis)\b/.test(f) ? "Mathis" : /\b(wir|uns|alles|beide|gesamt|alle)\b/.test(f) ? "beide" : who;
   const strongEv = !!(hits[0] && hits[0].s >= 10);
   const taskVerb = /^ (bitte )?(schreib|entwirf|recherchier|such|finde|pruef|check|beantworte|antworte|frag|kontaktier|bewirb|schick|organisier|kuemmer)\w*/.test(f) && raw.length > 12;
@@ -525,6 +609,6 @@ export async function answer(D: Data, text: string, who: string, hist: { role: s
   // App-Hilfe auch ohne „wo/wie“
   if (bestH && bs > 0 && bestH.a !== "HELP" && bestH.a !== "TOUR") return R(bestH.a);
   { const W = wissen(D, raw); if (W && W.s >= 0.5) return R(W.x.a); }
-  if (raw.length > 6) { tools.push(await run("frage_offen", { q: raw })); return R(`Das weiß ich noch nicht – ich habe mir die Frage gemerkt, Claude bringt mir die Antwort bei. Frag mich solange z. B. z. B. „Wann ist Summer Breeze?“, „Meine Woche“, „Wo finde ich die Dateien?“.`); }
+  if (raw.length > 6) { tools.push(await run("frage_offen", { q: raw })); return R(`Das weiß ich noch nicht – ich habe mir die Frage gemerkt, Claude bringt mir die Antwort bei. Frag mich solange z. B. „Wann ist Summer Breeze?“, „Meine Woche“, „Wo finde ich die Dateien?“.`); }
   return R(`Das habe ich nicht verstanden. ${raw.length > 40 ? "Versuch es kürzer, z. B." : "Frag mich z. B."} „Wann ist Summer Breeze?“, „Welche Events sind zugesagt?“, „Meine Woche“ oder „Wo finde ich die Dateien?“. Wenn Claude etwas erledigen soll, fang mit „Such …“, „Schreib …“ oder „Prüf …“ an.`);
 }
