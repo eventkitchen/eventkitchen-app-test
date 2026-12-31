@@ -41,7 +41,7 @@ export async function handle(req: Request, pdf: { extractText: any; getDocumentP
     const Z = (await kvGet("zahlungen")) || { list: [] }; Z.list = Z.list || [];
     const log: any[] = (await kvGet("rechnung_log")) || [];
     const CL = (await kvGet("claude_log")) || { list: [] };
-    let neu = 0, abgelegt = 0; const todo: string[] = [];
+    let neu = 0, abgelegt = 0, ablageFehler = ""; const todo: string[] = [];
     for (const m of res?.value || []) {
       if (done.has(m.id)) continue;
       const att = await graph(`/messages/${m.id}/attachments?$select=id,name,contentType,size`);
@@ -61,10 +61,10 @@ export async function handle(req: Request, pdf: { extractText: any; getDocumentP
           const base = clean(a.name || "").toLowerCase().replace(/\.pdf$/, "");
           let kids: any[] = []; try { kids = (await graph(`/drive/root:/${encodeURIComponent(folder).replace(/%2F/g, "/")}:/children?$select=name,webUrl&$top=500`))?.value || []; } catch (_) { /* Ordner gibt es noch nicht */ }
           const vorh = base.length > 3 ? kids.find((k: any) => String(k.name).toLowerCase().includes(base)) : null;
-          let up: any = vorh || null; if (!vorh) try { up = await graph(`/drive/root:/${path}:/content?@microsoft.graph.conflictBehavior=rename`, { method: "PUT", body: bytes, headers: { "Content-Type": "application/pdf" } }); abgelegt++; } catch (e) { log.unshift({ ts: now, day, sender, file: name, err: "Ablage: " + String(e).slice(0, 80) }); }
+          let up: any = vorh || null; if (!vorh) try { up = await graph(`/drive/root:/${path}:/content?@microsoft.graph.conflictBehavior=rename`, { method: "PUT", body: bytes, headers: { "Content-Type": "application/pdf" } }); abgelegt++; } catch (e) { ablageFehler = String(e).includes(" 403") ? "keine Schreibrechte für OneDrive" : String(e).slice(0, 80); }
           let text = ""; try { const doc = await pdf.getDocumentProxy(bytes); text = String((await pdf.extractText(doc, { mergePages: true })).text || ""); } catch (_) { /* Scan o. ä. */ }
           const r = text.trim().length > 40 ? parseRechnung(text, { absender: sender }) : { ueberweisen: false, grund: "kein Text (Scan)" } as any;
-          const entry: any = { ts: now, day, sender, file: up?.name || name, link: up?.webUrl || "", folder: `${y}-${mo} ${MON[+mo - 1]}`, grund: r.grund, betrag: r.betrag ?? null, nr: r.nr || "" };
+          const entry: any = { ts: now, day, sender, file: up?.name || name, link: up?.webUrl || "", folder: `${y}-${mo} ${MON[+mo - 1]}`, grund: r.grund, betrag: r.betrag ?? null, nr: r.nr || "", abgelegt: !!up };
           if (r.ueberweisen) {
             const dup = Z.list.some((z: any) => (r.nr && String(z.zweck || "").includes(r.nr) && Math.abs(+z.betrag - r.betrag) < 0.01) || (z.iban === r.iban && Math.abs(+z.betrag - r.betrag) < 0.01 && (!r.nr || String(z.zweck || "").includes(r.nr))) || z.datei === entry.file);
             if (dup) entry.grund = "schon in der Liste";
@@ -82,9 +82,9 @@ export async function handle(req: Request, pdf: { extractText: any; getDocumentP
       done.add(m.id);
     }
     if (neu) await kvSet("zahlungen", Z);
-    if (todo.length) { CL.list = [...todo.slice(0, 5).map((t) => ({ ts: now, task: "Rechnungen", text: t.slice(0, 140), todo: true })), ...(CL.list || [])].slice(0, 60); await kvSet("claude_log", CL); }
+    if (todo.length) { CL.list = [...todo.slice(0, 8).map((t) => ({ ts: now, task: "Rechnungen", text: t.slice(0, 140), todo: true })), ...(CL.list || [])].slice(0, 60); await kvSet("claude_log", CL); }
     await kvSet("rechnung_log", log.slice(0, 200));
     await kvSet("rechnung_state", { since: now, done: [...done].slice(-400) });
-    return Response.json({ geprueft: res?.value?.length || 0, abgelegt, ueberweisungen: neu, todo: todo.length });
+    return Response.json({ geprueft: res?.value?.length || 0, abgelegt, ueberweisungen: neu, todo: todo.length, ablageFehler });
   } catch (e) { console.error(e); return Response.json({ error: String(e).slice(0, 300) }, { status: 500 }); }
 }

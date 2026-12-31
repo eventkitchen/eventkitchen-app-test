@@ -21,7 +21,8 @@ const NICHT: [RegExp, string][] = [
   [/\bpaypal\b/i, "PayPal"],
   [/(bereits|schon) (bezahlt|beglichen|erhalten)|betrag (dankend )?erhalten|zahlung erhalten|ist bezahlt|vollständig bezahlt|bezahlt am|paid in full|amount paid|zahlungsstatus:?\s*bezahlt/i, "schon bezahlt"],
   [/kreditkarte|kartenzahlung|ec[- ]?karte|girocard|maestro|visa|mastercard|apple pay|google pay|sumup|bar(zahlung| bezahlt)|barverkauf|\bbar\b.*gegeben|kassenbon/i, "Karte/Bar"],
-  [/gutschrift|credit note|erstattung|rückerstattung/i, "Gutschrift"],
+  [/gutschrift|credit note|erstattung|rückerstattung|refund/i, "Gutschrift"],
+  [/pay online|stripe|will be charged|has been charged|charged to your|automatisch abgebucht|auto-?pay|payment method|zahlungsmethode:|zahlungsart:\s*(karte|kredit|paypal|lastschrift)/i, "online/Karte bezahlt"],
 ];
 
 export function parseRechnung(text: string, opts: { absender?: string; eigeneIbans?: string[]; heute?: string } = {}): Rech {
@@ -57,7 +58,8 @@ export function parseRechnung(text: string, opts: { absender?: string; eigeneIba
   out.empf = (ki ? ki[1] : opts.absender || "").replace(/\s{2,}/g, " ").trim().slice(0, 60);
   // Entscheidung
   for (const [re, g] of NICHT) if (re.test(low)) { out.grund = g; return out; }
-  if (!out.iban) { out.grund = ibans.length ? "nur eigene IBAN" : "keine gültige IBAN"; return out; }
+  const willUeberw = /überweis|ueberweis|bankverbindung|iban|zahlbar|zahlungsziel|fällig|bitte (zahlen|begleichen)|kontoverbindung/i.test(low);
+  if (!out.iban) { out.grund = ibans.length ? "nur eigene IBAN" : willUeberw ? "keine gültige IBAN" : "keine Zahlungsaufforderung"; return out; }
   if (!out.betrag) { out.grund = "kein Betrag gefunden"; return out; }
   out.ueberweisen = true; out.grund = "überweisen";
   return out;
