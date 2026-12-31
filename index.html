@@ -344,6 +344,18 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 @keyframes pgring{0%,60%,100%{transform:none}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-4deg)}}
 .pgate h2{font-size:28px;font-weight:700;margin:0 0 10px}.pgate>p{font-size:17px;color:var(--mute);line-height:1.4;margin:0 0 22px}
 .pgs{width:100%;text-align:left;background:var(--card);border-radius:16px;padding:6px 16px;margin-bottom:22px}.pgs div{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:.5px solid var(--line);font-size:16px}.pgs div:last-child{border:0}.pgs i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--em);color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;font-size:15px}
+.dcc{position:relative;border-radius:20px;padding:16px 16px 14px;margin:0 0 10px;color:#fff;background:linear-gradient(135deg,#7048e8,#3b2a8a);box-shadow:0 6px 18px rgba(0,0,0,.14);overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.dcc.ok{background:linear-gradient(135deg,#2f9e44,#1b5e2b)}.dcbg{position:absolute;right:-6px;top:-10px;font-size:78px;opacity:.22;line-height:1}
+.dcc h3{margin:2px 0 2px;font-size:20px}.dcbar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin:12px 0 12px;overflow:hidden}.dcbar i{display:block;height:100%;background:#fff;border-radius:3px;transition:width .5s}
+.dcg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dct{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-radius:14px;padding:10px 10px 11px;background:rgba(255,255,255,.16);color:#fff;font:inherit;cursor:pointer;min-height:112px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-shadow:none}
+.dct .dce{font-size:28px;line-height:1;margin-bottom:6px}.dct b{font-size:14px;line-height:1.2;hyphens:manual;overflow-wrap:anywhere}.dct small{font-size:12px;opacity:.9;line-height:1.25}
+.dct.todo{background:#fff;color:#3b2a8a;animation:dcpulse 2.4s ease-in-out infinite}.dct.todo small{color:#7048e8;opacity:1;font-weight:600}
+.dct.done{background:rgba(255,255,255,.22)}.dct.lock{opacity:.6;cursor:default}
+@keyframes dcpulse{50%{box-shadow:0 0 0 4px rgba(255,255,255,.35)}}
+.dsg{justify-content:flex-start;padding-top:calc(40px + env(safe-area-inset-top))}.dsl small{color:var(--mute);font-size:14px}.dsl i{background:var(--soft)!important;font-size:16px}
+.dsd{width:100%;text-align:left;margin:0 0 8px;background:var(--card);border-radius:14px;padding:12px 14px}.dsd summary{font-size:16px;color:var(--em);cursor:pointer}.dsd .hrtxt{font-size:14px;max-height:50vh;overflow:auto;margin-top:8px}
+.btn:disabled{opacity:.4}
 .remx{display:flex;align-items:center;gap:12px;margin:2px 0 16px;cursor:pointer;text-align:left}.remx input{position:absolute;opacity:0;pointer-events:none}.remx .sw{flex:none;width:51px;height:31px;border-radius:16px;background:var(--soft);position:relative;transition:background .2s}.remx .sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}.remx input:checked+.sw{background:var(--pine)}.remx input:checked+.sw::after{transform:translateX(20px)}.remx .t{font-size:17px;line-height:1.25}.remx small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .pimg{border-radius:23%;object-fit:cover;flex:none;display:block}
 .evav{position:relative;border-radius:50%;flex:none;display:block;overflow:hidden;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12)}.evav img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8%;box-sizing:border-box;background:#fff}
@@ -458,17 +470,17 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .clring.pulse .clglow{opacity:1;animation:clspin 3.2s linear infinite}
 .clring.pulse .clrg svg{animation:clbreath 2.6s cubic-bezier(.45,0,.55,1) infinite}
 .clring.pulse .clmc{animation:clbreath2 2.6s cubic-bezier(.45,0,.55,1) infinite}.clring.pulse .clmc::before{animation:clfill 2.6s cubic-bezier(.45,0,.55,1) infinite}
-/* Ruhezustand (Mathis 31.12.): Ring + Kreis wechseln ganz leicht die Farbe und bewegen sich sanft wie im Wind; beim Drücken/Sprechen der Puls von oben */
-.clring:not(.pulse){animation:clhue 11s ease-in-out infinite}
-.clring:not(.pulse) .clrg svg{animation:clwind 7.3s ease-in-out infinite;transform-origin:50% 50%}
-.clring:not(.pulse) .clmc{animation:clwind2 6.1s ease-in-out infinite}
-.clring:not(.pulse) .clmc::before{animation:clfill2 8.4s ease-in-out infinite}
-.clring:not(.pulse) .clglow{opacity:.55;animation:clspin 14s linear infinite}
-.clring:active .clglow{opacity:1;animation:clspin 3.2s linear infinite}.clring:active .clrg svg{animation:clbreath 2.6s cubic-bezier(.45,0,.55,1) infinite}.clring:active .clmc{animation:clbreath2 2.6s cubic-bezier(.45,0,.55,1) infinite}.clring:active .clmc::before{animation:clfill 2.6s cubic-bezier(.45,0,.55,1) infinite}
-@keyframes clhue{0%,100%{filter:hue-rotate(0deg) saturate(1)}30%{filter:hue-rotate(-14deg) saturate(1.08)}65%{filter:hue-rotate(12deg) saturate(.96)}}
-@keyframes clwind{0%,100%{transform:rotate(0deg) translate(0,0) scale(1)}18%{transform:rotate(2.2deg) translate(1.5px,-1px) scale(1.006)}37%{transform:rotate(-1deg) translate(-1px,.5px) scale(.998)}55%{transform:rotate(3deg) translate(2px,-1.5px) scale(1.01)}78%{transform:rotate(-1.8deg) translate(-1.5px,1px) scale(1)}}
-@keyframes clwind2{0%,100%{transform:translate(0,0) scale(1)}22%{transform:translate(-1.5px,1px) scale(1.008)}48%{transform:translate(1px,-1.5px) scale(.996)}71%{transform:translate(-1px,-.5px) scale(1.012)}}
-@keyframes clfill2{0%,100%{opacity:.05}50%{opacity:.28}}
+/* Ruhezustand (Mathis 31.12.): nur Orange, Ton variiert leicht; Ring bewegt sich nicht. Ein warmes Leuchten fließt ruhig vom Kreis in den Ring und zurück.
+   Beim Drücken/Sprechen der kräftige Puls von oben. */
+.clring:not(.pulse){animation:clhue 9s ease-in-out infinite}
+.clring:not(.pulse) .clmc{animation:clmid 6s ease-in-out infinite}
+.clring:not(.pulse) .clmc::before{animation:clfill2 6s ease-in-out infinite}
+.clring:not(.pulse) .clglow{opacity:1;background:radial-gradient(circle,rgba(255,150,100,0) 0 30%,rgba(255,150,100,.75) 46%,rgba(255,200,170,.35) 58%,rgba(255,150,100,0) 70%);-webkit-mask:radial-gradient(circle,#000 0 96%,transparent 97%);mask:radial-gradient(circle,#000 0 96%,transparent 97%);animation:clflow 6s ease-in-out infinite}
+.clring:active .clglow{opacity:1;background:conic-gradient(from 0deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.85) 60deg,rgba(255,255,255,0) 140deg,rgba(255,180,140,.6) 220deg,rgba(255,255,255,0) 300deg);-webkit-mask:radial-gradient(circle,transparent 0 61%,#000 62% 95%,transparent 96%);mask:radial-gradient(circle,transparent 0 61%,#000 62% 95%,transparent 96%);animation:clspin 3.2s linear infinite}.clring:active .clrg svg{animation:clbreath 2.6s cubic-bezier(.45,0,.55,1) infinite}.clring:active .clmc{animation:clbreath2 2.6s cubic-bezier(.45,0,.55,1) infinite}.clring:active .clmc::before{animation:clfill 2.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes clhue{0%,100%{filter:hue-rotate(0deg) brightness(1)}50%{filter:hue-rotate(-5deg) brightness(1.04)}}
+@keyframes clmid{0%,100%{transform:scale(1)}25%{transform:scale(1.012)}}
+@keyframes clfill2{0%,100%{opacity:.28}25%{opacity:.4}60%{opacity:.04}}
+@keyframes clflow{0%,100%{transform:scale(.55);opacity:0}20%{opacity:.25}55%{transform:scale(1);opacity:.85}80%{transform:scale(1.02);opacity:.15}}
 @media (prefers-reduced-motion:reduce){.clring,.clring .clrg svg,.clring .clmc,.clring .clmc::before,.clring .clglow{animation:none!important}}
 @keyframes clspin{to{transform:rotate(360deg)}}
 @keyframes clbreath{0%,100%{transform:scale(1);filter:drop-shadow(0 10px 24px rgba(226,81,42,.25))}50%{transform:scale(1.035);filter:drop-shadow(0 14px 38px rgba(255,140,90,.5))}}
@@ -1059,7 +1071,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231280000';
+const BUILD='20261231284500';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2163,9 +2175,37 @@ function pdAllBtn(){
 }
 
 /* ---------- Mitarbeiter: Karten auf der Startseite ---------- */
+// Deine Unterlagen (Mathis 31.12.): verspielt wie „Events suchen dich“. Personalfragebogen + Hygiene-Nachweis sofort,
+// Arbeitsvertrag erscheint erst, wenn Mathis/Flo ihn hochgeladen und freigegeben haben (feste Einsätze).
+function docsCard(t){
+ if(!t&&!hrStaff())return'';if(!t)hrLoadMe();const me=HR.me;if(!me)return'';
+ const f=me.form,fOk=!!(f&&f.status==='abgegeben'),zk=myZk(),zz=(DB.zert||{})[zk],zOk=!!(zz&&zz.img),vt=(me.docs||[]).filter(d=>d.kind==='vertrag'),vNew=vt.some(d=>!d.seen_at);
+ const n=(fOk?1:0)+(zOk?1:0),all=2,left=all-n;
+ const tile=(cls,emo,t,sub,act,extra='')=>`<${act?'button':'label'} class="dct ${cls}" ${act?`data-act="${act}"`:''}><span class="dce">${emo}</span><b>${t}</b><small>${sub}</small>${extra}</${act?'button':'label'}>`;
+ return `<div class="grp"><span>Deine Unterlagen</span><span>${left?left+' offen':'alles da ✓'}</span></div>
+ <div class="dcc ${left?'':'ok'}"><span class="dcbg">${left?'📋':'🎉'}</span><h3>${left?(left===all?'Bevor es losgeht':'Fast geschafft!'):'Alles erledigt – danke!'}</h3><div class="jm">${left?'Wir brauchen noch ein paar Sachen von dir, damit wir dich anmelden dürfen.':'Deine Unterlagen sind vollständig. Lohnabrechnungen findest du unter „Alle Unterlagen“.'}</div>
+ <div class="dcbar"><i style="width:${Math.round(n/all*100)}%"></i></div>
+ <div class="dcg">
+  ${tile(fOk?'done':'todo','📝','Personal&shy;fragebogen',fOk?'✓ abgegeben':f?'angefangen – weiter':'jetzt ausfüllen · 5 Min.','hrform')}
+  ${tile(zOk?'done':'todo','🧼','Hygiene-Nach&shy;weis',zOk?(zz.d?'✓ Belehrung '+dShortTs(zz.d):'✓ hochgeladen'):'Foto hochladen','', '<input type="file" accept="image/*" data-zimgself="1" hidden>')}
+  ${vt.length?tile(vNew?'todo':'done','✍️','Arbeits&shy;vertrag',vNew?'neu – bitte ansehen':'✓ liegt bereit','hropen'):tile('lock','🔒','Arbeits&shy;vertrag','kommt, sobald deine Einsätze feststehen','')}
+ </div></div>
+ <button class="tx" data-act="hropen" style="display:block;margin:-2px auto 14px;color:var(--mute);font-size:15px">Alle Unterlagen & Lohnabrechnungen</button>`;
+}
+// Datenschutz + App-Regeln als Grundbedingung vor der Nutzung (Mathis 31.12.)
+function dsGateOn(){try{if(!LIVE||!AUTH||!S.role||typeof hrStaff!=='function'||!hrStaff())return false;hrLoadMe();const me=HR.me;if(!me)return false;return !(consOk(me.cons,AUTH.uid,'ds')&&consOk(me.cons,AUTH.uid,'regeln'))}catch(e){return false}}
+function vDsGate(){const f=String(S.maName||(AUTH&&AUTH.nm)||'').split(' ')[0];
+ return `<div class="pgate dsg"><div class="pgi" style="animation:none">🤝</div><h2>Willkommen im Team${f?', '+esc(f):''}!</h2><p>Bevor du loslegst, kurz zwei Dinge zum Lesen und Bestätigen.</p>
+ <div class="pgs dsl"><div><i>🔒</i><span><b>Datenschutz</b><br><small>Wir nutzen deine Daten nur für Einsatzplanung, Lohn und Anmeldung beim Steuerbüro.</small></span></div><div><i>💬</i><span><b>Regeln für App & Chat</b><br><small>Respektvoll bleiben, keine Fotos von Gästen ohne Erlaubnis, Firmeninfos bleiben intern.</small></span></div></div>
+ <details class="dsd"><summary>Datenschutz-Hinweise ganz lesen</summary><div class="hrtxt">${TXT_DS}</div></details>
+ <details class="dsd"><summary>Regeln für App & Chat ganz lesen</summary><div class="hrtxt">${TXT_REG}</div></details>
+ <label class="remx" style="margin:18px 0"><input type="checkbox" data-dsok ${S.dsok?'checked':''}><span class="sw"></span><span class="t">Gelesen und einverstanden<small>Datenschutz-Hinweise und Regeln für App & Chat</small></span></label>
+ <button class="btn" data-act="dsaccept" ${S.dsok?'':'disabled'}>Los geht's</button>
+ <button class="tx" data-act="logout" style="margin-top:18px;color:var(--mute);font-size:15px">Abmelden</button></div>`}
+
 function staffCards(noChat){
  if(!jbStaff())return'';jobsLoad();myPdLoad();
- let h='';
+ let h=(typeof docsCard==='function'?docsCard():'');
  if(JB.mypd)h+=`<div class="box" style="padding:12px 14px;margin-top:14px"><div class="wl" style="padding:0 0 10px">${icon('alert',28)}<span class="t">Sind deine Angaben noch aktuell?<span>Mathis und Flo möchten dich ${JB.mypd.ctx?esc(JB.mypd.ctx.replace(/^Anmeldung\s+/i,'für '))+' ':''}anmelden – bitte kurz bestätigen.</span></span></div><button class="btn" data-act="pdopen">Jetzt prüfen</button></div>`;
  const J=JB.jobs||[];
  if(J.length){const mine=J.filter(j=>j.mine&&j.mine.status!=='zurueck'),acc=J.filter(j=>j.mine&&j.mine.status==='angenommen'),ys=[...new Set(J.map(j=>j.yr))].sort();
@@ -2772,7 +2812,8 @@ function wkCard(){
  if(!wkOk())return'';wkLoad();const D=WK.d;
  const q=S.role!=='chef'?`<div class="box"><p class="wkq">${esc(spruch())}</p></div>`:'';
  if(!D||!D.teams||!D.teams.length)return q;
- const T=D.teams;
+ const T=S.role==='chef'||isChefV()?D.teams:D.teams.filter(t=>(typeof myEvs==='function'?myEvs():[]).includes(t.id));
+ if(!T.length)return'';
  return `<div class="grp"><span>Wettkampf ${wkKw(D.week)}</span><span>${T.length>1?'Märkte im Vergleich':'diese Woche'}</span></div>
  <button class="box" data-act="wkopen" style="display:block;width:100%;text-align:left;padding:0 14px">${T.slice(0,3).map(t=>wkRow(t,false)).join('')}</button>${q}`;
 }
@@ -3845,6 +3886,8 @@ app.addEventListener('click',ev=>{
  switch(t.dataset.act){
   case'nv':navGo(v);break;
   case'clpre':CL.draft=v;render();setTimeout(()=>{const i=app.querySelector('.clbar input,.clbar textarea');if(i){i.value=v;i.focus()}},50);break;
+  case'hrform':S.hr=1;S.hrv='form';hrLoadMe(true);render();window.scrollTo(0,0);break;
+  case'dsaccept':{if(!S.dsok)break;t.disabled=true;(async()=>{try{for(const k of ['ds','regeln'])await api('/rest/v1/hr_consents',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind:k,version:HRV[k],given:true})});await hrLoadMe(true);toast('Danke!');render();window.scrollTo(0,0)}catch(e){toast('Ging gerade nicht – bitte nochmal');t.disabled=false}})();break}
   case'mvja':mvDecide(v,'ja');break;case'mvnein':mvDecide(v,'nein');break;
   case'cldclose':S.tab='';CL.home=false;render();window.scrollTo(0,0);break;
   case'pushgate':enablePush();break;case'pushre':render();break;
@@ -5353,7 +5396,7 @@ function vTm(){
 
 /* ================= Chef: Märkte & Events ================= */
 // Ausschreibung (Mathis 31.12.): Standard = alle Events der Saison (zugesagt/beworben/Warteliste) für Mitarbeiter sichtbar, außer ausdrücklich aus
-function pubOn(e){if(!e)return false;const st=e.stat||'zugesagt';if(['abgesagt','verzichtet','idee'].includes(st))return false;return e.pub===true||(e.pub!==false&&['zugesagt','beworben','warte'].includes(st))}
+function pubOn(e){if(!e)return false;return (e.stat||'zugesagt')==='zugesagt'&&e.pub!==false}
 function evDraft(e){return e?{...e,pub:pubOn(e),closed:(e.closed||[]).slice(),day:e.day||''}:{id:null,n:'',ort:'',from:'',to:'',closed:[],slot:1,store:'metro',day:''}}
 function vEvents(){
  if(S.ev)return vEvEdit();
@@ -5533,6 +5576,7 @@ function render(){
  const y=window.scrollY;let h='';KPD={};KPN=0;
  if(S.role&&S.loading){app.innerHTML=`<div class="loadsc"><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen"><span>Daten werden geladen …</span></div>`;return}
  if(!S.role){h=!LIVE?vStart()+(S.pinFor?vPin():''):S.auth==='setpw'?vSetPw():S.auth==='mfa'?vMfa():S.auth==='net'?vNet():S.auth==='wait'?`<div class="loadsc"><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen"><span>Anmeldung wird geprüft …</span></div>`:(S.auth==='gate'||(!AUTH&&!gateOk()&&S.auth!=='setup'))?vGate():isIOS&&!isApp()&&!S.skipInst?vInstall():S.auth==='setup'?vSetup():vLogin()}
+ else if(dsGateOn()){h=vDsGate()}
  else if(pushGateOn()){h=vPushGate()}
  else if(typeof navMain==='function'&&(h=navMain())){}
  else if(S.chats&&typeof vChatScreen==='function'){h=vChatScreen()}
@@ -5624,7 +5668,8 @@ const TOUR_C=[
 const TOUR_M=[
  {go:'home',sel:'.clring',e:'✨',t:'Das ist Claudi',x:'Deine Hilfe in der App. Antippen und fragen – z. B. „Wo ist das Festival?“, „Wann muss ich da sein?“, „Wer arbeitet noch mit?“ oder „Was muss ich mitnehmen?“'},
  {go:'home',sel:'.clring',e:'💌',t:'Claudi gibt weiter',x:'Fehlt dir etwas oder hast du eine Idee? Schreib z. B. „Mir fehlt meine Lohnabrechnung“ oder „Idee: Die App sollte …“ – Claudi schickt es direkt an Mathis und Flo.'},
- {go:'home',sel:'[data-act="jobsopen"],.evc',e:'🎪',t:'Events & Bewerben',x:'Hier siehst du alle Events der Saison. Tippe eins an, wähl deine Tage – fertig beworben.'},
+ {go:'home',sel:'.dcc',e:'📋',t:'Deine Unterlagen',x:'Bevor du arbeiten darfst, brauchen wir den Personalfragebogen und deinen Hygiene-Nachweis (Foto der Belehrung). Einfach antippen. Der Arbeitsvertrag erscheint hier, sobald deine Einsätze feststehen.'},
+ {go:'home',sel:'[data-act="jobsopen"],.evc',e:'🎪',t:'Events & Bewerben',x:'Hier siehst du alle Events, bei denen wir fest dabei sind. Tippe eins an, wähl deine Tage – fertig beworben.'},
  {go:'home',sel:'.evc,.tabbar [data-v="home"]',e:'⏱️',t:'Deine Stunden',x:'In deinem Event trägst du nach jeder Schicht Beginn, Ende und Pause ein.'},
  {go:'chat',sel:'.tabbar [data-v="chat"]',e:'💬',t:'Chat',x:'Wie WhatsApp, nur für unser Team: Jedes Event hat einen eigenen Gruppenchat. Du kannst schreiben, Fotos und Sprachnachrichten schicken. Neue Nachrichten kommen als Mitteilung aufs Handy.'},
  {go:'chat',sel:'[data-act="chatnew"]',e:'✍️',t:'Neuer Chat',x:'Mit dem Plus schreibst du einer Person direkt – z. B. deinen Kollegen am Stand.',opt:1},
@@ -5643,7 +5688,7 @@ function tourHL(){if(S.tour==null)return;const st=tourSteps()[S.tour];if(!st)ret
 }
 // Startseite: einmaliges Angebot nach der ersten Anmeldung
 const tourHome=()=>isChefV()?navCur()==='uebersicht'&&S.tab!=='claudi':navCur()==='home';
-function tourOfferWanted(){try{if(!S.role||S.auth==='setpw'||S.auth==='mfa'||pushGateOn())return false;const tr=DB&&DB.tourreset&&AUTH&&DB.tourreset[AUTH.uid];if(tr&&String(tr)!==String(lsGet('ek2-tour-rs'))){lsSet('ek2-tour-rs',String(tr));try{localStorage.removeItem('ek2-tour:'+((AUTH&&AUTH.uid)||''))}catch(e){}}return LIVE&&AUTH&&typeof isReady==='function'&&isReady()&&!S.loading&&S.tour==null&&!lsGet('ek2-tour:'+((AUTH&&AUTH.uid)||''))&&!S.sheet&&tourHome()}catch(e){return false}}
+function tourOfferWanted(){try{if(!S.role||S.auth==='setpw'||S.auth==='mfa'||dsGateOn()||pushGateOn())return false;const tr=DB&&DB.tourreset&&AUTH&&DB.tourreset[AUTH.uid];if(tr&&String(tr)!==String(lsGet('ek2-tour-rs'))){lsSet('ek2-tour-rs',String(tr));try{localStorage.removeItem('ek2-tour:'+((AUTH&&AUTH.uid)||''))}catch(e){}}return LIVE&&AUTH&&typeof isReady==='function'&&isReady()&&!S.loading&&S.tour==null&&!lsGet('ek2-tour:'+((AUTH&&AUTH.uid)||''))&&!S.sheet&&tourHome()}catch(e){return false}}
 function vTourOffer(){const f=(AUTH&&AUTH.nm?AUTH.nm.split(' ')[0]:'');return `<div class="tourov"><div class="touro" role="dialog" aria-label="Einführung"><div class="touroe">👋</div><b>Willkommen${f?', '+esc(f):''}!</b><p>Soll ich dir kurz zeigen, wie die App funktioniert? Dauert nur eine Minute.</p><button class="btn" data-act="tour">Los geht’s</button><button class="tx tourx" data-act="tourend">Überspringen</button></div></div>`}
 function vTour(){const L=tourSteps(),st=L[S.tour];if(!st)return'';const dots=L.map((_,k)=>`<i class="${k===S.tour?'on':k<S.tour?'ok':''}"></i>`).join('');
  return `<div class="tourdim"></div><div class="tourc ${S.tourDir<0?'back':''} ${S.tourTop?'top':''}" data-step="${S.tour}" role="dialog" aria-label="Einführung"><div class="tourh"><span class="toure">${st.e||'✨'}</span><span class="tourd">${dots}</span><button class="tx tourskip" data-act="tourend">Überspringen</button></div><b>${esc(st.t)}</b><p>${esc(st.x)}</p><div class="tourb">${S.tour>0?`<button class="btn ghost" data-act="tourprev">Zurück</button>`:''}<button class="btn" data-act="tournext">${S.tour<L.length-1?'Weiter':'Fertig'}</button></div>${S.tour<L.length-1?'<small class="tourtip">Tipp: Du kannst auch auf das Markierte tippen.</small>':''}</div>`}
@@ -5915,6 +5960,7 @@ app.addEventListener('change',ev=>{const t=ev.target;
  if(t.dataset.beleg&&t.files&&t.files[0]){const bst=t.dataset.beleg;readImg(t.files[0],1600,.72,url=>{const L=belegList(bst).concat({id:'b'+Date.now().toString(36),ts:Date.now(),img:url,by:S.role==='chef'&&!S.asChef?'chef':bst});DB.beleg=Object.assign({},DB.beleg,{[bst]:{list:L}});save();toast('Foto gespeichert – wird automatisch ausgewertet')});return}
  if(t.dataset.prevk){render();return}
  if(t.dataset.zimg&&t.files&&t.files[0]){const n=t.dataset.zimg,k=zslug(n);readImg(t.files[0],1400,.7,url=>{DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},(DB.zert||{})[k]||{},{n,img:url,ts:Date.now()})});save();toast('Nachweis gespeichert')});return}
+ if(t.dataset.dsok!==undefined){S.dsok=t.checked;render();return}
  if(t.dataset.zimgself&&t.files&&t.files[0]){const k=myZk();if(!k){toast('Kein Nachweis-Platz – bitte Mathis Bescheid geben');return}readImg(t.files[0],1400,.7,url=>{DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},(DB.zert||{})[k]||{},{n:S.maName||'',img:url,ts:Date.now(),self:1})});save();toast('Nachweis gespeichert – bitte noch das Datum eintragen')});return}
  if(t.dataset.zdself){const k=myZk();if(DB.zert&&DB.zert[k]){DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},DB.zert[k],{d:t.value||null})});save();toast('Datum gespeichert')}return}
  if(t.dataset.zd!==undefined){const k=zslug(t.dataset.zd);if(DB.zert&&DB.zert[k]){DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},DB.zert[k],{d:t.value||null})});save();toast('Datum gespeichert')}return}
