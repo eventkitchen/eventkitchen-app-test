@@ -37,7 +37,7 @@ export async function handle(req: Request, pdf: { extractText: any; getDocumentP
     const body = await req.json().catch(() => ({}));
     const st = (await kvGet("rechnung_state")) || { since: body.since || new Date(Date.now() - 2 * 864e5).toISOString(), done: [] };
     const done = new Set<string>(st.done || []); const now = new Date().toISOString();
-    const res = await graph(`/mailFolders/inbox/messages?$filter=hasAttachments eq true and receivedDateTime ge ${st.since}&$select=id,subject,receivedDateTime,from&$top=40&$orderby=receivedDateTime asc`);
+    const res = await graph(`/mailFolders/inbox/messages?$filter=receivedDateTime ge ${st.since} and hasAttachments eq true&$select=id,subject,receivedDateTime,from&$top=40&$orderby=receivedDateTime asc`);
     const Z = (await kvGet("zahlungen")) || { list: [] }; Z.list = Z.list || [];
     const log: any[] = (await kvGet("rechnung_log")) || [];
     const CL = (await kvGet("claude_log")) || { list: [] };
