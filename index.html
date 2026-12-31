@@ -353,7 +353,7 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 @keyframes pgring{0%,60%,100%{transform:none}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-4deg)}}
 .pgate h2{font-size:28px;font-weight:700;margin:0 0 10px}.pgate>p{font-size:17px;color:var(--mute);line-height:1.4;margin:0 0 22px}
 .pgs{width:100%;text-align:left;background:var(--card);border-radius:16px;padding:6px 16px;margin-bottom:22px}.pgs div{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:.5px solid var(--line);font-size:16px}.pgs div:last-child{border:0}.pgs i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--em);color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;font-size:15px}
-.dcc{position:relative;border-radius:20px;padding:16px 16px 14px;margin:0 0 10px;color:#fff;background:linear-gradient(135deg,#6b4a36,#2e1f16);box-shadow:0 6px 18px rgba(0,0,0,.14);overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.dcc{position:relative;border-radius:20px;padding:16px 16px 14px;margin:0 0 10px;color:#fff;background:linear-gradient(135deg,#FF9F45,#E8590C);box-shadow:0 6px 18px rgba(232,89,12,.28);overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.2)}
 .dcc.lc{background:linear-gradient(135deg,#d98a2b,#8f4f12)}.dcc.lc .dct.todo{color:#5c3209}.dcc.lc .dct.todo small{color:#c2410c}
 .dlr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:var(--card);border-radius:16px;padding:12px 14px;margin:0 0 8px;font:inherit;color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .dle{flex:none;width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:24px}.dlt{flex:1;min-width:0}.dlt b{display:block;font-size:16px;font-weight:600}.dlt small{color:var(--mute);font-size:13px}
@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231333000';
+const BUILD='20261231334000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -5919,8 +5919,8 @@ const TOUR_M=[
  {go:'home',sel:'.clring',e:'✨',t:'Das ist Claudi',x:'Deine Hilfe in der App. Antippen und fragen – z. B. „Wo ist das Festival?“, „Wann muss ich da sein?“, „Wer arbeitet noch mit?“ oder „Was muss ich mitnehmen?“'},
  {go:'home',sel:'.clring',e:'💌',t:'Claudi gibt weiter',x:'Fehlt dir etwas oder hast du eine Idee? Schreib z. B. „Mir fehlt meine Lohnabrechnung“ oder „Idee: Die App sollte …“ – Claudi schickt es direkt an Mathis und Flo.'},
  {go:'home',sel:'[data-act="jobsopen"],.evc',e:'🎪',t:'Events & Bewerben',x:'Hier siehst du die Events der Saison – fest zugesagte und noch unsichere. Tippe eins an und bewirb dich fürs ganze Event.'},
- {go:'home',sel:'.dcc.lc',e:'⏱️',t:'Stunden & Lohn',x:'Mit der Stempeluhr startest du deine Schicht, drückst Pause und am Ende Stopp – die Stunden werden automatisch eingetragen. Hier findest du auch deine Lohnabrechnungen.'},
- {go:'home',sel:'.dcc:not(.lc)',e:'📋',t:'Deine Unterlagen',x:'Bevor du arbeiten darfst, brauchen wir den Personalfragebogen und deinen Hygiene-Nachweis (Foto der Belehrung). Einfach antippen. Der Arbeitsvertrag erscheint hier, sobald deine Einsätze feststehen.'},
+ {go:'std',sel:'.skring,.tabbar [data-v="std"]',e:'⏱️',t:'Stunden',x:'Unten auf „Stunden“: Mit der Stempeluhr startest du deine Schicht, drückst Pause und am Ende Stopp – die Schicht trägt die App selbst ein. Lohnabrechnungen findest du unter „Unterlagen“.'},
+ {go:'home',sel:'.dcc:not(.lc):not(.insc),.tabbar [data-v="doc"]',e:'📋',t:'Deine Unterlagen',x:'Unten unter „Unterlagen“ findest du alles: Fragebogen, Hygiene-Nachweis, Vertrag und Lohnabrechnungen. Bevor du arbeiten darfst, brauchen wir den Personalfragebogen und deinen Hygiene-Nachweis (Foto der Belehrung). Einfach antippen. Der Arbeitsvertrag erscheint hier, sobald deine Einsätze feststehen.'},
  {go:'chat',sel:'.tabbar [data-v="chat"]',e:'💬',t:'Chat',x:'Wie WhatsApp, nur für unser Team: Jedes Event hat einen eigenen Gruppenchat. Du kannst schreiben, Fotos und Sprachnachrichten schicken. Neue Nachrichten kommen als Mitteilung aufs Handy.'},
  {go:'chat',sel:'[data-act="chatnew"]',e:'✍️',t:'Neuer Chat',x:'Mit dem Plus schreibst du einer Person direkt – z. B. deinen Kollegen am Stand.',opt:1},
  {go:'home',sel:'.insc',e:'📸',t:'Instamaterial',x:'Für unseren Instagram-Kanal: Lade schöne Fotos und Videos vom Stand hoch – Pizza aus dem Ofen, volle Schlange, gute Stimmung. Sie kommen direkt bei Mathis und Flo an, die besten posten wir.',opt:1},
