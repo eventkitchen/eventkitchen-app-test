@@ -338,6 +338,12 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 @keyframes tourwave{0%,100%{transform:none}20%{transform:rotate(16deg)}40%{transform:rotate(-8deg)}60%{transform:rotate(14deg)}80%{transform:rotate(-4deg)}}
 .touro b{display:block;font-size:22px;font-weight:700;margin-bottom:6px}.touro p{margin:0 0 18px;font-size:17px;color:var(--mute);line-height:1.4}.touro .tourx{display:block;margin:12px auto 0;font-size:17px;color:var(--mute)}
 .cllearn{display:flex;gap:6px;margin-top:6px}.cllearn input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--sep);background:var(--bg);font:inherit;font-size:15px}.cllearn .btn{margin:0;padding:10px 14px;width:auto}
+.mvi{padding:12px 0;border-bottom:.5px solid var(--line)}.mvi:last-child{border:0}.mvi b{display:block;font-size:15px}.mvi span{display:block;font-size:17px;margin:2px 0}.mvi small{color:var(--mute);font-size:13px}.mvb{display:flex;gap:10px;margin-top:10px}.mvb .btn{flex:1;margin:0;height:44px}
+.pgate{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 26px calc(30px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto}
+.pgi{font-size:64px;line-height:1;margin-bottom:16px;animation:pgring 2.4s ease-in-out infinite;transform-origin:50% 10%}
+@keyframes pgring{0%,60%,100%{transform:none}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-4deg)}}
+.pgate h2{font-size:28px;font-weight:700;margin:0 0 10px}.pgate>p{font-size:17px;color:var(--mute);line-height:1.4;margin:0 0 22px}
+.pgs{width:100%;text-align:left;background:var(--card);border-radius:16px;padding:6px 16px;margin-bottom:22px}.pgs div{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:.5px solid var(--line);font-size:16px}.pgs div:last-child{border:0}.pgs i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--em);color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;font-size:15px}
 .remx{display:flex;align-items:center;gap:12px;margin:2px 0 16px;cursor:pointer;text-align:left}.remx input{position:absolute;opacity:0;pointer-events:none}.remx .sw{flex:none;width:51px;height:31px;border-radius:16px;background:var(--soft);position:relative;transition:background .2s}.remx .sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}.remx input:checked+.sw{background:var(--pine)}.remx input:checked+.sw::after{transform:translateX(20px)}.remx .t{font-size:17px;line-height:1.25}.remx small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .pimg{border-radius:23%;object-fit:cover;flex:none;display:block}
 .evav{position:relative;border-radius:50%;flex:none;display:block;overflow:hidden;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12)}.evav img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8%;box-sizing:border-box;background:#fff}
@@ -452,6 +458,18 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .clring.pulse .clglow{opacity:1;animation:clspin 3.2s linear infinite}
 .clring.pulse .clrg svg{animation:clbreath 2.6s cubic-bezier(.45,0,.55,1) infinite}
 .clring.pulse .clmc{animation:clbreath2 2.6s cubic-bezier(.45,0,.55,1) infinite}.clring.pulse .clmc::before{animation:clfill 2.6s cubic-bezier(.45,0,.55,1) infinite}
+/* Ruhezustand (Mathis 31.12.): Ring + Kreis wechseln ganz leicht die Farbe und bewegen sich sanft wie im Wind; beim Drücken/Sprechen der Puls von oben */
+.clring:not(.pulse){animation:clhue 11s ease-in-out infinite}
+.clring:not(.pulse) .clrg svg{animation:clwind 7.3s ease-in-out infinite;transform-origin:50% 50%}
+.clring:not(.pulse) .clmc{animation:clwind2 6.1s ease-in-out infinite}
+.clring:not(.pulse) .clmc::before{animation:clfill2 8.4s ease-in-out infinite}
+.clring:not(.pulse) .clglow{opacity:.55;animation:clspin 14s linear infinite}
+.clring:active .clglow{opacity:1;animation:clspin 3.2s linear infinite}.clring:active .clrg svg{animation:clbreath 2.6s cubic-bezier(.45,0,.55,1) infinite}.clring:active .clmc{animation:clbreath2 2.6s cubic-bezier(.45,0,.55,1) infinite}.clring:active .clmc::before{animation:clfill 2.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes clhue{0%,100%{filter:hue-rotate(0deg) saturate(1)}30%{filter:hue-rotate(-14deg) saturate(1.08)}65%{filter:hue-rotate(12deg) saturate(.96)}}
+@keyframes clwind{0%,100%{transform:rotate(0deg) translate(0,0) scale(1)}18%{transform:rotate(2.2deg) translate(1.5px,-1px) scale(1.006)}37%{transform:rotate(-1deg) translate(-1px,.5px) scale(.998)}55%{transform:rotate(3deg) translate(2px,-1.5px) scale(1.01)}78%{transform:rotate(-1.8deg) translate(-1.5px,1px) scale(1)}}
+@keyframes clwind2{0%,100%{transform:translate(0,0) scale(1)}22%{transform:translate(-1.5px,1px) scale(1.008)}48%{transform:translate(1px,-1.5px) scale(.996)}71%{transform:translate(-1px,-.5px) scale(1.012)}}
+@keyframes clfill2{0%,100%{opacity:.05}50%{opacity:.28}}
+@media (prefers-reduced-motion:reduce){.clring,.clring .clrg svg,.clring .clmc,.clring .clmc::before,.clring .clglow{animation:none!important}}
 @keyframes clspin{to{transform:rotate(360deg)}}
 @keyframes clbreath{0%,100%{transform:scale(1);filter:drop-shadow(0 10px 24px rgba(226,81,42,.25))}50%{transform:scale(1.035);filter:drop-shadow(0 14px 38px rgba(255,140,90,.5))}}
 @keyframes clbreath2{0%,100%{transform:scale(.985);color:var(--em);box-shadow:0 2px 10px rgba(0,0,0,.08)}50%{transform:scale(1.04);color:#fff;box-shadow:0 0 34px rgba(255,170,130,.55)}}
@@ -633,7 +651,7 @@ const CFG={url:'https://qdmnajlenrfoxsndqagh.supabase.co',key:'eyJhbGciOiJIUzI1N
 const LIVE=/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(CFG.url);
 const LSK='ek2-app',LSA='ek2-auth',EPOCH='1970-01-01T00:00:00Z';
 const PERST=['counts','hist','buys','lists','days','photos','check','seen','rev','waste','rech','beleg','prepset'];
-const GLOB={todos:'chef',zahlungen:'chef',evinfo:'chef',bewrecherche:'chef',vorschlaege:'chef',notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all',logos:'all',claudi_offen:'chef',claudi_wissen:'chef',tourreset:'chef'};
+const GLOB={todos:'chef',zahlungen:'chef',evinfo:'chef',bewrecherche:'chef',vorschlaege:'chef',notes:'all',soll:'all',prepc:'all',img:'all',emp:'shared',events:'all',team:'all',codes:'chef',cmp:'all',logos:'all',claudi_offen:'chef',claudi_wissen:'chef',tourreset:'chef',ma_vorschlaege:'chef'};
 const blankDB=()=>({vorb:{},counts:{},hist:{},buys:{},lists:{},days:{},photos:{},check:{},seen:{},rev:{},waste:[],notes:[],soll:{schmand:50,kaese:20,speck:7},prepc:null,img:{},emp:[],cfg:null,events:null,team:null,codes:{},cmp:null,zert:{},zeit:{},rech:{},beleg:{},prepset:{},msg:{},schicht:{}});
 const newSY=()=>({since:EPOCH,h:{},pend:{},hv:3,gv:typeof GLOB==='object'?Object.keys(GLOB).sort().join(','):''});
 let DB=blankDB(),SY=newSY(),AUTH=null,NET=true;
@@ -847,6 +865,20 @@ function pushRow(){
  return `<button class="banner" data-act="push">${icon('alert',30)}<span style="flex:1"><b>Mitteilungen einschalten</b>${AUTH.who==='chef'?'Mitteilung, wenn ein Stand den Abschluss vergisst':AUTH.role==='ma'?'Erinnerung an deine Schichten und neue Mitteilungen':'Mitteilung, falls der Abendabschluss fehlt'}</span>${chev}</button>`;
 }
 function askPush(){try{if(!LIVE||!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))return;if(isIOS&&!isApp())return;if(Notification.permission==='default')window._permP=Notification.requestPermission()}catch(e){}}
+// Mitteilungen sind Pflicht (Mathis 31.12.): ohne erlaubte Mitteilungen geht es nicht weiter – damit Chat, Schichten und Infos aufs Handy kommen
+function pushGateOn(){try{if(!LIVE||!AUTH||!S.role||!('serviceWorker' in navigator))return false;
+ if(isIOS&&!isApp())return true;
+ if(!('PushManager' in window)||!('Notification' in window)||CFG.vapid.length<40)return false;
+ if(Notification.permission==='granted'){if(lsGet('ek2-push')!==AUTH.uid)ensurePush();return false}
+ if(lsGet('ek2-pushfail')===AUTH.uid&&Notification.permission!=='denied')return false
+ return true}catch(e){return false}}
+function vPushGate(){const ios=isIOS&&!isApp(),den=!ios&&'Notification' in window&&Notification.permission==='denied';
+ const steps=ios?[['1','Unten in Safari auf <b>Teilen</b> tippen (Quadrat mit Pfeil)'],['2','<b>„Zum Home-Bildschirm“</b> wählen und „Hinzufügen“'],['3','Die App über das neue Symbol auf dem Home-Bildschirm öffnen']]:den?[['1','iPhone: <b>Einstellungen → Mitteilungen → Event Kitchen</b>'],['2','<b>„Mitteilungen erlauben“</b> einschalten'],['3','Zurück in die App und unten auf „Erneut prüfen“ tippen']]:[];
+ return `<div class="pgate"><div class="pgi">🔔</div><h2>${ios?'Erst die App installieren':den?'Mitteilungen sind aus':'Mitteilungen einschalten'}</h2>
+ <p>${ios?'Damit Nachrichten aus dem Chat, deine Schichten und wichtige Infos direkt aufs Handy kommen, braucht die App einen Platz auf deinem Home-Bildschirm.':den?'Ohne Mitteilungen verpasst du Nachrichten aus dem Chat und Infos zu deinen Schichten. Bitte erlaube sie in den Einstellungen.':'Damit Nachrichten aus dem Chat, deine Schichten und wichtige Infos direkt aufs Handy kommen. Ohne Mitteilungen geht es leider nicht.'}</p>
+ ${steps.length?`<div class="pgs">${steps.map(([n,t])=>`<div><i>${n}</i><span>${t}</span></div>`).join('')}</div>`:''}
+ ${ios?'':den?'<button class="btn" data-act="pushre">Erneut prüfen</button>':'<button class="btn" data-act="pushgate">Mitteilungen erlauben</button><p class="meta" style="margin-top:12px">Gleich fragt dein Handy – bitte auf <b>„Erlauben“</b> tippen.</p>'}
+ <button class="tx" data-act="logout" style="margin-top:22px;color:var(--mute);font-size:15px">Abmelden</button></div>`}
 let pushBusy=false;
 async function ensurePush(){
  if(!LIVE||!AUTH||pushBusy||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)||CFG.vapid.length<40)return;
@@ -867,8 +899,8 @@ async function enablePush(){
   let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapid)});
   const j=sub.toJSON();
   await api('/rest/v1/push_subs?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{endpoint:j.endpoint,st:AUTH.who==='chef'?'chef':'mgr',uid:AUTH.uid,sub:j}])});
-  lsSet('ek2-push',AUTH.uid);lsSet('ek2-push2',AUTH.uid+'|'+j.endpoint);toast('Mitteilungen sind an');
- }catch(e){toast('Mitteilungen gehen auf diesem Gerät nicht')}
+  lsSet('ek2-push',AUTH.uid);lsSet('ek2-push2',AUTH.uid+'|'+j.endpoint);toast('Mitteilungen sind an');render();
+ }catch(e){lsSet('ek2-pushfail',AUTH&&AUTH.uid);toast('Mitteilungen gehen auf diesem Gerät nicht');render()}
 }
 async function fn(name,body,auth){
  const h={'Content-Type':'application/json',apikey:CFG.key};if(auth)h.Authorization='Bearer '+await token();
@@ -1027,7 +1059,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231263000';
+const BUILD='20261231275500';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2072,8 +2104,8 @@ function evPlanApply(E,rec){
  delete rec.memo; // Notizen stehen nur noch im Admin-Dokument
  if(E._k){const K={};for(const[k]of EVK_F){let v=String(E._k[k]??'').trim().slice(0,400);if(k==='bes'||k==='km'){const n=parseInt(v.replace(/\D/g,''),10);if(n>0)K[k]=n;continue}if(k==='miete'||k==='kost'||k==='lohn'){const n=parseFloat(v.replace(/\./g,'').replace(',','.'));if(n>0)K[k]=Math.round(n*100)/100;continue}if(k==='web'&&v)v=safeUrl(v)||v;if(v)K[k]=v}
   const all=Object.assign({},DB.evk||{});if(Object.keys(K).length)all[rec.id]=K;else delete all[rec.id];DB.evk=all}
- if(E.pub)rec.pub=true;else delete rec.pub;
- if(rec.pub&&isOff(rec.stat)){delete rec.pub;toast('Abgesagte Events werden nicht ausgeschrieben')}
+ rec.pub=!!E.pub;
+ if(rec.pub&&isOff(rec.stat)){rec.pub=false;toast('Abgesagte Events werden nicht ausgeschrieben')}
  return true;
 }
 
@@ -2083,7 +2115,7 @@ function evAppsBox(E){
  jobsChefLoad();acctLoad();
  const y=evYearOf(E),A=(JB.apps||[]).filter(a=>a.ev===E.id&&a.yr===y),rank={offen:0,angenommen:1,abgelehnt:2,zurueck:3};
  A.sort((a,b)=>rank[a.status]-rank[b.status]||(a.created_at<b.created_at?-1:1));
- const acc=A.filter(a=>a.status==='angenommen'),n=+E.need||0,pubSaved=!!(evOf(E.id)||{}).pub;
+ const acc=A.filter(a=>a.status==='angenommen'),n=+E.need||0,pubSaved=pubOn(evOf(E.id));
  const days=a=>!a.days||!a.days.length?'alle Tage':a.days.map(d=>dShort(d)).join(', ');
  const row=a=>`<div class="wl" style="align-items:flex-start;padding:12px 0">${ini(pplName(a.uid))}<span class="t">${esc(pplName(a.uid))}<span>${esc(days(a))}${a.note?' · „'+esc(a.note)+'“':''}</span>
   ${a.status==='offen'?`<span class="chips" style="margin:8px 0 0"><button class="chip on" data-act="appdec" data-v="${a.id}:angenommen">Annehmen</button><button class="chip" data-act="appdec" data-v="${a.id}:abgelehnt">Absagen</button></span>`:a.status==='zurueck'?'':`<span class="chips" style="margin:8px 0 0"><button class="chip" data-act="appdec" data-v="${a.id}:offen">Zurücksetzen</button></span>`}</span>
@@ -3532,6 +3564,7 @@ function vEvHome(){
   return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="evopen" data-v="${esc(x.id)}">${evAv(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${x.e.ort?`<span>${esc(x.e.ort)}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${badge}</span>${chev}</button>`};
  const mseen=+(lsg2('ek2-mseen')||0),board=boardFor(ids,mgr?1:0).slice(0,4);
  return `<div class="wrap"><div class="hero"><h2>Hallo ${esc(first)}</h2><p>${WDL[new Date().getDay()]}, ${new Date().getDate()}. ${MONS[new Date().getMonth()]}</p></div>
+ ${claudiBtn()}
  ${typeof pushRow==='function'?pushRow():''}
  ${board.length?`<div class="grp"><span>Mitteilungen</span></div><div class="acts">${boardHTML(board,mgr?(DB.seen[S.st]||0):mseen,mgr?'':'mseen')}</div>`:''}
  <div class="grp"><span>${ids.length===1?'Dein Event':'Deine Events'}</span><span>antippen zum Öffnen</span></div>
@@ -3788,6 +3821,7 @@ function navMain(){
   if(T==='events')return top('Events','')+`<main>${vEvents()}</main>`+navBar2();
   return top('Event Kitchen','Chef-Zugang')+`<main>${vOverview()}</main>`+navBar2();
  }
+ if(S.role==='stand'&&S.tab==='claudi'&&!S.asChef)return top('Claudi','deine Hilfe',backTo('cldclose','Start'))+`<main>${vClaudi()}</main>`+navBar2();
  if(S.role==='stand'){
   if(S.asChef)return SN[S.st]?standView2()+navBar2():'';
   if(S.nv==='kal')return top('Kalender','')+`<main>${vKal()}</main>`+navBar2();
@@ -3795,6 +3829,7 @@ function navMain(){
   return standView2()+navBar2();
  }
  if(S.role==='ma'){
+  if(S.tab==='claudi')return top('Claudi','deine Hilfe',backTo('cldclose','Start'))+`<main>${vClaudi()}</main>`+navBar2();
   if(S.nv==='kal')return top('Kalender','')+`<main>${vKal()}</main>`+navBar2();
   if(!S.mev)return top('Event Kitchen',S.maName||'')+`<main>${vEvHome()}</main>`+navBar2();
   return vMaEvScreen()+navBar2();
@@ -3809,6 +3844,10 @@ app.addEventListener('click',ev=>{
  const t=ev.target.closest('[data-act]');if(!t)return;const v=t.dataset.v;
  switch(t.dataset.act){
   case'nv':navGo(v);break;
+  case'clpre':CL.draft=v;render();setTimeout(()=>{const i=app.querySelector('.clbar input,.clbar textarea');if(i){i.value=v;i.focus()}},50);break;
+  case'mvja':mvDecide(v,'ja');break;case'mvnein':mvDecide(v,'nein');break;
+  case'cldclose':S.tab='';CL.home=false;render();window.scrollTo(0,0);break;
+  case'pushgate':enablePush();break;case'pushre':render();break;
   case'cllearn':{const inp=app.querySelector(`[data-cll="${CSS.escape(v)}"]`),a=inp&&inp.value.trim();if(!a){toast('Bitte eine Antwort eintragen');break}const O=DB.claudi_offen||{list:[]},o=(O.list||[]).find(x=>x.id===v);if(!o)break;DB.claudi_wissen=DB.claudi_wissen||{list:[]};DB.claudi_wissen.list=(DB.claudi_wissen.list||[]).filter(x=>String(x.q).toLowerCase()!==String(o.q).toLowerCase()).concat([{id:'w'+Date.now().toString(36),q:o.q,a,von:myFirst(),ts:new Date().toISOString()}]);O.list=O.list.filter(x=>x.id!==v);DB.claudi_offen=O;save();render();toast('Gelernt 👍');break}
   case'clskip':{const O=DB.claudi_offen||{list:[]};O.list=(O.list||[]).filter(x=>x.id!==v);DB.claudi_offen=O;save();render();break}
   case'tour':tourGo(0);break;case'tournext':tourGo((S.tour||0)+1);break;case'tourprev':tourGo((S.tour||0)-1);break;case'tourend':tourEnd();break;
@@ -4308,7 +4347,7 @@ function vAcct(n,m,art){
  if(!p)return head+`<div class="box mz" style="padding:14px">
   <label class="fld"><span>E-Mail</span><input type="email" data-ae="email" value="${esc(d.email)}" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="name@beispiel.de"></label>
   <div class="fld"><span>Rolle</span><div class="acts">${ROLLEN.map(([k,l,t])=>`<button class="act" data-act="adrole" data-v="${k}"><span class="ck ${d.role===k?'on':''}">${ui.check}</span><span class="at"><b>${l}</b><span>${t}</span></span></button>`).join('')}</div></div>
-  ${d.role==='admin'?'':`<div class="fld"><span>Sieht diese Märkte und Events</span><div class="chips">${evChoices(d.evs).map(s=>`<button class="chip ${d.evs.includes(s.id)?'on':''}" data-act="adev" data-v="${s.id}">${esc(s.n)}</button>`).join('')}</div></div>`}
+  ${d.role==='admin'?'':`<div class="fld"><span>${d.role==='manager'?'Leitet diese Märkte und Events':'Schon fest eingeteilt bei (optional)'}</span>${d.role==='manager'?'':'<p class="meta" style="margin:0 0 8px">Leer lassen: Der Mitarbeiter sieht alle Events der Saison und bewirbt sich selbst für seine Tage. Du nimmst die Bewerbung dann an.</p>'}<div class="chips">${evChoices(d.evs).map(s=>`<button class="chip ${d.evs.includes(s.id)?'on':''}" data-act="adev" data-v="${s.id}">${esc(s.n)}</button>`).join('')}</div></div>`}
   <button class="btn" data-act="acreate">Zugang erstellen</button>
   <p class="meta" style="margin:10px 0 0">Danach bekommt ${esc(n.split(' ')[0])} ein Startpasswort (7 Tage gültig) und legt beim ersten Anmelden ein eigenes fest.</p></div>`;
  const self=p.id===myUid(),st=!p.active?'Gesperrt':p.must_set_pw?(p.temp_until&&new Date(p.temp_until)<new Date()?'Startpasswort abgelaufen':'Wartet auf erste Anmeldung'):'Aktiv';
@@ -4722,6 +4761,10 @@ function planBtn(){const tk=todayK(),w=tdWho()||'beide',n=planItems(tk,addD(tk,6
 // Vorschläge von Claude (kv "vorschlaege", Mathis 31.12.): mit einem Tippen als ToDo übernehmen
 function vorList(){return (((DB.vorschlaege||{}).list)||[]).filter(x=>x&&x.id&&x.t)}
 function vorOpen(){return vorList().filter(x=>!x.status)}
+// Ideen vom Team (Mathis 31.12.): Mitarbeiter schicken über Claudi Verbesserungsvorschläge → hier annehmen/ablehnen
+function mvCard(){const L=((DB.ma_vorschlaege||{}).list||[]).filter(v=>v.status==='offen');if(!L.length)return'';
+ return `<div class="grp"><span>Ideen vom Team</span><span>${L.length}</span></div><div class="box">${L.slice(0,6).map(v=>`<div class="mvi"><b>${esc(String(v.von||'').split(' ')[0]||'Mitarbeiter')}</b><span>${esc(v.text)}</span><small>${esc(when(Date.parse(v.ts)))}</small><div class="mvb"><button class="btn ghost" data-act="mvnein" data-v="${esc(v.id)}">Ablehnen</button><button class="btn" data-act="mvja" data-v="${esc(v.id)}">Annehmen</button></div></div>`).join('')}</div>`}
+async function mvDecide(id,st){const V=DB.ma_vorschlaege||{list:[]},v=(V.list||[]).find(x=>x.id===id);if(!v)return;v.status=st;render();try{await fn('claudi',{messages:[{role:'user',content:'-'}],decide:{id,status:st}},1);toast(st==='ja'?'Angenommen – steht jetzt in eurem ToDo, '+String(v.von||'').split(' ')[0]+' bekommt Bescheid':'Abgelehnt – '+String(v.von||'').split(' ')[0]+' bekommt Bescheid')}catch(e){v.status='offen';render();toast('Ging gerade nicht – bitte nochmal')}}
 function vorBtn(){const n=vorOpen().length;if(!n)return'';return `<button class="hdbtn plb" data-act="vorpg">${icon('chef',36)}<span class="hdtx"><b>Vorschläge</b><span>${n} Idee${n>1?'n':''} von Claude · antippen = ins ToDo</span></span><i class="hdn">${n}</i></button>`}
 function vVorPg(head){const L=vorOpen(),done=vorList().filter(x=>x.status).slice(-6).reverse(),dm=d=>d?d.slice(8,10)+'.'+d.slice(5,7)+'.':'';
  return head('Vorschläge von Claude','Was ich euch empfehle – „Ins ToDo“ übernimmt es')+
@@ -4798,9 +4841,10 @@ const CL={msgs:lsGet('ek2-claudi')||[],busy:false,voice:false,rec:null,listening
 function clSave(){lsSet('ek2-claudi',CL.msgs.slice(-40))}
 function vClaudi(){
  const A=(((DB.auftr||{}).list)||[]).slice(0,8),open=A.filter(a=>a.status==='offen').length;
- const sug=['Was steht heute an?','Welche Events sind zugesagt?','Saisonplan 2027','Welche Fristen laufen?','Wer ist Ansprechpartner beim Sea You?','Einführung in die App'];
+ const chefV=isChefV();
+ const sug=chefV?['Was steht heute an?','Welche Events sind zugesagt?','Saisonplan 2027','Welche Fristen laufen?','Wer ist Ansprechpartner beim Sea You?','Einführung in die App']:['Wo ist mein nächstes Festival?','Wann muss ich da sein?','Wer arbeitet noch mit?','Was muss ich mitnehmen?','Mir fehlt eine Unterlage','Idee für die App']
  const bub=m=>`<div class="clm ${m.role==='user'?'me':''}"><div>${esc(m.content).replace(/\n/g,'<br>')}${(m.tools||[]).map(t=>`<small>✓ ${esc(t)}</small>`).join('')}</div></div>`;
- return `<div class="wrap clw">${CL.msgs.length?'':`<div class="clhero"><span class="cldo big">✦</span><h2>Hallo ${esc(myFirst())}</h2><p>Ich kenne eure Events, Aufgaben, Kontakte und Zahlen – nur Firmensachen. Frag mich oder gib mir einen Auftrag.</p><div class="clsug">${sug.map(x=>`<button class="chip" data-act="clsug" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`}
+ return `<div class="wrap clw">${CL.msgs.length?'':`<div class="clhero"><span class="cldo big">✦</span><h2>Hallo ${esc(myFirst())}</h2><p>${chefV?'Ich kenne eure Events, Aufgaben, Kontakte und Zahlen – nur Firmensachen. Frag mich oder gib mir einen Auftrag.':'Frag mich alles zu deinem Einsatz: Ort, Zeiten, Team, was du mitbringen musst. Fehlt dir eine Unterlage oder hast du eine Idee für die App? Schreib es mir – ich gebe es an Mathis und Flo weiter.'}</p><div class="clsug">${sug.map(x=>`<button class="chip" data-act="${x==='Idee für die App'||x==='Mir fehlt eine Unterlage'?'clpre':'clsug'}" data-v="${esc(x==='Idee für die App'?'Idee: ':x==='Mir fehlt eine Unterlage'?'Mir fehlt noch: ':x)}">${esc(x)}</button>`).join('')}</div></div>`}
  <div class="clmsgs">${CL.msgs.map(bub).join('')}${CL.busy?'<div class="clm"><div class="cldots"><i></i><i></i><i></i></div></div>':''}</div>
  ${(()=>{const O=((DB.claudi_offen||{}).list||[]).slice(0,10),W=((DB.claudi_wissen||{}).list||[]);return (O.length?`<details class="claf"><summary>Fragen, die ich gerade lerne · ${O.length}</summary><p class="meta" style="margin:6px 0 10px">Claude bringt mir die Antworten bei – du musst nichts tun.</p>${O.map(o=>`<div class="clai"><b>${esc(o.q)}</b><span>${esc(o.von||'')}</span></div>`).join('')}</details>`:'')+(W.length?`<details class="claf"><summary>Was ich schon gelernt habe · ${W.length}</summary>${W.slice().reverse().slice(0,30).map(w=>`<div class="clai"><b>${esc(w.q)}</b><span>${esc(w.a)} · ${esc(w.von||'')}</span></div>`).join('')}</details>`:'')})()}
  ${A.length?`<details class="claf"><summary>Aufträge an Claude${open?` · ${open} offen`:''}</summary>${A.map(a=>`<div class="clai"><b>${esc(a.text)}</b><span>${a.status==='offen'?'⏳ wird im nächsten Lauf erledigt':(a.status==='erledigt'?'✓ ':a.status==='braucht_freigabe'?'👉 ':'✕ ')+esc(a.antwort||a.status)} · ${esc(a.von||'')}</span></div>`).join('')}</details>`:''}
@@ -4812,7 +4856,7 @@ function vClaudi(){
 async function clSend(txt){
  txt=String(txt||'').trim();if(!txt||CL.busy)return;CL.draft='';CL.msgs.push({role:'user',content:txt});CL.busy=true;clSave();render();clScroll();
  try{const j=await fn('claudi',{messages:CL.msgs.map(m=>({role:m.role,content:m.content}))},1);CL.msgs.push({role:'assistant',content:j.a||'…',tools:j.tools||[]});CL.last=j.a||'';if(CL.voice)clSpeak(j.a||'');if(j.act==='tour')setTimeout(()=>tourGo(0),900)}
- catch(e){CL.msgs.push({role:'assistant',content:e.status===403?'Nur für Chefs mit Bestätigung (2FA).':'Ich bin gerade nicht erreichbar – bitte gleich nochmal.'})}
+ catch(e){CL.msgs.push({role:'assistant',content:'Ich bin gerade nicht erreichbar – bitte gleich nochmal.'})}
  CL.busy=false;clSave();render();clScroll();
 }
 function clScroll(){if(S.tab!=='claudi')return;setTimeout(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}),50)}
@@ -4860,6 +4904,7 @@ function vOverview(){
  ${heuteBtn()}
  ${planBtn()}
  ${vorBtn()}
+ ${mvCard()}
  ${pushRow()}
  ${codeHint()}
  ${typeof chefEvCards==='function'?chefEvCards():''}
@@ -5307,7 +5352,9 @@ function vTm(){
 }
 
 /* ================= Chef: Märkte & Events ================= */
-function evDraft(e){return e?{...e,closed:(e.closed||[]).slice(),day:e.day||''}:{id:null,n:'',ort:'',from:'',to:'',closed:[],slot:1,store:'metro',day:''}}
+// Ausschreibung (Mathis 31.12.): Standard = alle Events der Saison (zugesagt/beworben/Warteliste) für Mitarbeiter sichtbar, außer ausdrücklich aus
+function pubOn(e){if(!e)return false;const st=e.stat||'zugesagt';if(['abgesagt','verzichtet','idee'].includes(st))return false;return e.pub===true||(e.pub!==false&&['zugesagt','beworben','warte'].includes(st))}
+function evDraft(e){return e?{...e,pub:pubOn(e),closed:(e.closed||[]).slice(),day:e.day||''}:{id:null,n:'',ort:'',from:'',to:'',closed:[],slot:1,store:'metro',day:''}}
 function vEvents(){
  if(S.ev)return vEvEdit();
  if(S.evrep)return vEvRep(S.evrep);
@@ -5486,6 +5533,7 @@ function render(){
  const y=window.scrollY;let h='';KPD={};KPN=0;
  if(S.role&&S.loading){app.innerHTML=`<div class="loadsc"><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen"><span>Daten werden geladen …</span></div>`;return}
  if(!S.role){h=!LIVE?vStart()+(S.pinFor?vPin():''):S.auth==='setpw'?vSetPw():S.auth==='mfa'?vMfa():S.auth==='net'?vNet():S.auth==='wait'?`<div class="loadsc"><img class="brandlogo" src="${LOGO_BIG}" alt="Event Kitchen"><span>Anmeldung wird geprüft …</span></div>`:(S.auth==='gate'||(!AUTH&&!gateOk()&&S.auth!=='setup'))?vGate():isIOS&&!isApp()&&!S.skipInst?vInstall():S.auth==='setup'?vSetup():vLogin()}
+ else if(pushGateOn()){h=vPushGate()}
  else if(typeof navMain==='function'&&(h=navMain())){}
  else if(S.chats&&typeof vChatScreen==='function'){h=vChatScreen()}
  else if(S.jobs&&typeof vJobsScreen==='function'){h=vJobsScreen()}
@@ -5515,8 +5563,37 @@ function render(){
  if(S.role&&LIVE&&!NET)h+=`<div class="offl">Offline · wird übertragen, sobald wieder Netz da ist</div>`;
  if(S.tour!=null)h+=vTour();else if(tourOfferWanted())h+=vTourOffer();
  if(S.toast)h+=`<div class="toast">${esc(S.toast)}</div>`;
- app.innerHTML=h;navFix();
- window.scrollTo(0,y);
+ morph(app,h);navFix();
+ // nur zurückspringen, wenn sich die Position wirklich verschoben hat – sonst stoppt iOS das Schwung-Scrollen (Mathis 31.12.: „springt beim Scrollen“)
+ if(Math.abs(window.scrollY-y)>2&&!TOUCHING)window.scrollTo(0,y);
+}
+let TOUCHING=false;addEventListener('touchstart',()=>{TOUCHING=true},{passive:true});addEventListener('touchend',()=>{setTimeout(()=>{TOUCHING=false},400)},{passive:true});
+// Ruhiges Neuzeichnen (Mathis 31.12.: „App flackert beim ersten Öffnen“): statt alles neu einzusetzen nur geänderte Teile austauschen.
+// Bilder laden nicht neu, Animationen (Claudi-Ring, Einblendungen) starten nicht jedes Mal von vorn, Eingaben behalten den Fokus.
+const MORPH_TPL=document.createElement('template');
+function morph(root,html){
+ if(!root.firstChild){root.innerHTML=html;return}
+ MORPH_TPL.innerHTML=html;morphKids(root,MORPH_TPL.content);
+}
+function morphKids(a,b){
+ const A=[...a.childNodes],B=[...b.childNodes];
+ for(let i=0;i<B.length;i++){const x=A[i],y=B[i];
+  if(!x){a.appendChild(y);continue}
+  if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||(x.nodeType===1&&(x.id||'')!==(y.id||''))){a.replaceChild(y,x);continue}
+  if(x.nodeType===3||x.nodeType===8){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+  if(x.nodeType!==1)continue;
+  if(x.isEqualNode(y))continue;
+  const tag=x.nodeName;
+  if(tag==='VIDEO'||tag==='AUDIO'||tag==='CANVAS'||tag==='IFRAME'||tag==='svg'||tag==='SVG'){if(x.outerHTML!==y.outerHTML)a.replaceChild(y,x);continue}
+  // Attribute angleichen
+  for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+  for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value){x.setAttribute(at.name,at.value);if(at.name==='value'&&'value' in x)x.value=at.value}
+  if(tag==='INPUT'){if(x.type==='checkbox'||x.type==='radio')x.checked=y.hasAttribute('checked');else if(!y.hasAttribute('value')&&x!==document.activeElement&&x.value)x.value=''}
+  if(tag==='TEXTAREA'){if(x!==document.activeElement&&x.value!==y.value)x.value=y.value;continue}
+  if(tag==='SELECT'){morphKids(x,y);const sel=y.querySelector('option[selected]');x.value=sel?sel.value:(x.options[0]||{}).value;continue}
+  morphKids(x,y);
+ }
+ for(let i=A.length-1;i>=B.length;i--){if(A[i].parentNode===a)a.removeChild(A[i])}
 }
 // Einheitliche Navigation wie in iOS-Apps (Mathis 31.12.): Zurück-Pfeil IMMER oben links im Kopf, Seitentitel in der Kopfzeile.
 // Unterseiten zeigen keinen großen Titel mehr im Inhalt; nur Startseiten der Reiter haben den großen Titel.
@@ -5535,32 +5612,41 @@ const TOUR_C=[
  {go:'uebersicht',sel:'.clring',e:'✨',t:'Das ist Claudi',x:'Dein Sekretär in der App. Einfach antippen und fragen: „Was steht heute an?“ oder „Wann ist Summer Breeze?“'},
  {go:'uebersicht',sel:'[data-act="hdopen"]',e:'☀️',t:'Heute',x:'Alles für heute auf einen Blick: Termine, ToDos, Überweisungen. Jeden Morgen um 7 Uhr kommt der Tagesplan.'},
  {go:'uebersicht',sel:'[data-act="planpg"]',e:'🗓️',t:'Meine Woche',x:'Die nächsten 7 oder 30 Tage – für dich, den anderen oder beide.'},
- {go:'uebersicht',sel:'[data-act="vorpg"]',e:'💡',t:'Vorschläge',x:'Ideen von Claude, wie es besser läuft. Mit einem Tipp ins ToDo.'},
- {go:'chat',sel:'[data-act="ntopen"],.tabbar [data-v="chat"]',e:'💬',t:'Chat',x:'Jedes Event hat einen eigenen Chat mit Logo. Mitteilungen gehen direkt an die Stände.'},
+ {go:'uebersicht',sel:'[data-act="vorpg"]',e:'💡',t:'Vorschläge',x:'Ideen von Claude, wie es besser läuft. Mit einem Tipp ins ToDo.',opt:1},
+ {go:'uebersicht',sel:'.mvi',e:'🙋',t:'Ideen vom Team',x:'Hier landen Verbesserungsvorschläge eurer Mitarbeiter. Annehmen oder ablehnen – sie bekommen automatisch Bescheid.',opt:1},
+ {go:'chat',sel:'.tabbar [data-v="chat"]',e:'💬',t:'Chat',x:'Wie WhatsApp, nur für unsere Firma: Jedes Event hat einen eigenen Gruppenchat mit Logo, dazu Einzel- und Gruppenchats. Fotos, Videos und Sprachnachrichten gehen auch. Neue Nachrichten kommen als Mitteilung aufs Handy.'},
+ {go:'chat',sel:'[data-act="chatnew"]',e:'✍️',t:'Neuer Chat',x:'Mit dem Plus startest du einen Chat mit einer Person oder einer Gruppe.',opt:1},
+ {go:'chat',sel:'[data-act="ntopen"]',e:'📣',t:'Mitteilungen',x:'Wichtige Infos an alle Stände oder ein Event – sie erscheinen oben bei den Mitarbeitern und kommen als Mitteilung.',opt:1},
  {go:'events',sel:'[data-act="evnew"],.tabbar [data-v="events"]',e:'🎪',t:'Events',x:'Die ganze Saison. Ein Event antippen zeigt Stand der Dinge, Kontakte und Schichtplan.'},
  {go:'zahlen',sel:'.evtiles,.tabbar [data-v="zahlen"]',e:'📈',t:'Zahlen',x:'Umsatz, Finanzen, Kennzahlen. Jede Zahl lässt sich antippen.'},
- {go:'mehr',sel:'.mhr .acts,.tabbar [data-v="mehr"]',e:'🧰',t:'Mehr',x:'Team, Schichtplaner, Kalender, ToDo-Liste und Dateien.'},
+ {go:'mehr',sel:'.mhr .acts,.tabbar [data-v="mehr"]',e:'🧰',t:'Mehr',x:'Team, Schichtplaner, Instamaterial (Fotos und Videos fürs Instagram), Kalender, ToDo-Liste und Dateien.'},
  {go:'uebersicht',sel:'.clring',e:'🎉',t:'Geschafft!',x:'Zurück geht es immer mit dem Pfeil oben links. Und wenn du etwas suchst: Frag einfach Claudi.'}];
 const TOUR_M=[
- {go:'home',sel:'.tabbar [data-v="home"]',e:'👋',t:'Deine Startseite',x:'Hier siehst du deine Events und Schichten. Ein Event antippen zeigt alles für deinen Einsatz.'},
- {go:'chat',sel:'.tabbar [data-v="chat"]',e:'💬',t:'Chat',x:'Nachrichten vom Team und wichtige Infos zu den Events.'},
- {go:'insta',sel:'.tabbar [data-v="insta"]',e:'📸',t:'Instamaterial',x:'Fotos und Videos von den Events hochladen und ansehen.'},
+ {go:'home',sel:'.clring',e:'✨',t:'Das ist Claudi',x:'Deine Hilfe in der App. Antippen und fragen – z. B. „Wo ist das Festival?“, „Wann muss ich da sein?“, „Wer arbeitet noch mit?“ oder „Was muss ich mitnehmen?“'},
+ {go:'home',sel:'.clring',e:'💌',t:'Claudi gibt weiter',x:'Fehlt dir etwas oder hast du eine Idee? Schreib z. B. „Mir fehlt meine Lohnabrechnung“ oder „Idee: Die App sollte …“ – Claudi schickt es direkt an Mathis und Flo.'},
+ {go:'home',sel:'[data-act="jobsopen"],.evc',e:'🎪',t:'Events & Bewerben',x:'Hier siehst du alle Events der Saison. Tippe eins an, wähl deine Tage – fertig beworben.'},
+ {go:'home',sel:'.evc,.tabbar [data-v="home"]',e:'⏱️',t:'Deine Stunden',x:'In deinem Event trägst du nach jeder Schicht Beginn, Ende und Pause ein.'},
+ {go:'chat',sel:'.tabbar [data-v="chat"]',e:'💬',t:'Chat',x:'Wie WhatsApp, nur für unser Team: Jedes Event hat einen eigenen Gruppenchat. Du kannst schreiben, Fotos und Sprachnachrichten schicken. Neue Nachrichten kommen als Mitteilung aufs Handy.'},
+ {go:'chat',sel:'[data-act="chatnew"]',e:'✍️',t:'Neuer Chat',x:'Mit dem Plus schreibst du einer Person direkt – z. B. deinen Kollegen am Stand.',opt:1},
+ {go:'insta',sel:'.tabbar [data-v="insta"]',e:'📸',t:'Instamaterial',x:'Für unseren Instagram-Kanal: Lade schöne Fotos und Videos vom Stand hoch – Pizza aus dem Ofen, volle Schlange, gute Stimmung. Die besten posten wir auf Instagram.'},
  {go:'kal',sel:'.tabbar [data-v="kal"]',e:'🗓️',t:'Kalender',x:'Alle deine Termine – auch im Handy-Kalender abonnierbar.'},
- {go:'home',sel:'.banner,.tabbar [data-v="home"]',e:'🎉',t:'Geschafft!',x:'Schalte noch die Mitteilungen ein, dann erinnert dich die App an deine Schichten.'}];
+ {go:'home',sel:'.clring',e:'🎉',t:'Geschafft!',x:'Wenn du etwas suchst: frag einfach Claudi. Zurück geht es immer mit dem Pfeil oben links.'}];
 const tourSteps=()=>isChefV()?TOUR_C:TOUR_M;
-function tourGo(i){const L=tourSteps();S.tourOffer=0;if(i<0)i=0;if(i>=L.length){tourEnd();return}S.tourDir=(S.tour==null||i>S.tour)?1:-1;S.tour=i;const st=L[i];if(st.go&&(navCur()!==st.go||S.tab==='claudi'))navGo(st.go);else render()}
+function tourGo(i){const L=tourSteps();S.tourOffer=0;S.tourTop=false;S.tourScr=null;if(i<0)i=0;if(i>=L.length){tourEnd();return}S.tourDir=(S.tour==null||i>S.tour)?1:-1;S.tour=i;const st=L[i];if(st.go&&(navCur()!==st.go||S.tab==='claudi'))navGo(st.go);else render()}
 function tourEnd(){S.tour=null;S.tourOffer=0;lsSet('ek2-tour','1');render()}
 function tourHL(){if(S.tour==null)return;const st=tourSteps()[S.tour];if(!st)return;let el=null;for(const q of st.sel.split(','))if((el=app.querySelector(q)))break;
- const c=app.querySelector('.tourc');if(!el){if(c)c.classList.add('mid');return}
- el.classList.add('tourhl');try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}
- // Karte dorthin, wo sie nichts verdeckt: Ziel unten → Karte oben, sonst unten
- setTimeout(()=>{try{const r=el.getBoundingClientRect();if(c)c.classList.toggle('top',r.top+r.height/2>innerHeight*.55)}catch(e){}},350)}
+ const c=app.querySelector('.tourc');if(!el){if(st.opt){const d=S.tourDir<0?-1:1;setTimeout(()=>{if(S.tour!=null)tourGo(S.tour+d)},0);return}if(c){c.classList.add('mid');c.classList.remove('top')}return}
+ el.classList.add('tourhl');
+ // Karte fest platzieren (kein Springen): Ziel in der unteren Leiste → Karte oben, sonst unten; Ziel ruhig ins obere Drittel holen
+ const inBar=!!el.closest('.tabbar,.clbar');S.tourTop=inBar;if(c){c.classList.toggle('top',inBar);c.classList.remove('mid')}
+ if(!inBar&&S.tourScr!==S.tour){S.tourScr=S.tour;try{const r=el.getBoundingClientRect(),want=Math.max(0,window.scrollY+r.top-Math.max(90,(innerHeight-330-r.height)/2));if(Math.abs(want-window.scrollY)>8)window.scrollTo({top:want,behavior:'instant'})}catch(e){}}
+}
 // Startseite: einmaliges Angebot nach der ersten Anmeldung
 const tourHome=()=>isChefV()?navCur()==='uebersicht'&&S.tab!=='claudi':navCur()==='home';
-function tourOfferWanted(){try{const tr=DB&&DB.tourreset&&AUTH&&DB.tourreset[AUTH.uid];if(tr&&String(tr)!==String(lsGet('ek2-tour-rs'))){lsSet('ek2-tour-rs',String(tr));try{localStorage.removeItem('ek2-tour')}catch(e){}}return LIVE&&AUTH&&typeof isReady==='function'&&isReady()&&!S.loading&&S.tour==null&&!lsGet('ek2-tour')&&!S.sheet&&tourHome()}catch(e){return false}}
+function tourOfferWanted(){try{if(!S.role||S.auth==='setpw'||S.auth==='mfa'||pushGateOn())return false;const tr=DB&&DB.tourreset&&AUTH&&DB.tourreset[AUTH.uid];if(tr&&String(tr)!==String(lsGet('ek2-tour-rs'))){lsSet('ek2-tour-rs',String(tr));try{localStorage.removeItem('ek2-tour')}catch(e){}}return LIVE&&AUTH&&typeof isReady==='function'&&isReady()&&!S.loading&&S.tour==null&&!lsGet('ek2-tour')&&!S.sheet&&tourHome()}catch(e){return false}}
 function vTourOffer(){const f=(AUTH&&AUTH.nm?AUTH.nm.split(' ')[0]:'');return `<div class="tourov"><div class="touro" role="dialog" aria-label="Einführung"><div class="touroe">👋</div><b>Willkommen${f?', '+esc(f):''}!</b><p>Soll ich dir kurz zeigen, wie die App funktioniert? Dauert nur eine Minute.</p><button class="btn" data-act="tour">Los geht’s</button><button class="tx tourx" data-act="tourend">Überspringen</button></div></div>`}
 function vTour(){const L=tourSteps(),st=L[S.tour];if(!st)return'';const dots=L.map((_,k)=>`<i class="${k===S.tour?'on':k<S.tour?'ok':''}"></i>`).join('');
- return `<div class="tourdim"></div><div class="tourc ${S.tourDir<0?'back':''}" role="dialog" aria-label="Einführung"><div class="tourh"><span class="toure">${st.e||'✨'}</span><span class="tourd">${dots}</span><button class="tx tourskip" data-act="tourend">Überspringen</button></div><b>${esc(st.t)}</b><p>${esc(st.x)}</p><div class="tourb">${S.tour>0?`<button class="btn ghost" data-act="tourprev">Zurück</button>`:''}<button class="btn" data-act="tournext">${S.tour<L.length-1?'Weiter':'Fertig'}</button></div>${S.tour<L.length-1?'<small class="tourtip">Tipp: Du kannst auch auf das Markierte tippen.</small>':''}</div>`}
+ return `<div class="tourdim"></div><div class="tourc ${S.tourDir<0?'back':''} ${S.tourTop?'top':''}" data-step="${S.tour}" role="dialog" aria-label="Einführung"><div class="tourh"><span class="toure">${st.e||'✨'}</span><span class="tourd">${dots}</span><button class="tx tourskip" data-act="tourend">Überspringen</button></div><b>${esc(st.t)}</b><p>${esc(st.x)}</p><div class="tourb">${S.tour>0?`<button class="btn ghost" data-act="tourprev">Zurück</button>`:''}<button class="btn" data-act="tournext">${S.tour<L.length-1?'Weiter':'Fertig'}</button></div>${S.tour<L.length-1?'<small class="tourtip">Tipp: Du kannst auch auf das Markierte tippen.</small>':''}</div>`}
 // Antippen des markierten Bereichs = weiter
 document.addEventListener('click',ev=>{if(S.tour==null)return;if(ev.target.closest('.tourc'))return;if(ev.target.closest('.tourhl')||ev.target.closest('.tourdim')){ev.preventDefault();ev.stopPropagation();if(ev.target.closest('.tourhl'))tourGo((S.tour||0)+1)}},true);
 function setDraft(id,v){S.draft[id]=v;const r=document.getElementById('r-'+id);if(r){r.outerHTML=rowHTML(A[id]);const inp=document.querySelector(`[data-in="${id}"]`);if(inp)inp.classList.add('pop')}const f=document.getElementById('foot');if(f)f.outerHTML=footCount();const cp=document.getElementById('cprog');if(cp){const p=progress();cp.textContent=p.done+' von '+p.all+' erfasst · Einheit steht unter dem Namen'}}
@@ -5600,7 +5686,7 @@ app.addEventListener('click',ev=>{
   case'adrole':S.ad.role=v;render();break;
   case'adev':{const L=S.ad.evs;S.ad.evs=L.includes(v)?L.filter(x=>x!==v):L.concat(v);render();break}
   case'acreate':{const d=S.ad,n=S.tm&&S.tm.n;if(!d||!n)break;const em=(d.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){toast('Bitte gültige E-Mail eingeben');break}
-   if(d.role!=='admin'&&!d.evs.length){toast('Bitte mindestens ein Event wählen');break}
+   if(d.role==='manager'&&!d.evs.length){toast('Bitte mindestens ein Event für den Standleiter wählen');break}
    const m=ensureTm(n);if(!m){toast('Mehr als 99 Mitarbeiter');break}if(d.role==='admin'&&m.art!=='Inhaber')m.art='Inhaber';save();
    acctCall({action:'invite',email:em,name:n,role:d.role,emp_type:m.art||'',tm:m.id,zk:zslug(n),events:d.role==='admin'?[]:d.evs,send:true,app_url:appUrl().replace(/index\.html$/,'')}).then(j=>{if(!j)return;S.inv={name:n,email:em,temp:j.temp,until:j.until,role:d.role,gate:j.gate||'',mail:!!j.mail,mailErr:j.mail_err||''};if(j.mail)toast('Einladung an '+em+' gesendet');S.ad=null;S.peopleAt=0;acctLoad(1);render()});break}
   case'ainvdone':S.inv=null;render();break;
