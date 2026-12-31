@@ -44,7 +44,7 @@ export function parseRechnung(text: string, opts: { absender?: string; eigeneIba
   if (vals.length) out.betrag = Math.max(...vals);
   // Rechnungs-Nr., Kunden-Nr., Datum
   const nr = t.match(/(?:rechnungs?[- ]?(?:nr|nummer|no)\.?|rechnung nr\.?|rechnung\s*#|invoice (?:no\.?|number|#))\s*:?\s*([A-Z0-9][A-Z0-9\-\/_.]{1,24})/i);
-  if (nr) out.nr = nr[1].replace(/[.]$/, "");
+  if (nr && /\d/.test(nr[1])) out.nr = nr[1].replace(/[.]$/, "");
   const kd = t.match(/(?:kunden[- ]?(?:nr|nummer)\.?|kd\.?[- ]?nr\.?|customer (?:no\.?|number))\s*:?\s*([A-Z0-9][A-Z0-9\-\/]{1,20})/i);
   if (kd) out.kunde = kd[1];
   const rd = t.match(/(?:rechnungsdatum|datum|invoice date|date)\s*:?\s*(\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4})/i);
