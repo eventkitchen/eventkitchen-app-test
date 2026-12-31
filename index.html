@@ -344,13 +344,14 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 @keyframes pgring{0%,60%,100%{transform:none}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-4deg)}}
 .pgate h2{font-size:28px;font-weight:700;margin:0 0 10px}.pgate>p{font-size:17px;color:var(--mute);line-height:1.4;margin:0 0 22px}
 .pgs{width:100%;text-align:left;background:var(--card);border-radius:16px;padding:6px 16px;margin-bottom:22px}.pgs div{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:.5px solid var(--line);font-size:16px}.pgs div:last-child{border:0}.pgs i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--em);color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;font-size:15px}
-.dcc{position:relative;border-radius:20px;padding:16px 16px 14px;margin:0 0 10px;color:#fff;background:linear-gradient(135deg,#7048e8,#3b2a8a);box-shadow:0 6px 18px rgba(0,0,0,.14);overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.2)}
-.dcc.ok{background:linear-gradient(135deg,#2f9e44,#1b5e2b)}.dcbg{position:absolute;right:-6px;top:-10px;font-size:78px;opacity:.22;line-height:1}
+.dcc{position:relative;border-radius:20px;padding:16px 16px 14px;margin:0 0 10px;color:#fff;background:linear-gradient(135deg,#6b4a36,#2e1f16);box-shadow:0 6px 18px rgba(0,0,0,.14);overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.dcc.lc{background:linear-gradient(135deg,#d98a2b,#8f4f12)}.dcc.lc .dct.todo{color:#5c3209}.dcc.lc .dct.todo small{color:#c2410c}
+.dcc.ok{background:linear-gradient(135deg,#7a8a3a,#3e4a1c)}.dcbg{position:absolute;right:-6px;top:-10px;font-size:78px;opacity:.22;line-height:1}
 .dcc h3{margin:2px 0 2px;font-size:20px}.dcbar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin:12px 0 12px;overflow:hidden}.dcbar i{display:block;height:100%;background:#fff;border-radius:3px;transition:width .5s}
 .dcg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .dct{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-radius:14px;padding:10px 10px 11px;background:rgba(255,255,255,.16);color:#fff;font:inherit;cursor:pointer;min-height:112px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-shadow:none}
 .dct .dce{font-size:28px;line-height:1;margin-bottom:6px}.dct b{font-size:14px;line-height:1.2;hyphens:manual;overflow-wrap:anywhere}.dct small{font-size:12px;opacity:.9;line-height:1.25}
-.dct.todo{background:#fff;color:#3b2a8a;animation:dcpulse 2.4s ease-in-out infinite}.dct.todo small{color:#7048e8;opacity:1;font-weight:600}
+.dct.todo{background:#fff;color:#2e1f16;animation:dcpulse 2.4s ease-in-out infinite}.dct.todo small{color:#e8590c;opacity:1;font-weight:600}
 .dct.done{background:rgba(255,255,255,.22)}.dct.lock{opacity:.6;cursor:default}
 @keyframes dcpulse{50%{box-shadow:0 0 0 4px rgba(255,255,255,.35)}}
 .dsg{justify-content:flex-start;padding-top:calc(40px + env(safe-area-inset-top))}.dsl small{color:var(--mute);font-size:14px}.dsl i{background:var(--soft)!important;font-size:16px}
@@ -462,11 +463,11 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .clbar textarea{flex:1;resize:none;border:.5px solid var(--sep);border-radius:20px;padding:9px 14px;font-size:16px;line-height:1.3;background:var(--card);color:var(--ink);max-height:120px;outline:0}
 .clmic,.clsend,.clvb{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:var(--soft);color:var(--em);font-size:18px}.clsend{background:var(--em);color:#fff;font-size:20px;font-weight:700}.clmic.on{background:var(--red);color:#fff;animation:clp 1.2s infinite}.clvb.on{background:var(--em2)}
 @keyframes clp{0%{box-shadow:0 0 0 0 rgba(255,59,48,.5)}70%{box-shadow:0 0 0 12px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
-.clring{position:relative;width:232px;height:232px;margin:8px auto 4px}.clrg{position:absolute;inset:0;border-radius:50%;padding:0;background:none}.clrg svg{display:block;filter:drop-shadow(0 10px 24px rgba(226,81,42,.25))}
+.clring{position:relative;width:232px;height:232px;margin:8px auto 4px}.clrg{position:absolute;inset:0;border-radius:50%;padding:0;background:none}.clrg svg{display:block;filter:drop-shadow(0 10px 24px rgba(240,123,30,.25))}
 .clmc{position:absolute;left:50%;top:50%;width:146px;height:146px;margin:-73px 0 0 -73px;border-radius:50%;background:var(--card);color:var(--em);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .clmc:active,.clrg:active{transform:scale(.97)}
-.clmc{background:radial-gradient(circle at 50% 38%,#fff 0%,#FFF6F1 60%,#FFE4D6 100%)}
-.clmc{isolation:isolate;overflow:hidden}.clmc::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 40%,#FFD2BC 0%,#FF9A66 55%,#F06536 100%);opacity:0;z-index:-1}
+.clmc{background:radial-gradient(circle at 50% 38%,#fff 0%,#FFF8F0 60%,#FFE9D2 100%);color:#F07B1E}
+.clmc{isolation:isolate;overflow:hidden}.clmc::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 40%,#FFDDB8 0%,#FFAE5C 55%,#F5892A 100%);opacity:0;z-index:-1}
 .clglow{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;background:conic-gradient(from 0deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.85) 60deg,rgba(255,255,255,0) 140deg,rgba(255,180,140,.6) 220deg,rgba(255,255,255,0) 300deg);-webkit-mask:radial-gradient(circle,transparent 0 61%,#000 62% 95%,transparent 96%);mask:radial-gradient(circle,transparent 0 61%,#000 62% 95%,transparent 96%);transition:opacity .6s ease}
 .clring.pulse .clglow{opacity:1;animation:clspin 3.2s linear infinite}
 .clring.pulse .clrg svg{animation:clbreath 2.6s cubic-bezier(.45,0,.55,1) infinite}
@@ -476,16 +477,16 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .clring:not(.pulse){animation:clhue 9s ease-in-out infinite}
 .clring:not(.pulse) .clmc{animation:clmid 6s ease-in-out infinite}
 .clring:not(.pulse) .clmc::before{animation:clfill2 6s ease-in-out infinite}
-.clring:not(.pulse) .clglow{opacity:1;background:radial-gradient(circle,rgba(255,150,100,0) 0 30%,rgba(255,150,100,.75) 46%,rgba(255,200,170,.35) 58%,rgba(255,150,100,0) 70%);-webkit-mask:radial-gradient(circle,#000 0 96%,transparent 97%);mask:radial-gradient(circle,#000 0 96%,transparent 97%);animation:clflow 6s ease-in-out infinite}
+.clring:not(.pulse) .clglow{opacity:1;background:radial-gradient(circle,rgba(255,170,90,0) 0 30%,rgba(255,170,90,.75) 46%,rgba(255,215,170,.35) 58%,rgba(255,170,90,0) 70%);-webkit-mask:radial-gradient(circle,#000 0 96%,transparent 97%);mask:radial-gradient(circle,#000 0 96%,transparent 97%);animation:clflow 6s ease-in-out infinite}
 .clring:active .clglow{opacity:1;background:conic-gradient(from 0deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.85) 60deg,rgba(255,255,255,0) 140deg,rgba(255,180,140,.6) 220deg,rgba(255,255,255,0) 300deg);-webkit-mask:radial-gradient(circle,transparent 0 61%,#000 62% 95%,transparent 96%);mask:radial-gradient(circle,transparent 0 61%,#000 62% 95%,transparent 96%);animation:clspin 3.2s linear infinite}.clring:active .clrg svg{animation:clbreath 2.6s cubic-bezier(.45,0,.55,1) infinite}.clring:active .clmc{animation:clbreath2 2.6s cubic-bezier(.45,0,.55,1) infinite}.clring:active .clmc::before{animation:clfill 2.6s cubic-bezier(.45,0,.55,1) infinite}
-@keyframes clhue{0%,100%{filter:hue-rotate(0deg) brightness(1)}50%{filter:hue-rotate(-5deg) brightness(1.04)}}
+@keyframes clhue{0%,100%{filter:hue-rotate(0deg) brightness(1)}50%{filter:hue-rotate(5deg) brightness(1.04)}}
 @keyframes clmid{0%,100%{transform:scale(1)}25%{transform:scale(1.012)}}
 @keyframes clfill2{0%,100%{opacity:.28}25%{opacity:.4}60%{opacity:.04}}
 @keyframes clflow{0%,100%{transform:scale(.55);opacity:0}20%{opacity:.25}55%{transform:scale(1);opacity:.85}80%{transform:scale(1.02);opacity:.15}}
 @media (prefers-reduced-motion:reduce){.clring,.clring .clrg svg,.clring .clmc,.clring .clmc::before,.clring .clglow{animation:none!important}}
 @keyframes clspin{to{transform:rotate(360deg)}}
-@keyframes clbreath{0%,100%{transform:scale(1);filter:drop-shadow(0 10px 24px rgba(226,81,42,.25))}50%{transform:scale(1.035);filter:drop-shadow(0 14px 38px rgba(255,140,90,.5))}}
-@keyframes clbreath2{0%,100%{transform:scale(.985);color:var(--em);box-shadow:0 2px 10px rgba(0,0,0,.08)}50%{transform:scale(1.04);color:#fff;box-shadow:0 0 34px rgba(255,170,130,.55)}}
+@keyframes clbreath{0%,100%{transform:scale(1);filter:drop-shadow(0 10px 24px rgba(240,123,30,.25))}50%{transform:scale(1.035);filter:drop-shadow(0 14px 38px rgba(255,160,80,.5))}}
+@keyframes clbreath2{0%,100%{transform:scale(.985);color:#F07B1E;box-shadow:0 2px 10px rgba(0,0,0,.08)}50%{transform:scale(1.04);color:#fff;box-shadow:0 0 34px rgba(255,180,110,.55)}}
 @keyframes clfill{0%,100%{opacity:.15}50%{opacity:.9}}
 .clcap{text-align:center;color:var(--mute);font-size:15px;min-height:20px;margin:4px 20px 10px;line-height:1.35}
 .hdbtn{position:relative;display:flex;align-items:center;gap:14px;width:100%;margin:12px 0 6px;padding:14px 16px;border-radius:20px;background:var(--card);text-align:left;box-shadow:0 1px 2px rgba(0,0,0,.04)}.hdbtn:active{transform:scale(.985)}
@@ -1072,7 +1073,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231290000';
+const BUILD='20261231292000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2201,8 +2202,23 @@ function docsCard(t){
   ${tile(zOk?'done':'todo','🧼','Hygiene-Nach&shy;weis',zOk?(zz.d?'✓ Belehrung '+dShortTs(zz.d):'✓ hochgeladen'):'Foto hochladen','', '<input type="file" accept="image/*" data-zimgself="1" hidden>')}
   ${vt.length?tile(vNew?'todo':'done','✍️','Arbeits&shy;vertrag',vNew?'neu – bitte ansehen':'✓ liegt bereit','hropen'):tile('lock','🔒','Arbeits&shy;vertrag','kommt, sobald deine Einsätze feststehen','')}
  </div></div>
- <button class="tx" data-act="hropen" style="display:block;margin:-2px auto 14px;color:var(--mute);font-size:15px">Alle Unterlagen & Lohnabrechnungen</button>`;
+`;
 }
+// Stunden & Lohn (Mathis 31.12.): Stunden eintragen, Monatssumme, Lohnabrechnungen – im gleichen Stil
+function lohnCard(t){
+ if(!t&&!hrStaff())return'';const me=HR.me||{docs:[]},tm=(AUTH&&AUTH.tm)||'',E=((DB.zeit||{})[tm]||{}).e||{},ym=todayK().slice(0,7);
+ const hh=Object.keys(E).filter(k=>k.startsWith(ym)).reduce((a,k)=>a+hoursOf(E[k].b,E[k].e,E[k].pa),0),days=Object.keys(E).filter(k=>k.startsWith(ym)).length;
+ const L=(me.docs||[]).filter(d=>d.kind==='lohn').sort((a,b)=>String(b.month||b.created_at).localeCompare(String(a.month||a.created_at))),ln=L.filter(d=>!d.seen_at).length;
+ const yk=ydK(),miss=!E[todayK()]&&!E[yk]&&new Date().getHours()>=18;
+ const mon=MONS[new Date().getMonth()];
+ const tile=(cls,emo,ti,sub,act)=>`<button class="dct ${cls}" data-act="${act}"><span class="dce">${emo}</span><b>${ti}</b><small>${sub}</small></button>`;
+ return `<div class="grp"><span>Stunden & Lohn</span><span>${esc(mon)}</span></div>
+ <div class="dcc lc"><span class="dcbg">⏱️</span><h3>${hh?fmt(hh,1)+' Stunden':'Noch keine Stunden'}</h3><div class="jm">${hh?`im ${esc(mon)} an ${days} ${days===1?'Tag':'Tagen'} eingetragen`:`Trag nach jeder Schicht Beginn, Ende und Pause ein.`}</div>
+ <div class="dcg" style="margin-top:12px">
+  ${tile(miss?'todo':'','⏱️','Stunden eintragen',miss?'heute noch offen':'nach jeder Schicht','stdopen')}
+  ${tile(ln?'todo':'','💶','Lohn'Lohn&shy;abrechnungen'shy;abrech'Lohn&shy;abrechnungen'shy;nungen',L.length?(ln?ln+' neu':'zuletzt '+(L[0].month?MONS[+L[0].month.slice(5)-1]:'')):'kommen jeden Monat hierher','lohnopen')}
+  ${tile('','📂','Alle Unter&shy;lagen','Vertrag, Frage&shy;bogen, Fotos','hropen')}
+ </div></div>`}
 // Datenschutz + App-Regeln als Grundbedingung vor der Nutzung (Mathis 31.12.)
 function dsGateOn(){try{if(!LIVE||!AUTH||!S.role||typeof hrStaff!=='function'||!hrStaff())return false;hrLoadMe();const me=HR.me;if(!me)return false;return !(consOk(me.cons,AUTH.uid,'ds')&&consOk(me.cons,AUTH.uid,'regeln'))}catch(e){return false}}
 function vDsGate(){const f=String(S.maName||(AUTH&&AUTH.nm)||'').split(' ')[0];
@@ -2216,12 +2232,12 @@ function vDsGate(){const f=String(S.maName||(AUTH&&AUTH.nm)||'').split(' ')[0];
 
 function staffCards(noChat){
  if(!jbStaff())return'';jobsLoad();myPdLoad();
- let h=(typeof docsCard==='function'?docsCard():'');
+ let h=(typeof docsCard==='function'?docsCard():'')+(typeof lohnCard==='function'?lohnCard():'');
  if(JB.mypd)h+=`<div class="box" style="padding:12px 14px;margin-top:14px"><div class="wl" style="padding:0 0 10px">${icon('alert',28)}<span class="t">Sind deine Angaben noch aktuell?<span>Mathis und Flo möchten dich ${JB.mypd.ctx?esc(JB.mypd.ctx.replace(/^Anmeldung\s+/i,'für '))+' ':''}anmelden – bitte kurz bestätigen.</span></span></div><button class="btn" data-act="pdopen">Jetzt prüfen</button></div>`;
  const J=JB.jobs||[];
  if(J.length){const mine=J.filter(j=>j.mine&&j.mine.status!=='zurueck'),acc=J.filter(j=>j.mine&&j.mine.status==='angenommen'),ys=[...new Set(J.map(j=>j.yr))].sort();
   h+=`<div class="grp"><span>Mitarbeiter gesucht</span><span>${ys.join(', ')}</span></div><button class="jobc" data-act="jobsopen" style="--jc:#e8590c"><span class="je">🎶</span><h3>${J.length} ${J.length===1?'Event sucht':'Events suchen'} dich!</h3><div class="jm">${acc.length?'Bei '+acc.length+' bist du schon dabei · ':''}${mine.length?'Beworben für '+mine.length:'Noch keine Bewerbung von dir'}</div><div class="jr"><span class="jt">${J.slice(0,3).map(j=>`<span>${esc(j.n||'Event')}</span>`).join('')}</span><span class="jb">Ansehen</span></div></button>`}
- return(!noChat&&typeof chatCard==='function'?chatCard():'')+h+(typeof wkCard==='function'?wkCard():'')+(typeof hrCard==='function'?hrCard():'');
+ return(!noChat&&typeof chatCard==='function'?chatCard():'')+h+(typeof wkCard==='function'?wkCard():'');
 }
 
 /* ---------- Mitarbeiter: Events & Bewerbung ---------- */
@@ -2684,10 +2700,10 @@ function hrBind(){
 app.addEventListener('click',async ev=>{
  const t=ev.target.closest('[data-act]');if(!t)return;const v=t.dataset.v;
  switch(t.dataset.act){
-  case'hropen':S.hr=1;S.hrv='';render();window.scrollTo(0,0);hrLoadMe(true);break;
-  case'hrclose':S.hr=0;S.hrv='';render();window.scrollTo(0,0);break;
+  case'hropen':S.hr=1;S.hrv='';S.hrFrom='';render();window.scrollTo(0,0);hrLoadMe(true);break;
+  case'hrclose':S.hr=0;S.hrv='';S.hrFrom='';render();window.scrollTo(0,0);break;
   case'hrv':S.hrv=v;S.hrf=null;S.hrrv=0;render();window.scrollTo(0,0);break;
-  case'hrback':S.hrv='';render();window.scrollTo(0,0);break;
+  case'hrback':if(S.hrFrom==='home'){S.hr=0;S.hrv='';S.hrFrom=''}else S.hrv='';render();window.scrollTo(0,0);break;
   case'hrfo':{const[k,o]=String(v).split('|');const F=S.hrf;if(!F)break;F.d[k]=F.d[k]===o?'':o;if(k==='weitere'&&o==='ja'&&!F.d.jobs.length)F.d.jobs.push({});render();break}
   case'hrfjo':{const[i,o]=String(v).split('|');const j=S.hrf&&S.hrf.d.jobs[+i];if(j){j.art=o;render()}break}
   case'hrfjadd':if(S.hrf){S.hrf.d.jobs.push({});render()}break;
@@ -3669,7 +3685,7 @@ function vMaEvScreen(){
  const L={stunden:'Meine Stunden',plan:'Schichtplan',hyg:'Hygiene-Kontrolle',prep:'Vorbereiten',waste:'Entsorgt'}[sub];
  if(!sub)return top(stName(ev),'',backTo('nv','Events','home'))+`<main>${vMaEvPage()}</main>`;
  const body=sub==='stunden'?vMa():sub==='plan'?vPlan(ev):sub==='hyg'?vMaHyg(ev):sub==='prep'?vMaPrep(ev):sub==='waste'?vWaste():'';
- return top(L||'',stName(ev),backTo('msub','Event',''))+`<main>${body}</main>`;
+ return top(L||'',S.stdHome?'':stName(ev),S.stdHome?backTo('stdclose','Start',''):backTo('msub','Event',''))+`<main>${body}</main>`;
 }
 /* Manager/Chef veröffentlichen die Vorbereiten-Liste (ohne Umsatzzahlen) für die Mitarbeiter des Events */
 function vorbPub(st,C,P){
@@ -3897,7 +3913,10 @@ app.addEventListener('click',ev=>{
  switch(t.dataset.act){
   case'nv':navGo(v);break;
   case'clpre':CL.draft=v;render();setTimeout(()=>{const i=app.querySelector('.clbar input,.clbar textarea');if(i){i.value=v;i.focus()}},50);break;
-  case'hrform':S.hr=1;S.hrv='form';hrLoadMe(true);render();window.scrollTo(0,0);break;
+  case'stdopen':S.chats=0;S.mev=(typeof myEvs==='function'&&myEvs()[0])||'_std';S.stdHome=1;maEvSet('stunden');render();window.scrollTo(0,0);break;
+  case'stdclose':S.mev=null;S.msub=null;S.stdHome=0;render();window.scrollTo(0,0);break;
+  case'lohnopen':S.hr=1;S.hrv='';S.hrFrom='home';hrLoadMe(true);render();setTimeout(()=>{const x=app.querySelector('.hrdocs,[data-hrdocs]');if(x)x.scrollIntoView({block:'start'})},60);break;
+  case'hrform':S.hrFrom='home';S.hr=1;S.hrv='form';hrLoadMe(true);render();window.scrollTo(0,0);break;
   case'dsaccept':{if(!S.dsok)break;t.disabled=true;(async()=>{try{for(const k of ['ds','regeln'])await api('/rest/v1/hr_consents',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind:k,version:HRV[k],given:true})});await hrLoadMe(true);toast('Danke!');render();window.scrollTo(0,0)}catch(e){toast('Ging gerade nicht – bitte nochmal');t.disabled=false}})();break}
   case'mvja':mvDecide(v,'ja');break;case'mvnein':mvDecide(v,'nein');break;
   case'cldclose':S.tab='';CL.home=false;render();window.scrollTo(0,0);break;
@@ -4735,7 +4754,7 @@ function vTodayRev(){
 // Tagesplan (Morgen-Push um 7 Uhr, Funktion "morgen" schreibt kv "brief:<datum>")
 function claudiBtn(){const act=CL.listening||CL.busy||CL.speaking,on=CL.voice&&CL.home;
  const cap=on?(CL.listening?(CL.draft?esc(CL.draft):'Ich höre zu …'):CL.busy?'Moment …':CL.speaking?esc(String(CL.last||'').slice(0,160)):'Tippe aufs Mikro zum Sprechen'):'';
- return `<div class="clring ${act?'pulse':''}"><button class="clrg" data-act="cldopen" aria-label="Claudi Chat öffnen"><svg viewBox="0 0 240 240" width="232" height="232"><defs><linearGradient id="clgr" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#E2512A"/><stop offset=".45" stop-color="#FF8F5E"/><stop offset=".8" stop-color="#FFC9AE"/><stop offset="1" stop-color="#FFF1EA"/></linearGradient><path id="clarc" d="M 30 120 A 90 90 0 0 1 210 120"/></defs><circle cx="120" cy="120" r="96.85" fill="none" stroke="url(#clgr)" stroke-width="45.7"/><text font-size="20" font-weight="700" letter-spacing="8" fill="#fff" font-family="-apple-system,system-ui,sans-serif"><textPath href="#clarc" startOffset="50%" text-anchor="middle">CLAUDI</textPath></text></svg></button>
+ return `<div class="clring ${act?'pulse':''}"><button class="clrg" data-act="cldopen" aria-label="Claudi Chat öffnen"><svg viewBox="0 0 240 240" width="232" height="232"><defs><linearGradient id="clgr" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#F07B1E"/><stop offset=".45" stop-color="#FF9F45"/><stop offset=".8" stop-color="#FFCB91"/><stop offset="1" stop-color="#FFF3E4"/></linearGradient><path id="clarc" d="M 30 120 A 90 90 0 0 1 210 120"/></defs><circle cx="120" cy="120" r="96.85" fill="none" stroke="url(#clgr)" stroke-width="45.7"/><text font-size="20" font-weight="700" letter-spacing="8" fill="#fff" font-family="-apple-system,system-ui,sans-serif"><textPath href="#clarc" startOffset="50%" text-anchor="middle">CLAUDI</textPath></text></svg></button>
  <span class="clglow"></span><button class="clmc ${act?'on':''}" data-act="cldvoice" aria-label="Mit Claudi sprechen">${CLD_MIC.replace(/width="20" height="20"/,'width="34" height="34"')}</button></div>${cap?`<p class="clcap" id="clcap">${cap}</p>`:''}`}
 const CLD_MIC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function moreTd(){const tk=todayK(),o=tdList().filter(t=>!t.done),n=o.filter(t=>!t.due||t.due>tk).length;return n?`<button class="hdmore" data-act="pgaufg"><b>Noch Zeit?</b><span>${n} weitere ToDos, die anstehen</span></button>`:''}
