@@ -316,6 +316,11 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .addrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;color:var(--em);font-size:17px;border-top:.5px solid var(--sep)}
 .plusc{width:30px;height:30px;border-radius:50%;background:var(--pine);color:#fff;display:grid;place-items:center;font-size:22px;line-height:1}
 .evhero{text-align:center}.evhero .evav{margin:0 auto 10px}.evlogo{display:block;cursor:pointer;width:max-content;margin:0 auto}.evlogo small{display:block;font-size:10px;color:var(--mute);margin:-4px 0 6px}
+.tourhl{position:relative;z-index:61;box-shadow:0 0 0 3px var(--em),0 0 0 9px color-mix(in srgb,var(--em) 25%,transparent)!important;border-radius:16px;animation:tourp 1.8s ease-in-out infinite}
+@keyframes tourp{50%{box-shadow:0 0 0 3px var(--em),0 0 0 14px color-mix(in srgb,var(--em) 10%,transparent)}}
+.tourc{position:fixed;left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:80;max-width:520px;margin:0 auto;background:var(--card);border-radius:26px;padding:16px 16px 10px;box-shadow:0 16px 42px rgba(0,0,0,.22)}
+.tourc small{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}.tourc b{display:block;font-size:17px;margin-bottom:4px}.tourc p{margin:0 0 10px;font-size:15px;line-height:1.4}
+.tourb{display:flex;gap:10px}.tourb .btn{flex:1;margin:0}.tourx{display:block;margin:6px auto 0;font-size:13px;color:var(--mute)}
 .pimg{border-radius:23%;object-fit:cover;flex:none;display:block}
 .evav{position:relative;border-radius:50%;flex:none;display:block;overflow:hidden;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12)}.evav img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8%;box-sizing:border-box;background:#fff}
 .evav i{display:none;position:absolute;inset:0;place-items:center;font-style:normal;font-weight:700;color:#fff;letter-spacing:.02em;background:linear-gradient(150deg,color-mix(in srgb,var(--evc) 70%,#fff),var(--evc))}.evav.evx i{display:grid}.evav.evx{box-shadow:none}
@@ -997,7 +1002,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231240000';
+const BUILD='20261231241500';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3635,6 +3640,7 @@ function vMehr(){
  ${row('mtab','kal',NI.kal,'Kalender','Alle Events, im Handy-Kalender abonnierbar')}
  ${row('mtab','aufg','list','ToDo','Eure Liste · M / F / M+F · fester Tag oder bis spätestens')}
  ${row('mtab','cloud',NI.cloud.replace('width="30" height="30"','width="26" height="26"'),'Dateien','OneDrive: alle Ordner der GbR')}
+ ${row('tour','','chef','Einführung','Claudi zeigt dir die App Schritt für Schritt')}
  </div></div>`;
 }
 // Dateien (Mathis 31.12.): OneDrive-Ordner „Event Kitchen GbR“ direkt in der App (Funktion "dateien", nur lesen, nur Chefs)
@@ -3777,6 +3783,7 @@ app.addEventListener('click',ev=>{
  const t=ev.target.closest('[data-act]');if(!t)return;const v=t.dataset.v;
  switch(t.dataset.act){
   case'nv':navGo(v);break;
+  case'tour':tourGo(0);break;case'tournext':tourGo((S.tour||0)+1);break;case'tourprev':tourGo((S.tour||0)-1);break;case'tourend':tourEnd();break;
   case'nvinsta':navGo('insta');break;
   case'mtab':S.tab=v;S.sf=null;S.fp='';S.fq='';S.tm=null;S.tmd=null;S.inv=null;S.ad=null;S.ev=null;S.evsub=null;render();window.scrollTo(0,0);if(v==='team'&&typeof acctLoad==='function')acctLoad();break;
   case'evopen':
@@ -4746,7 +4753,7 @@ const CL={msgs:lsGet('ek2-claudi')||[],busy:false,voice:false,rec:null,listening
 function clSave(){lsSet('ek2-claudi',CL.msgs.slice(-40))}
 function vClaudi(){
  const A=(((DB.auftr||{}).list)||[]).slice(0,8),open=A.filter(a=>a.status==='offen').length;
- const sug=['Was steht heute an?','Wann ist Aufbau beim Summer Breeze?','Wer ist Ansprechpartner beim Sea You?','Leg mir eine Aufgabe an: …','Wie lief Leverkusen bisher?'];
+ const sug=['Was steht heute an?','Welche Events sind zugesagt?','Saisonplan 2027','Welche Fristen laufen?','Wer ist Ansprechpartner beim Sea You?','Einführung in die App'];
  const bub=m=>`<div class="clm ${m.role==='user'?'me':''}"><div>${esc(m.content).replace(/\n/g,'<br>')}${(m.tools||[]).map(t=>`<small>✓ ${esc(t)}</small>`).join('')}</div></div>`;
  return `<div class="wrap clw">${CL.msgs.length?'':`<div class="clhero"><span class="cldo big">✦</span><h2>Hallo ${esc(myFirst())}</h2><p>Ich kenne eure Events, Aufgaben, Kontakte und Zahlen – nur Firmensachen. Frag mich oder gib mir einen Auftrag.</p><div class="clsug">${sug.map(x=>`<button class="chip" data-act="clsug" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`}
  <div class="clmsgs">${CL.msgs.map(bub).join('')}${CL.busy?'<div class="clm"><div class="cldots"><i></i><i></i><i></i></div></div>':''}</div>
@@ -4758,7 +4765,7 @@ function vClaudi(){
 }
 async function clSend(txt){
  txt=String(txt||'').trim();if(!txt||CL.busy)return;CL.draft='';CL.msgs.push({role:'user',content:txt});CL.busy=true;clSave();render();clScroll();
- try{const j=await fn('claudi',{messages:CL.msgs.map(m=>({role:m.role,content:m.content}))},1);CL.msgs.push({role:'assistant',content:j.a||'…',tools:j.tools||[]});CL.last=j.a||'';if(CL.voice)clSpeak(j.a||'')}
+ try{const j=await fn('claudi',{messages:CL.msgs.map(m=>({role:m.role,content:m.content}))},1);CL.msgs.push({role:'assistant',content:j.a||'…',tools:j.tools||[]});CL.last=j.a||'';if(CL.voice)clSpeak(j.a||'');if(j.act==='tour')setTimeout(()=>tourGo(0),900)}
  catch(e){CL.msgs.push({role:'assistant',content:e.status===403?'Nur für Chefs mit Bestätigung (2FA).':'Ich bin gerade nicht erreichbar – bitte gleich nochmal.'})}
  CL.busy=false;clSave();render();clScroll();
 }
@@ -5460,6 +5467,7 @@ function render(){
  if(S.cfm)h+=vCfm();
  if(S.wxd)h+=vWxD();
  if(S.role&&LIVE&&!NET)h+=`<div class="offl">Offline · wird übertragen, sobald wieder Netz da ist</div>`;
+ if(S.tour!=null)h+=vTour();
  if(S.toast)h+=`<div class="toast">${esc(S.toast)}</div>`;
  app.innerHTML=h;navFix();
  window.scrollTo(0,y);
@@ -5474,7 +5482,29 @@ function navFix(){try{
  main.querySelectorAll('.backl').forEach(x=>x.remove());
  const sub=!!(l&&l.querySelector('button'));
  if(sub&&h1){const hh=main.querySelector('.hero h2');if(hh){h1.textContent=hh.textContent.trim();const hr=hh.closest('.hero');hr.classList.add('sub');hh.remove();if(!hr.textContent.trim()&&!hr.querySelector('img,.evav,label'))hr.remove()}}
-}catch(e){}}
+}catch(e){}tourHL()}
+// Einführung mit Claudi (Mathis 31.12.): Schritt für Schritt durch die App, für Chefs und Mitarbeiter
+const TOUR_C=[
+ {go:'uebersicht',sel:'.clring',t:'Das ist Claudi',x:'Euer Sekretär. Antippen und fragen – zum Beispiel „Wann ist Summer Breeze?“, „Was steht heute an?“ oder „Erinnere mich Freitag an Holz bestellen“. Claudi kennt alle Daten der App.'},
+ {go:'uebersicht',sel:'[data-act="hdopen"]',t:'Heute',x:'Was heute ansteht: Termine, ToDos, Überweisungen mit QR-Code. Jeden Morgen um 7 Uhr kommt der Tagesplan.'},
+ {go:'uebersicht',sel:'[data-act="planpg"]',t:'Meine Woche',x:'Deine nächsten 7 oder 30 Tage – für Mathis, Flo oder beide. Mit ToDos, Outlook-Terminen, Events und Fristen.'},
+ {go:'uebersicht',sel:'[data-act="vorpg"]',t:'Vorschläge von Claude',x:'Ideen und Optimierungen von Claude. „Ins ToDo“ übernimmt sie mit einem Tipp.'},
+ {go:'chat',sel:'[data-act="ntopen"]',t:'Chat & Mitteilungen',x:'Jedes Event hat einen eigenen Chat mit Logo. Oben unter „Mitteilungen“ schickt ihr Infos an die Stände.'},
+ {go:'events',sel:'[data-act="evnew"]',t:'Events',x:'Die ganze Saison. „Bewerben möglich“ zeigt neue Festivals und Märkte mit Frist. Darunter sortieren nach Datum, Größe, Frist oder A–Z. Ein Event antippen zeigt Stand der Dinge, Kontakte, Mitarbeiterbedarf und Schichtplan.'},
+ {go:'zahlen',sel:'.evtiles,.tabbar [data-v="zahlen"]',t:'Zahlen',x:'Umsatz & Statistik, Finanzen, Kennzahlen und Entsorgt. Jede Zahl lässt sich antippen.'},
+ {go:'mehr',sel:'.mhr .acts',t:'Mehr',x:'Team, Schichtplaner, Instamaterial, Kalender, ToDo-Liste und Dateien (OneDrive der GbR).'},
+ {go:'uebersicht',sel:'.clring',t:'Fertig!',x:'Zurück geht es immer mit dem Pfeil oben links, unten bringt dich ein Reiter zu seiner Startseite. Fragen? Einfach Claudi fragen – auch „Wo finde ich …?“.'}];
+const TOUR_M=[
+ {go:'home',sel:'.tabbar [data-v="home"]',t:'Willkommen bei Event Kitchen',x:'Hier siehst du deine Events und Schichten. Ein Event antippen zeigt alles, was du für deinen Einsatz brauchst.'},
+ {go:'chat',sel:'.tabbar [data-v="chat"]',t:'Chat',x:'Nachrichten vom Team und Infos zu den Events. Wichtige Mitteilungen erscheinen oben.'},
+ {go:'insta',sel:'.tabbar [data-v="insta"]',t:'Instamaterial',x:'Fotos und Videos von den Events hochladen und ansehen.'},
+ {go:'kal',sel:'.tabbar [data-v="kal"]',t:'Kalender',x:'Alle deine Termine. Du kannst den Kalender auch im Handy abonnieren.'},
+ {go:'home',sel:'.banner,.tabbar [data-v="home"]',t:'Fertig!',x:'Schalte die Mitteilungen ein, damit du an Schichten erinnert wirst. Zurück geht es immer mit dem Pfeil oben links.'}];
+const tourSteps=()=>isChefV()?TOUR_C:TOUR_M;
+function tourGo(i){const L=tourSteps();if(i<0)i=0;if(i>=L.length){tourEnd();return}S.tour=i;const st=L[i];if(st.go&&(navCur()!==st.go||S.tab==='claudi'))navGo(st.go);else render()}
+function tourEnd(){S.tour=null;lsSet('ek2-tour','1');render()}
+function tourHL(){if(S.tour==null)return;const st=tourSteps()[S.tour];if(!st)return;let el=null;for(const q of st.sel.split(','))if((el=app.querySelector(q)))break;if(!el)return;el.classList.add('tourhl');try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+function vTour(){const L=tourSteps(),st=L[S.tour];if(!st)return'';return `<div class="tourc" role="dialog" aria-label="Einführung"><small>Einführung · ${S.tour+1} von ${L.length}</small><b>${esc(st.t)}</b><p>${esc(st.x)}</p><div class="tourb">${S.tour>0?`<button class="btn ghost" data-act="tourprev">Zurück</button>`:`<button class="btn ghost" data-act="tourend">Später</button>`}<button class="btn" data-act="tournext">${S.tour<L.length-1?'Weiter':'Fertig'}</button></div>${S.tour<L.length-1&&S.tour>0?`<button class="tx tourx" data-act="tourend">Einführung beenden</button>`:''}</div>`}
 function setDraft(id,v){S.draft[id]=v;const r=document.getElementById('r-'+id);if(r){r.outerHTML=rowHTML(A[id]);const inp=document.querySelector(`[data-in="${id}"]`);if(inp)inp.classList.add('pop')}const f=document.getElementById('foot');if(f)f.outerHTML=footCount();const cp=document.getElementById('cprog');if(cp){const p=progress();cp.textContent=p.done+' von '+p.all+' erfasst · Einheit steht unter dem Namen'}}
 function readPhoto(file){const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const m=900,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.draft._holz=c.toDataURL('image/jpeg',.72);render()};img.src=fr.result};fr.readAsDataURL(file)}
 
@@ -5563,7 +5593,7 @@ app.addEventListener('click',ev=>{
   case'evaddsave':{const a=S.evaddv||{},k=String(a.k||'').trim().slice(0,40),x=String(a.v||'').trim().slice(0,600);if(!k||!x){toast('Bitte „Was“ und „Info“ ausfüllen');break}
    const D=Object.assign({},DB.evinfo||{}),I=Object.assign({},D[v]||{});I.felder=(I.felder||[]).concat([{k,v:x,by:tdWho()||'App'}]);D[v]=I;DB.evinfo=D;save();S.evadd=null;render();toast('Gespeichert');break}
   case'evqsend':{const el=document.querySelector('[data-evq]'),q=String((el&&el.value)||'').trim();if(!q){toast('Bitte eine Frage eingeben');break}
-   el.value='';S.evqBusy=v;render();fn('evfrage',{ev:v,q},1).then(j=>{S.evq=S.evq||{};(S.evq[v]=S.evq[v]||[]).push({q,a:j.a||'Keine Antwort.'})}).catch(e=>{S.evq=S.evq||{};(S.evq[v]=S.evq[v]||[]).push({q,a:e.status===403?'Nur für Chefs mit Bestätigung (2FA).':'Gerade nicht erreichbar – bitte später nochmal.'})}).finally(()=>{S.evqBusy=null;render()});break}
+   el.value='';S.evqBusy=v;render();fn('claudi',{messages:[{role:'user',content:q}],ev:v},1).then(j=>{S.evq=S.evq||{};(S.evq[v]=S.evq[v]||[]).push({q,a:j.a||'Keine Antwort.'})}).catch(e=>{S.evq=S.evq||{};(S.evq[v]=S.evq[v]||[]).push({q,a:e.status===403?'Nur für Chefs mit Bestätigung (2FA).':'Gerade nicht erreichbar – bitte später nochmal.'})}).finally(()=>{S.evqBusy=null;render()});break}
   case'hdopen':S.chats=0;S.tab='tag';S.pg=null;render();window.scrollTo(0,0);break;
   case'ntopen':S.ntpg=1;render();window.scrollTo(0,0);break;
   case'ntclose':S.ntpg=0;render();window.scrollTo(0,0);break;
