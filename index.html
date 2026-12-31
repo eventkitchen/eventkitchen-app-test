@@ -43,6 +43,8 @@ main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
 .tabbar .wrap{display:grid}
 .tabbar button{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:500;color:light-dark(#8E8E93,#8E8E93);position:relative;letter-spacing:0}
 .tabbar button[aria-current=page]{color:var(--em)}
+.tabbar button.tbc{overflow:visible}.tabbar button.tbc svg{box-sizing:content-box;width:28px;height:28px;padding:15px;margin-top:-30px;border-radius:50%;color:#fff;background:linear-gradient(145deg,#FF9F45,#E8590C);box-shadow:0 6px 18px rgba(232,89,12,.38),0 0 0 4px var(--bg)}
+.tabbar button.tbc span{margin-top:2px}.tabbar button.tbc[aria-current=page] svg{background:linear-gradient(145deg,#FFB061,#D9480F)}
 .tabbar .dot{position:absolute;top:3px;left:calc(50% + 7px);min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;padding:0 5px;font-style:normal}
 .hero{margin:14px 4px 4px}
 .hero h2{font-size:34px;font-weight:700;line-height:1.1;margin:0;letter-spacing:.01em}
@@ -496,6 +498,13 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .clring{position:relative;width:232px;height:232px;margin:8px auto 4px}.clrg{position:absolute;inset:0;border-radius:50%;padding:0;background:none}.clrg svg{display:block;filter:drop-shadow(0 10px 24px rgba(240,123,30,.25))}
 .clmc{position:absolute;left:50%;top:50%;width:146px;height:146px;margin:-73px 0 0 -73px;border-radius:50%;background:var(--card);color:var(--em);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .clmc:active,.clrg:active{transform:scale(.97)}
+.skring{margin-top:4px}.skring .clrg{pointer-events:none}.skmc{border:0;font:inherit;cursor:pointer}.skmc:disabled{opacity:.55}
+.skin{display:flex;flex-direction:column;align-items:center;gap:2px}.skic{font-size:40px;line-height:1;color:#F07B1E;margin-left:6px}.skin small{font-size:14px;font-weight:600;color:#B4581A;letter-spacing:.3px}
+.sktime{font-size:27px;font-weight:700;font-variant-numeric:tabular-nums;color:#B4501A;letter-spacing:-.3px}
+.sksub{text-align:center;color:var(--mute);font-size:15px;line-height:1.35;margin:6px 18px 4px}
+.skpl{justify-content:center;margin:6px 0 2px}
+.skb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}.skb button{height:52px;border-radius:14px;font:inherit;font-size:17px;font-weight:600;border:0}
+.skp{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}.sks{background:linear-gradient(145deg,#FF9F45,#E8590C);color:#fff}
 .clmc{background:radial-gradient(circle at 50% 38%,#fff 0%,#FFF8F0 60%,#FFE9D2 100%);color:#F07B1E}
 .clmc{isolation:isolate;overflow:hidden}.clmc::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 40%,#FFDDB8 0%,#FFAE5C 55%,#F5892A 100%);opacity:0;z-index:-1}
 .clglow{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;background:conic-gradient(from 0deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.85) 60deg,rgba(255,255,255,0) 140deg,rgba(255,180,140,.6) 220deg,rgba(255,255,255,0) 300deg);-webkit-mask:radial-gradient(circle,transparent 0 61%,#000 62% 95%,transparent 96%);mask:radial-gradient(circle,transparent 0 61%,#000 62% 95%,transparent 96%);transition:opacity .6s ease}
@@ -1103,7 +1112,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231327000';
+const BUILD='20261231329000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2221,6 +2230,7 @@ function docsCard(t){
  if(!t&&!hrStaff())return'';if(!t)hrLoadMe();const me=HR.me;if(!me)return'';
  const f=me.form,fOk=!!(f&&f.status==='abgegeben'),zk=myZk(),zz=(DB.zert||{})[zk],zOk=!!(zz&&zz.img),vt=(me.docs||[]).filter(d=>d.kind==='vertrag'),vNew=vt.some(d=>!d.seen_at);
  const n=(fOk?1:0)+(zOk?1:0),all=2,left=all-n;
+ if(!t&&!left&&!vNew)return'';
  const tile=(cls,emo,t,sub,act,extra='')=>`<${act?'button':'label'} class="dct ${cls}" ${act?`data-act="${act}"`:''}><span class="dce">${emo}</span><b>${t}</b><small>${sub}</small>${extra}</${act?'button':'label'}>`;
  return `<div class="grp"><span>Deine Unterlagen</span><span>${left?left+' offen':'alles da ✓'}</span></div>
  <div class="dcc ${left?'':'ok'}"><span class="dcbg">${left?'📋':'🎉'}</span><h3>${left?(left===all?'Bevor es losgeht':'Fast geschafft!'):'Alles erledigt – danke!'}</h3><div class="jm">${left?'Wir brauchen noch ein paar Sachen von dir, damit wir dich anmelden dürfen.':'Deine Unterlagen sind vollständig. Lohnabrechnungen findest du unter „Alle Unterlagen“.'}</div>
@@ -2303,7 +2313,7 @@ function staffCards(noChat){
  const J=JB.jobs||[];
  if(J.length){const mine=J.filter(j=>j.mine&&j.mine.status!=='zurueck'),acc=J.filter(j=>j.mine&&j.mine.status==='angenommen'),ys=[...new Set(J.map(j=>j.yr))].sort();
   h+=`<div class="grp"><span>Mitarbeiter gesucht</span><span>${ys.join(', ')}</span></div><button class="jobc" data-act="jobsopen" style="--jc:#e8590c"><span class="je">🎶</span><h3>${J.length} ${J.length===1?'Event sucht':'Events suchen'} dich!</h3><div class="jm">${acc.length?'Bei '+acc.length+' bist du schon dabei · ':''}${mine.length?'Beworben für '+mine.length:'Noch keine Bewerbung von dir'}</div><div class="jr"><span class="jt">${J.slice(0,3).map(j=>`<span>${esc(j.n||'Event')}</span>`).join('')}</span><span class="jb">Ansehen</span></div></button>`}
- return(!noChat&&typeof chatCard==='function'?chatCard():'')+h+(typeof insCard==='function'?insCard():'')+(typeof lohnCard==='function'?lohnCard():'')+(typeof docsCard==='function'?docsCard():'')+(typeof wkCard==='function'?wkCard():'');
+ return(!noChat&&typeof chatCard==='function'?chatCard():'')+h+(typeof insCard==='function'?insCard():'')+(typeof docsCard==='function'?docsCard():'')+(typeof wkCard==='function'?wkCard():'');
 }
 
 /* ---------- Mitarbeiter: Events & Bewerbung ---------- */
@@ -3691,8 +3701,8 @@ function navCur(){
 function navBar2(){
  const n=typeof chatUnread==='function'?chatUnread():0,chef=isChefV(),cur=navCur();
  const items=chef?[['uebersicht','Übersicht',NI.home],['chat','Chat',NI.chat,n],['events','Events',NI.events],['zahlen','Zahlen',NI.zahlen],['mehr','Mehr',NI.mehr]]
-  :[['home','Übersicht',NI.home],['chat','Chat',NI.chat,n],['std','Stunden',NI.std],['doc','Unterlagen',NI.doc],['kal','Kalender',NI.kal]];
- return `<nav class="tabbar ${items.length>4?'t5':''}"><div class="wrap" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([k,l,ic,b])=>`<button data-act="nv" data-v="${k}" ${cur===k?'aria-current="page"':''}>${ic}<span>${l}</span>${b?`<i class="dot">${b>99?'99+':b}</i>`:''}</button>`).join('')}</div></nav>`;
+  :[['chat','Chat',NI.chat,n],['std','Stunden',NI.std],['home','Übersicht',NI.home,0,1],['doc','Unterlagen',NI.doc],['kal','Kalender',NI.kal]];
+ return `<nav class="tabbar ${items.length>4?'t5':''}"><div class="wrap" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([k,l,ic,b,c])=>`<button data-act="nv" data-v="${k}" ${c?'class="tbc"':''} ${cur===k?'aria-current="page"':''}>${ic}<span>${l}</span>${b?`<i class="dot">${b>99?'99+':b}</i>`:''}</button>`).join('')}</div></nav>`;
 }
 function navGo(k){
  const chef=isChefV();
@@ -3989,7 +3999,7 @@ function navMain(){
   if(T==='events')return top('Events','')+`<main>${vEvents()}</main>`+navBar2();
   return top('Event Kitchen','Chef-Zugang')+`<main>${vOverview()}</main>`+navBar2();
  }
- if(S.role==='stand'&&S.nv==='std'&&!S.asChef){S.st=AUTH&&AUTH.tm||S.st;return top('Stunden & Unterlagen','')+`<main>${vStdTab()}</main>`+navBar2()}
+ if(S.role==='stand'&&S.nv==='std'&&!S.asChef){S.st=AUTH&&AUTH.tm||S.st;return top('Stunden','')+`<main>${vStdTab()}</main>`+navBar2()}
  if(S.role==='stand'&&S.tab==='claudi'&&!S.asChef)return top('Claudi','deine Hilfe',backTo('cldclose','Start'))+`<main>${vClaudi()}</main>`+navBar2();
  if(S.role==='stand'){
   if(S.asChef)return SN[S.st]?standView2()+navBar2():'';
@@ -3999,7 +4009,7 @@ function navMain(){
  }
  if(S.role==='ma'){
   if(S.tab==='claudi')return top('Claudi','deine Hilfe',backTo('cldclose','Start'))+`<main>${vClaudi()}</main>`+navBar2();
-  if(S.nv==='std')return top('Stunden & Unterlagen','')+`<main>${vStdTab()}</main>`+navBar2();
+  if(S.nv==='std')return top('Stunden','')+`<main>${vStdTab()}</main>`+navBar2();
   if(S.nv==='kal')return top('Kalender','')+`<main>${vKal()}</main>`+navBar2();
   if(!S.mev)return top('Event Kitchen',S.maName||'')+`<main>${vEvHome()}</main>`+navBar2();
   return vMaEvScreen()+navBar2();
@@ -5456,14 +5466,20 @@ function vHyg(st){
 const clkNow=()=>Date.now(),hhmm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 function clkPauseMs(c,now){return (c.pz||[]).reduce((a,x)=>a+((x.b||now)-x.a),0)}
 function clockCard(z,hNow,mon){const c=z.clk,now=clkNow();
- if(!c||!c.start){const pl=maPlaces(todayK()),sel=S.clkst||(pl.length===1?pl[0].id:'');
-  return `<div class="dcc lc clk" style="margin-top:14px"><span class="dcbg">⏱️</span><h3>${hNow?fmt(hNow,1)+' Stunden im '+esc(mon):'Stempeluhr'}</h3><div class="jm">Schicht starten, Pause drücken, am Ende stoppen – die Stunden trägt die App selbst ein.</div>
-  ${pl.length>1?`<div class="clkpl">${pl.map(x=>`<button class="clkc ${sel===x.id?'on':''}" data-act="clkst" data-v="${x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
-  <button class="clkgo" data-act="clkstart"${pl.length>1&&!sel?' disabled':''}><span>▶</span>Schicht starten</button>${pl.length>1&&!sel?'<div class="jm" style="text-align:center;margin-top:6px">Erst oben auswählen, wo du arbeitest</div>':''}</div>`}
- const inP=(c.pz||[]).some(x=>!x.b),work=now-c.start-clkPauseMs(c,now),pm=Math.round(clkPauseMs(c,now)/60000);
- return `<div class="dcc lc clk run ${inP?'pause':''}" style="margin-top:14px"><span class="dcbg">${inP?'☕':'⏱️'}</span><div class="jm">${inP?'Pause läuft':'Schicht läuft'} · ${esc(stName(c.st)||'')} · seit ${hhmm(c.start)}</div>
-  <div class="clkt" id="clkt" data-start="${c.start}">${clkFmt(work)}</div><div class="jm">${pm?'Pause bisher '+pm+' Min.':'Noch keine Pause'}</div>
-  <div class="clkb"><button class="clkp" data-act="clkpause">${inP?'▶ Weiter':'☕ Pause'}</button><button class="clks" data-act="clkstop">■ Stopp</button></div></div>`}
+ // Stempeluhr im Stil von Claudi (Mathis 31.12.): großer Ring oben mittig
+ const run=!!(c&&c.start),inP=run&&(c.pz||[]).some(x=>!x.b);
+ const pl=run?[]:maPlaces(todayK()),sel=run?'':(S.clkst||(pl.length===1?pl[0].id:'')),need=!run&&pl.length>1&&!sel;
+ const lbl=run?(inP?'PAUSE':'SCHICHT LÄUFT'):'STEMPELUHR';
+ const ring=`<svg viewBox="0 0 240 240" width="232" height="232"><defs><linearGradient id="skgr" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="${inP?'#C8742B':'#F07B1E'}"/><stop offset=".45" stop-color="${inP?'#E3A15E':'#FF9F45'}"/><stop offset=".8" stop-color="#FFCB91"/><stop offset="1" stop-color="#FFF3E4"/></linearGradient><path id="skarc" d="M 30 120 A 90 90 0 0 1 210 120"/></defs><circle cx="120" cy="120" r="96.85" fill="none" stroke="url(#skgr)" stroke-width="45.7"/><text font-size="${lbl.length>10?16:19}" font-weight="700" letter-spacing="${lbl.length>10?5:7}" fill="#fff" font-family="-apple-system,system-ui,sans-serif"><textPath href="#skarc" startOffset="50%" text-anchor="middle">${lbl}</textPath></text></svg>`;
+ let mid,below='';
+ if(!run){mid=`<button class="clmc skmc" data-act="clkstart"${need?' disabled':''} aria-label="Schicht starten"><span class="skin"><b class="skic">▶</b><small>Start</small></span></button>`;
+  below=`${pl.length>1?`<div class="clkpl skpl">${pl.map(x=>`<button class="clkc ${sel===x.id?'on':''}" data-act="clkst" data-v="${x.id}">${esc(x.n)}</button>`).join('')}</div>`:''}
+  <p class="sksub">${need?'Erst auswählen, wo du arbeitest – dann Start drücken.':'Start drücken, Pause machen, am Ende stoppen – die Schicht trägt die App selbst ein.'}</p>`}
+ else{const work=now-c.start-clkPauseMs(c,now),pm=Math.round(clkPauseMs(c,now)/60000);
+  mid=`<div class="clmc skmc"><span class="skin"><b class="sktime" id="clkt" data-start="${c.start}">${clkFmt(work)}</b><small>seit ${hhmm(c.start)}</small></span></div>`;
+  below=`<p class="sksub">${esc(stName(c.st)||'')} · ${pm?'Pause bisher '+pm+' Min.':'noch keine Pause'}</p>
+  <div class="skb"><button class="skp" data-act="clkpause">${inP?'▶ Weiter':'☕ Pause'}</button><button class="sks" data-act="clkstop">■ Stopp</button></div>`}
+ return `<div class="clring skring ${run&&!inP?'pulse':''}"><div class="clrg">${ring}</div><span class="clglow"></span>${mid}</div>${below}`}
 // Stunden-Seite neu (Mathis 31.12.): Stempeluhr → Schicht zum Prüfen + Abschicken, schönes Eintragen von Hand, Übersicht; ändern nur 5 Tage zurück
 const STD_DAYS=5;
 const stdEditable=k=>k>=addD(todayK(),-STD_DAYS)&&k<=todayK();
@@ -5491,8 +5507,8 @@ function vStunden(){
  // Übersicht
  const ymS=S.mym||ym,[yy,mm]=ymS.split('-').map(Number),ks=Object.keys(E).filter(k=>k.startsWith(ymS)).sort().reverse(),sum=ks.reduce((a,k)=>a+hoursOf(E[k].b,E[k].e,E[k].pa),0);
  const row=k=>{const x=E[k],d=new Date(k+'T12:00:00'),okE=stdEditable(k);return `<button class="stdr ${okE?'':'lock'}" ${okE?`data-act="mfedit" data-v="${k}"`:'disabled'}><span class="stdrd"><small>${WD[d.getDay()].slice(0,2)}</small><b>${d.getDate()}</b></span><span class="stdrt"><b>${esc(x.b)} – ${esc(x.e)}${x.clk?' <i class="stdclk">⏱️</i>':''}</b><small>${esc(stName(x.st)||'')}${+x.pa?' · '+(+x.pa)+' Min. Pause':''}</small></span><span class="stdrh">${fmt(hoursOf(x.b,x.e,x.pa),2)} h${okE?'':'<small>🔒</small>'}</span></button>`};
- return `<div class="wrap">${chk?'':clockCard(z,hNow,mon)}${form}
- <div class="stdm"><button class="stdmb" data-act="mfym" data-v="-1">‹</button><div><b>${MONS[mm-1]} ${yy}</b><small>${ks.length} ${ks.length===1?'Schicht':'Schichten'} · ${fmt(sum,2)} h</small></div><button class="stdmb" data-act="mfym" data-v="1" ${ymS>=ym?'disabled':''}>›</button></div>
+ return `<div class="wrap"><div class="hero"><h2>Stunden</h2><p>${hNow?fmt(hNow,1)+' Stunden im '+esc(mon):'Noch keine Stunden im '+esc(mon)}</p></div>${chk?'':clockCard(z,hNow,mon)}${form}
+ <div class="grp"><span>Deine Schichten</span></div><div class="stdm"><button class="stdmb" data-act="mfym" data-v="-1">‹</button><div><b>${MONS[mm-1]} ${yy}</b><small>${ks.length} ${ks.length===1?'Schicht':'Schichten'} · ${fmt(sum,2)} h</small></div><button class="stdmb" data-act="mfym" data-v="1" ${ymS>=ym?'disabled':''}>›</button></div>
  ${ks.map(row).join('')||'<p class="meta" style="text-align:center;padding:14px 0">Noch keine Schichten in diesem Monat.</p>'}
  <p class="meta">Schichten der letzten ${STD_DAYS} Tage kannst du antippen und ändern – ältere sind abgeschlossen (🔒). Deine Stunden sehen nur Mathis und Flo.</p></div>`;
 }
