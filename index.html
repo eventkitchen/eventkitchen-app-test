@@ -1098,7 +1098,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231312000';
+const BUILD='20261231316000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2272,7 +2272,7 @@ function lohnCard(t){
  return `<div class="grp"><span>Stunden & Lohn</span><span>${esc(mon)}</span></div>
  <div class="dcc lc"><span class="dcbg">⏱️</span><h3>${hh?fmt(hh,1)+' Stunden':'Noch keine Stunden'}</h3><div class="jm">${hh?`im ${esc(mon)} an ${days} ${days===1?'Tag':'Tagen'} eingetragen`:`Trag nach jeder Schicht Beginn, Ende und Pause ein.`}</div>
  <div class="dcg" style="margin-top:12px">
-  ${(()=>{const c=((DB.zeit||{})[tm]||{}).clk;return c&&c.start?tile('todo','⏱️','Stempeluhr läuft','seit '+hhmm(c.start)+' · antippen','stdopen'):tile(miss?'todo':'','⏱️','Stunden & Stempeluhr',miss?'heute noch offen':'Start drücken oder eintragen','stdopen')})()}
+  ${(()=>{const c=((DB.zeit||{})[tm]||{}).clk;const cd=((DB.zeit||{})[tm]||{}).clkDone;return cd?tile('todo','✅','Schicht abschicken','fertig – bitte prüfen','stdopen'):c&&c.start?tile('todo','⏱️','Stempeluhr läuft','seit '+hhmm(c.start)+' · antippen','stdopen'):tile(miss?'todo':'','⏱️','Stunden & Stempeluhr',miss?'heute noch offen':'Start drücken oder eintragen','stdopen')})()}
   ${tile(ln?'todo':'','💶','Lohn&shy;abrech&shy;nungen',L.length?(ln?ln+' neu':'zuletzt '+(L[0].month?MONS[+L[0].month.slice(5)-1]:'')):'kommen jeden Monat hierher','lohnopen')}
   ${tile('','📂','Alle Unter&shy;lagen','Vertrag, Frage&shy;bogen, Fotos','hropen')}
  </div></div>`}
@@ -3565,7 +3565,7 @@ setTimeout(socBind,0);
    Chefs unten: Übersicht · Chat · Events · Zahlen · Mehr (Team, Schichtplaner, Instamaterial, Kalender, Cloud)
    Übersicht = freigeschaltete Events; Klick öffnet die Event-Seite (Manager: alles vom Stand; Mitarbeiter: Stunden, Wetter,
    Hygiene-Kontrolle, Vorbereiten, Entsorgt, Schichtplan). */
-const NI={
+const NI={std:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5M12 2.5V5"/></svg>',
  home:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>',
  chat:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.5a8.4 8.4 0 1 1 15.6-4.4z"/></svg>',
  insta:'<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>',
@@ -3664,12 +3664,12 @@ function navCur(){
  const chef=isChefV();
  if(S.chats)return S.ctab==='feed'?(chef?'mehr':'insta'):'chat';
  if(chef){if(S.asChef)return'uebersicht';return{events:'events',zahlen:'zahlen',kz:'zahlen',stat:'zahlen',mehr:'mehr',team:'mehr',sched:'mehr',cloud:'mehr',kal:'mehr',aufg:'mehr',tag:'uebersicht',claudi:'uebersicht'}[S.tab]||'uebersicht'}
- return S.nv==='kal'?'kal':'home';
+ return S.nv==='kal'?'kal':S.nv==='std'?'std':'home';
 }
 function navBar2(){
  const n=typeof chatUnread==='function'?chatUnread():0,chef=isChefV(),cur=navCur();
  const items=chef?[['uebersicht','Übersicht',NI.home],['chat','Chat',NI.chat,n],['events','Events',NI.events],['zahlen','Zahlen',NI.zahlen],['mehr','Mehr',NI.mehr]]
-  :[['home','Übersicht',NI.home],['chat','Chat',NI.chat,n],['kal','Kalender',NI.kal]];
+  :[['home','Übersicht',NI.home],['chat','Chat',NI.chat,n],['std','Stunden',NI.std],['kal','Kalender',NI.kal]];
  return `<nav class="tabbar ${items.length>4?'t5':''}"><div class="wrap" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.map(([k,l,ic,b])=>`<button data-act="nv" data-v="${k}" ${cur===k?'aria-current="page"':''}>${ic}<span>${l}</span>${b?`<i class="dot">${b>99?'99+':b}</i>`:''}</button>`).join('')}</div></nav>`;
 }
 function navGo(k){
@@ -3680,7 +3680,7 @@ function navGo(k){
  else{
   S.chats=0;S.chat=null;S.chatNew=0;
   if(chef){if(S.asChef)Object.assign(S,{role:'chef',st:null,asChef:0,draft:{},ab:null,abSent:false,pp:null,ledit:false,ladd:false});Object.assign(S,{detail:null,plan:null,hyg:null,rz:null,tab:k})}
-  else{S.nv=k;if(k==='home'){S.evIn=0;if(S.role==='ma'){S.mev=null;S.msub=null;S.st=AUTH&&AUTH.tm||S.st}}}
+  else{S.nv=k;S.ins=0;S.hr=0;if(k==='home'||k==='std'){S.evIn=0;S.mev=null;S.msub=null;S.stdHome=0;if(k==='std'){S.stdSt=S.st;S.st=AUTH&&AUTH.tm||S.st;S.mf=null}else if(S.role==='ma'){S.st=AUTH&&AUTH.tm||S.st}}}
  }
  render();window.scrollTo(0,0);
 }
@@ -3965,6 +3965,7 @@ function navMain(){
   if(T==='events')return top('Events','')+`<main>${vEvents()}</main>`+navBar2();
   return top('Event Kitchen','Chef-Zugang')+`<main>${vOverview()}</main>`+navBar2();
  }
+ if(S.role==='stand'&&S.nv==='std'&&!S.asChef){S.st=AUTH&&AUTH.tm||S.st;return top('Stunden & Unterlagen','')+`<main>${vStdTab()}</main>`+navBar2()}
  if(S.role==='stand'&&S.tab==='claudi'&&!S.asChef)return top('Claudi','deine Hilfe',backTo('cldclose','Start'))+`<main>${vClaudi()}</main>`+navBar2();
  if(S.role==='stand'){
   if(S.asChef)return SN[S.st]?standView2()+navBar2():'';
@@ -3974,6 +3975,7 @@ function navMain(){
  }
  if(S.role==='ma'){
   if(S.tab==='claudi')return top('Claudi','deine Hilfe',backTo('cldclose','Start'))+`<main>${vClaudi()}</main>`+navBar2();
+  if(S.nv==='std')return top('Stunden & Unterlagen','')+`<main>${vStdTab()}</main>`+navBar2();
   if(S.nv==='kal')return top('Kalender','')+`<main>${vKal()}</main>`+navBar2();
   if(!S.mev)return top('Event Kitchen',S.maName||'')+`<main>${vEvHome()}</main>`+navBar2();
   return vMaEvScreen()+navBar2();
@@ -3989,14 +3991,14 @@ app.addEventListener('click',ev=>{
  switch(t.dataset.act){
   case'nv':navGo(v);break;
   case'clpre':CL.draft=v;render();setTimeout(()=>{const i=app.querySelector('.clbar input,.clbar textarea');if(i){i.value=v;i.focus()}},50);break;
-  case'clkstart':clkAct('start');break;case'clkpause':clkAct('pause');break;case'clkstop':if(!S.clkStopAsk||Date.now()-S.clkStopAsk>3000){S.clkStopAsk=Date.now();toast('Zum Beenden nochmal auf Stopp tippen');break}S.clkStopAsk=0;clkAct('stop');break;case'clkst':clkAct('st',v);break;
+  case'clkstart':clkAct('start');break;case'clkpause':clkAct('pause');break;case'clkstop':clkAct('stop');break;case'clkst':clkAct('st',v);break;
   case'insclose':S.ins=0;S.insv=null;render();window.scrollTo(0,0);break;
   case'insview':S.insv=+v;render();window.scrollTo(0,0);break;
   case'insf':S.insf=v;render();break;
   case'insst':{const x=INS.list&&INS.list.find(y=>y.id===S.insv);if(!x)break;const st=x.status===v?'neu':v;x.status=st;render();api('/rest/v1/insta?id=eq.'+x.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:st})}).catch(()=>toast('Ging nicht'));break}
   case'insdel':{if(!S.insdelAsk||Date.now()-S.insdelAsk>3000){S.insdelAsk=Date.now();toast('Zum Löschen nochmal tippen');break}S.insdelAsk=0;const x=INS.list&&INS.list.find(y=>y.id===S.insv);if(!x)break;(async()=>{try{await api('/rest/v1/insta?id=eq.'+x.id,{method:'DELETE'});const tk=await token();await fetch(CFG.url+'/storage/v1/object/media/'+x.path,{method:'DELETE',headers:{apikey:CFG.key,Authorization:'Bearer '+tk}});INS.list=INS.list.filter(y=>y.id!==x.id);S.insv=null;render();toast('Gelöscht')}catch(e){toast('Löschen ging nicht')}})();break}
   case'stdday':if(S.mf){S.mf.k=v;render()}break;
-  case'stddiscard':{if(!S.stdDisAsk||Date.now()-S.stdDisAsk>3000){S.stdDisAsk=Date.now();toast('Zum Verwerfen nochmal tippen');break}S.stdDisAsk=0;S.mf=null;render();toast('Verworfen');break}
+  case'stddiscard':{if(!S.stdDisAsk||Date.now()-S.stdDisAsk>3000){S.stdDisAsk=Date.now();toast('Zum Verwerfen nochmal tippen');break}S.stdDisAsk=0;{const z=DB.zeit[S.st];if(z&&z.clkDone){delete z.clkDone;save()}}S.mf=null;render();toast('Verworfen');break}
   case'stdopen':S.chats=0;S.mev=(typeof myEvs==='function'&&myEvs()[0])||'_std';S.stdHome=1;maEvSet('stunden');render();window.scrollTo(0,0);break;
   case'stdclose':S.mev=null;S.msub=null;S.stdHome=0;render();window.scrollTo(0,0);break;
   case'lohnopen':S.hr=1;S.hrv='lohn';S.hrFrom='home';hrLoadMe(true);render();window.scrollTo(0,0);break;
@@ -4335,7 +4337,7 @@ function evInit(id){const n=String(stName(id)||'?').replace(/^(Weihnachtsmarkt|F
 function evAv(id,sz=32){const u=evLogoUrl(id),col=typeof evColor==='function'?evColor(id):'#888';
  if(u)return `<span class="evav" style="width:${sz}px;height:${sz}px"><img src="${esc(u)}" alt="" decoding="async" onerror="try{LOGO_NO.add(this.dataset.id)}catch(e){}this.parentNode.classList.add('evx');this.remove()" data-id="${esc(id)}"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`;
  return `<span class="evav evx" style="width:${sz}px;height:${sz}px"><i style="--evc:${col};font-size:${Math.round(sz*.36)}px">${esc(evInit(id))}</i></span>`}
-const stName=id=>(SN[id]||evOf(id)||(S.pub||[]).find(p=>p.id===id)||{n:id}).n;
+const stName=id=>id==='lager'?'Lager / Vorbereitung':(SN[id]||evOf(id)||(S.pub||[]).find(p=>p.id===id)||{n:id}).n;
 const pinLen=()=>S.pinFor==='ma'?6:4;
 const srt=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((o,k)=>(o[k]=srt(v[k]),o),{}):v;
 const deq=(a,b)=>JSON.stringify(srt(a))===JSON.stringify(srt(b));
@@ -5430,6 +5432,7 @@ const STD_DAYS=5;
 const stdEditable=k=>k>=addD(todayK(),-STD_DAYS)&&k<=todayK();
 function vStunden(){
  const id=S.st,z=DB.zeit[id]||(DB.zeit[id]={e:{}}),E=z.e||(z.e={}),tk=todayK();
+ if(z.clkDone&&!(S.mf&&S.mf.fromClk))S.mf=Object.assign({},z.clkDone,{fromClk:1});
  if(!S.mf)S.mf=maForm(new Date().getHours()<6&&!E[ydK()]?ydK():tk,E);
  const F=S.mf;const pl=maPlaces(F.k);if(!pl.some(x=>x.id===F.st))F.st=pl.length===1?pl[0].id:F.st&&!pl.length?F.st:(pl.length===1?pl[0].id:'');
  const h=hoursOf(F.b,F.e,F.pa),ed=F.orig&&E[F.orig],mon=MONS[new Date().getMonth()],ym=tk.slice(0,7);
@@ -5456,6 +5459,7 @@ function vStunden(){
  ${ks.map(row).join('')||'<p class="meta" style="text-align:center;padding:14px 0">Noch keine Schichten in diesem Monat.</p>'}
  <p class="meta">Schichten der letzten ${STD_DAYS} Tage kannst du antippen und ändern – ältere sind abgeschlossen (🔒). Deine Stunden sehen nur Mathis und Flo.</p></div>`;
 }
+function vStdTab(){const t=(AUTH&&AUTH.tm)||'';if(t)S.st=t;return vStunden()+`<div class="wrap">${typeof lohnCard==='function'?lohnCard():''}${typeof docsCard==='function'?docsCard():''}</div>`}
 function clkFmt(ms){const t=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(t/3600))+':'+p2(Math.floor(t%3600/60))+':'+p2(t%60)}
 setInterval(()=>{try{const el=document.getElementById('clkt');if(!el)return;const z=(DB.zeit||{})[S.st];const c=z&&z.clk;if(!c||!c.start)return;el.textContent=clkFmt(Date.now()-c.start-clkPauseMs(c,Date.now()))}catch(e){}},1000);
 function clkAct(a,v){const id=S.st,z=DB.zeit[id]||(DB.zeit[id]={e:{}});z.e=z.e||{};const now=clkNow();
@@ -5466,14 +5470,17 @@ function clkAct(a,v){const id=S.st,z=DB.zeit[id]||(DB.zeit[id]={e:{}});z.e=z.e||
  if(a==='stop'){const o=(c.pz||[]).find(x=>!x.b);if(o)o.b=now;
   const k=dk(new Date(c.start)),pa=Math.round(clkPauseMs(c,now)/60000/5)*5,rb=t=>{const d=new Date(t);let m=Math.round((d.getHours()*60+d.getMinutes())/5)*5;return p2(Math.floor(m/60)%24)+':'+p2(m%60)};
   const ent={st:c.st,b:rb(c.start),e:rb(now),pa};
-  if(now-c.start<5*60000){delete z.clk;save();render();toast('Unter 5 Minuten – nicht eingetragen');return}
-  delete z.clk;save();
-  // zum Prüfen und Abschicken anzeigen (Mathis 31.12.)
-  if(z.e[k])S.mf={k,st:ent.st,b:z.e[k].b<ent.b?z.e[k].b:ent.b,e:ent.e,pa:(+z.e[k].pa||0)+pa,orig:k,fromClk:1};
-  else S.mf={k,st:ent.st,b:ent.b,e:ent.e,pa:ent.pa,orig:null,fromClk:1};
+  delete z.clk;
+  // zum Prüfen und Abschicken anzeigen (Mathis 31.12.) – bleibt gespeichert, bis abgeschickt oder verworfen
+  if(z.e[k])z.clkDone={k,st:ent.st,b:z.e[k].b<ent.b?z.e[k].b:ent.b,e:ent.e,pa:(+z.e[k].pa||0)+pa,orig:k};
+  else z.clkDone={k,st:ent.st,b:ent.b,e:ent.e,pa:ent.pa,orig:null};
+  save();S.mf=Object.assign({},z.clkDone,{fromClk:1});
+  if(S.nv!=='std'&&!(S.mev&&S.msub==='stunden')){S.nv='std';S.mev=null;S.msub=null}
   render();window.scrollTo(0,0);return}
 }
-function maPlaces(k){const mine=new Set(myEvs()),B=STANDS.filter(s=>mine.has(s.id)),L=B.filter(s=>{const p=periodOf(s.id);return p&&p.from<=k&&k<=p.to});return L.length?L:B}
+function maPlaces(k){const mine=new Set(myEvs()),B=STANDS.filter(s=>mine.has(s.id)),L=B.filter(s=>{const p=periodOf(s.id);return p&&p.from<=k&&k<=p.to});if(L.length)return L;if(B.length)return B;
+ // noch nirgends fest eingeteilt (z. B. Probetag): Events mit fester Zusage um den Tag herum + Lager/Vorbereitung
+ const E=((DB.events&&DB.events.list)||[]).filter(e=>typeof pubOn==='function'&&pubOn(e)&&e.from&&addD(e.from,-7)<=k&&k<=addD(e.to||e.from,1)).map(e=>({id:e.id,n:e.n}));return E.concat([{id:'lager',n:'Lager / Vorbereitung'}])}
 /* Uhrzeiten nur in Viertelstunden (Liste beginnt um 06:00, damit Schichten bis nach Mitternacht am Stück stehen) */
 const QT=Array.from({length:96},(_,i)=>{const m=(i*15+360)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')});
 function tsel(at,v){v=String(v||'');const ok=/^\d\d:\d\d$/.test(v),L=ok&&!QT.includes(v)?QT.concat(v).sort((a,b)=>mins('06:00',a)-mins('06:00',b)):QT;return`<select class="tq" ${at}>${ok?'':'<option value="" selected disabled>–:–</option>'}${L.map(x=>`<option value="${x}"${x===v?' selected':''}>${x}</option>`).join('')}</select>`}
@@ -5899,7 +5906,7 @@ app.addEventListener('click',ev=>{
   case'mfym':{const[y,m]=(S.mym||todayK().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+(+v),1);S.mym=d.getFullYear()+'-'+p2(d.getMonth()+1);render();break}
   case'mfsave':{const F=S.mf,id=S.st;if(!F)break;if(!F.k){toast('Bitte Datum wählen');break}if(!stdEditable(F.k)||(F.orig&&!stdEditable(F.orig))){toast('Eintragen und Ändern geht nur bis '+STD_DAYS+' Tage zurück – bitte Mathis oder Flo Bescheid geben');break}if(F.k>todayK()){toast('Das Datum liegt in der Zukunft');break}if(!F.st){toast('Bitte auswählen, wo du warst');break}if(!F.b||!F.e||hoursOf(F.b,F.e,F.pa)<=0){toast('Bitte Beginn, Ende und Pause prüfen');break}
    const z=DB.zeit[id]||(DB.zeit[id]={e:{}});z.e=z.e||{};if(z.e[F.k]&&F.orig!==F.k){toast('Für diesen Tag gibt es schon einen Eintrag – unten antippen zum Ändern');break}
-   if(F.orig&&F.orig!==F.k)delete z.e[F.orig];const fc=!!F.fromClk;z.e[F.k]=Object.assign({st:F.st,b:F.b,e:F.e,pa:+F.pa||0,ts:Date.now()},fc?{clk:1}:{});save();S.mf=maForm(todayK(),z.e);S.mym=F.k.slice(0,7);window.scrollTo(0,0);toast(fc?'Schicht abgeschickt ✓':'Gespeichert ✓');break}
+   if(F.orig&&F.orig!==F.k)delete z.e[F.orig];const fc=!!F.fromClk;if(fc)delete z.clkDone;z.e[F.k]=Object.assign({st:F.st,b:F.b,e:F.e,pa:+F.pa||0,ts:Date.now()},fc?{clk:1}:{});save();S.mf=maForm(todayK(),z.e);S.mym=F.k.slice(0,7);window.scrollTo(0,0);toast(fc?'Schicht abgeschickt ✓':'Gespeichert ✓');break}
   case'mfdel':{const F=S.mf,z=DB.zeit[S.st];if(F&&F.orig&&!stdEditable(F.orig)){toast('Diese Schicht ist abgeschlossen');break}if(!S.mdel||Date.now()-S.mdel>3000){S.mdel=Date.now();toast('Zum Löschen nochmal tippen');break}if(F&&F.orig&&z&&z.e){delete z.e[F.orig];save()}S.mf=null;toast('Eintrag gelöscht');break}
   case'tmopen':S.tm=v?{n:v}:{isNew:1};S.tmd=v?null:{n:'',st:'',art:''};S.tmym=null;render();window.scrollTo(0,0);break;
   case'tmclose':S.tm=null;S.tmd=null;S.inv=null;S.ad=null;render();window.scrollTo(0,0);break;
