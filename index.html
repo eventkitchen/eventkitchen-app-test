@@ -1082,7 +1082,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231300000';
+const BUILD='20261231301000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2235,6 +2235,10 @@ function vDsGate(){const f=String(S.maName||(AUTH&&AUTH.nm)||'').split(' ')[0];
  <div class="pgs dsl"><div><i>🔒</i><span><b>Datenschutz</b><br><small>Wir nutzen deine Daten nur für Einsatzplanung, Lohn und Anmeldung beim Steuerbüro.</small></span></div><div><i>💬</i><span><b>Regeln für App & Chat</b><br><small>Respektvoll bleiben, keine Fotos von Gästen ohne Erlaubnis, Firmeninfos bleiben intern.</small></span></div></div>
  <details class="dsd"><summary>Datenschutz-Hinweise ganz lesen</summary><div class="hrtxt">${TXT_DS}</div></details>
  <details class="dsd"><summary>Regeln für App & Chat ganz lesen</summary><div class="hrtxt">${TXT_REG}</div></details>
+ <div class="pgs dsl" style="margin:14px 0 0"><div><i>📸</i><span><b>Fotos & Videos (freiwillig)</b><br><small>Darfst du auf Fotos zu sehen sein? Du kannst das jederzeit unter „Alle Unterlagen“ ändern.</small></span></div></div>
+ <label class="remx" style="margin:10px 0 4px"><input type="checkbox" data-dsfi ${S.dsfi?'checked':''}><span class="sw"></span><span class="t">Intern<small>Team-Chat und Fotoalbum der App</small></span></label>
+ <label class="remx" style="margin:4px 0 4px"><input type="checkbox" data-dsfp ${S.dsfp?'checked':''}><span class="sw"></span><span class="t">Öffentlich<small>Unser Instagram und unsere Website</small></span></label>
+ <details class="dsd"><summary>Mehr zu Fotos & Videos</summary><div class="hrtxt">${TXT_FOTO}</div></details>
  <label class="remx" style="margin:18px 0"><input type="checkbox" data-dsok ${S.dsok?'checked':''}><span class="sw"></span><span class="t">Gelesen und einverstanden<small>Datenschutz-Hinweise und Regeln für App & Chat</small></span></label>
  <button class="btn" data-act="dsaccept" ${S.dsok?'':'disabled'}>Los geht's</button>
  <button class="tx" data-act="logout" style="margin-top:18px;color:var(--mute);font-size:15px">Abmelden</button></div>`}
@@ -2522,17 +2526,17 @@ function hrCard(){
 function vHrScreen(){
  hrLoadMe();const me=HR.me,v=S.hrv||'';
  const back=`<button class="ib" data-act="${v?'hrback':'hrclose'}" aria-label="zurück">${ui.back}</button>`;
- const title={lohn:'Lohnabrechnungen',form:'Personalfragebogen',ds:'Datenschutz',regeln:'App-Regeln',foto:'Fotos',rv:'Rentenversicherung'}[v]||'Deine Unterlagen';
+ const title={ds:'Datenschutz & Fotos',lohn:'Lohnabrechnungen',form:'Personalfragebogen',ds:'Datenschutz',regeln:'App-Regeln',foto:'Fotos',rv:'Rentenversicherung'}[v]||'Deine Unterlagen';
  if(!me)return top(title,'',back)+`<main><div class="wrap"><div class="empty"><p>wird geladen …</p></div></div></main>`;
- const body=v==='lohn'?vHrLohn(me):v==='form'?vHrForm(me):v==='ds'?vHrText('ds',TXT_DS,'Gelesen'):v==='regeln'?vHrText('regeln',TXT_REG,'Gelesen und einverstanden'):v==='foto'?vHrFoto(me):v==='rv'?vHrRv(me):vHrHome(me);
+ const body=v==='lohn'?vHrLohn(me):v==='form'?vHrForm(me):v==='ds'?vHrText('ds',TXT_DS,'Gelesen')+'<div class="grp"><span>Fotos & Videos</span><span>freiwillig</span></div>'+vHrFoto(me):v==='regeln'?vHrText('regeln',TXT_REG,'Gelesen und einverstanden'):v==='foto'?vHrFoto(me):v==='rv'?vHrRv(me):vHrHome(me);
  return top(title,'',back)+`<main><div class="wrap">${body}</div></main>`;
 }
 function vHrHome(me){
- const st=hrSteps(me),L=me.docs.filter(d=>d.kind!=='beleg'&&d.kind!=='lohn'),LO=me.docs.filter(d=>d.kind==='lohn'),B=me.docs.filter(d=>d.kind==='beleg');
+ const st=hrSteps(me).filter(x=>x[0]!=='foto').map(x=>x[0]==='ds'?[x[0],'Datenschutz & Fotos',x[2],x[3]]:x),L=me.docs.filter(d=>d.kind!=='beleg'&&d.kind!=='lohn'),LO=me.docs.filter(d=>d.kind==='lohn'),B=me.docs.filter(d=>d.kind==='beleg');
  const EMO={form:'📝',ds:'🔒',regeln:'💬',foto:'📸',rv:'🛡️'},done=st.filter(x=>x[3]).length;
  const docRow=(d,emo)=>`<button class="dlr" data-act="hrdoc" data-v="${d.id}"><span class="dle">${emo}</span><span class="dlt"><b>${esc(d.title||(d.kind==='lohn'?'Lohnabrechnung':d.kind==='vertrag'?'Arbeitsvertrag':'Dokument'))}</b><small>${esc(d.month?MONS[+d.month.slice(5)-1]+' '+d.month.slice(0,4):dShortTs(d.created_at))}${!d.seen_at&&d.kind!=='beleg'?' · neu':''}</small></span><span class="dlo">Öffnen</span></button>`;
  return `<div class="dcc" style="margin-top:14px"><span class="dcbg">📂</span><h3>Deine Unterlagen</h3><div class="jm">${done} von ${st.length} erledigt · das sehen nur Mathis und Flo.</div><div class="dcbar"><i style="width:${Math.round(done/st.length*100)}%"></i></div>
- <div class="dcg">${st.map(([k,l,sub,ok])=>`<button class="dct ${ok?'done':'todo'}" data-act="hrv" data-v="${k}"><span class="dce">${EMO[k]||'📄'}</span><b>${esc(l.replace(' (freiwillig)','').replace(' (Minijob)','').replace('Personalfragebogen','Personal\u00ADfragebogen').replace('Rentenversicherung','Renten\u00ADversicherung').replace('Datenschutz-Hinweise','Daten\u00ADschutz'))}</b><small>${ok?'✓ ':''}${esc(sub)}</small></button>`).join('')}</div></div>
+ <div class="dcg">${st.map(([k,l,sub,ok])=>`<button class="dct ${ok?'done':'todo'}" data-act="hrv" data-v="${k}"><span class="dce">${EMO[k]||'📄'}</span><b>${esc(l.replace(' (freiwillig)','').replace(' (Minijob)','').replace('Personalfragebogen','Personal\u00ADfragebogen').replace('Rentenversicherung','Renten\u00ADversicherung').replace('Datenschutz & Fotos','Daten\u00ADschutz & Fotos'))}</b><small>${ok?'✓ ':''}${esc(sub)}</small></button>`).join('')}</div></div>
  <div class="grp"><span>Arbeitsvertrag & Dokumente</span></div>
  ${L.length?L.map(d=>docRow(d,d.kind==='vertrag'?'✍️':'📄')).join(''):'<div class="dlr dlx"><span class="dle">🔒</span><span class="dlt"><b>Arbeitsvertrag</b><small>kommt, sobald deine Einsätze feststehen</small></span></div>'}
  <div class="grp"><span>Lohnabrechnungen</span><span>${LO.length||''}</span></div>
@@ -3936,7 +3940,7 @@ app.addEventListener('click',ev=>{
   case'stdclose':S.mev=null;S.msub=null;S.stdHome=0;render();window.scrollTo(0,0);break;
   case'lohnopen':S.hr=1;S.hrv='lohn';S.hrFrom='home';hrLoadMe(true);render();window.scrollTo(0,0);break;
   case'hrform':S.hrFrom='home';S.hr=1;S.hrv='form';hrLoadMe(true);render();window.scrollTo(0,0);break;
-  case'dsaccept':{if(!S.dsok)break;t.disabled=true;(async()=>{try{for(const k of ['ds','regeln'])await api('/rest/v1/hr_consents',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind:k,version:HRV[k],given:true})});await hrLoadMe(true);toast('Danke!');render();window.scrollTo(0,0)}catch(e){toast('Ging gerade nicht – bitte nochmal');t.disabled=false}})();break}
+  case'dsaccept':{if(!S.dsok)break;t.disabled=true;(async()=>{try{for(const k of ['ds','regeln'])await api('/rest/v1/hr_consents',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind:k,version:HRV[k],given:true})});for(const[k,g]of[['foto_int',!!S.dsfi],['foto_pub',!!S.dsfp]])await api('/rest/v1/hr_consents',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind:k,version:HRV.foto,given:g})});await hrLoadMe(true);toast('Danke!');render();window.scrollTo(0,0)}catch(e){toast('Ging gerade nicht – bitte nochmal');t.disabled=false}})();break}
   case'mvja':mvDecide(v,'ja');break;case'mvnein':mvDecide(v,'nein');break;
   case'cldclose':S.tab='';CL.home=false;render();window.scrollTo(0,0);break;
   case'pushgate':enablePush();break;case'pushre':render();break;
@@ -6038,6 +6042,8 @@ app.addEventListener('change',ev=>{const t=ev.target;
  if(t.dataset.prevk){render();return}
  if(t.dataset.zimg&&t.files&&t.files[0]){const n=t.dataset.zimg,k=zslug(n);readImg(t.files[0],1400,.7,url=>{DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},(DB.zert||{})[k]||{},{n,img:url,ts:Date.now()})});save();toast('Nachweis gespeichert')});return}
  if(t.dataset.dsok!==undefined){S.dsok=t.checked;render();return}
+ if(t.dataset.dsfi!==undefined){S.dsfi=t.checked;return}
+ if(t.dataset.dsfp!==undefined){S.dsfp=t.checked;return}
  if(t.dataset.zimgself&&t.files&&t.files[0]){const k=myZk();if(!k){toast('Kein Nachweis-Platz – bitte Mathis Bescheid geben');return}readImg(t.files[0],1400,.7,url=>{DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},(DB.zert||{})[k]||{},{n:S.maName||'',img:url,ts:Date.now(),self:1})});save();toast('Nachweis gespeichert – bitte noch das Datum eintragen')});return}
  if(t.dataset.zdself){const k=myZk();if(DB.zert&&DB.zert[k]){DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},DB.zert[k],{d:t.value||null})});save();toast('Datum gespeichert')}return}
  if(t.dataset.zd!==undefined){const k=zslug(t.dataset.zd);if(DB.zert&&DB.zert[k]){DB.zert=Object.assign({},DB.zert,{[k]:Object.assign({},DB.zert[k],{d:t.value||null})});save();toast('Datum gespeichert')}return}
