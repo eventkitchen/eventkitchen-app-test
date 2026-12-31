@@ -1082,7 +1082,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231301000';
+const BUILD='20261231303500';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2245,12 +2245,12 @@ function vDsGate(){const f=String(S.maName||(AUTH&&AUTH.nm)||'').split(' ')[0];
 
 function staffCards(noChat){
  if(!jbStaff())return'';jobsLoad();myPdLoad();
- let h=(typeof docsCard==='function'?docsCard():'')+(typeof lohnCard==='function'?lohnCard():'');
+ let h='';
  if(JB.mypd)h+=`<div class="box" style="padding:12px 14px;margin-top:14px"><div class="wl" style="padding:0 0 10px">${icon('alert',28)}<span class="t">Sind deine Angaben noch aktuell?<span>Mathis und Flo möchten dich ${JB.mypd.ctx?esc(JB.mypd.ctx.replace(/^Anmeldung\s+/i,'für '))+' ':''}anmelden – bitte kurz bestätigen.</span></span></div><button class="btn" data-act="pdopen">Jetzt prüfen</button></div>`;
  const J=JB.jobs||[];
  if(J.length){const mine=J.filter(j=>j.mine&&j.mine.status!=='zurueck'),acc=J.filter(j=>j.mine&&j.mine.status==='angenommen'),ys=[...new Set(J.map(j=>j.yr))].sort();
   h+=`<div class="grp"><span>Mitarbeiter gesucht</span><span>${ys.join(', ')}</span></div><button class="jobc" data-act="jobsopen" style="--jc:#e8590c"><span class="je">🎶</span><h3>${J.length} ${J.length===1?'Event sucht':'Events suchen'} dich!</h3><div class="jm">${acc.length?'Bei '+acc.length+' bist du schon dabei · ':''}${mine.length?'Beworben für '+mine.length:'Noch keine Bewerbung von dir'}</div><div class="jr"><span class="jt">${J.slice(0,3).map(j=>`<span>${esc(j.n||'Event')}</span>`).join('')}</span><span class="jb">Ansehen</span></div></button>`}
- return(!noChat&&typeof chatCard==='function'?chatCard():'')+h+(typeof wkCard==='function'?wkCard():'');
+ return(!noChat&&typeof chatCard==='function'?chatCard():'')+h+(typeof lohnCard==='function'?lohnCard():'')+(typeof docsCard==='function'?docsCard():'')+(typeof wkCard==='function'?wkCard():'');
 }
 
 /* ---------- Mitarbeiter: Events & Bewerbung ---------- */
@@ -2533,17 +2533,21 @@ function vHrScreen(){
 }
 function vHrHome(me){
  const st=hrSteps(me).filter(x=>x[0]!=='foto').map(x=>x[0]==='ds'?[x[0],'Datenschutz & Fotos',x[2],x[3]]:x),L=me.docs.filter(d=>d.kind!=='beleg'&&d.kind!=='lohn'),LO=me.docs.filter(d=>d.kind==='lohn'),B=me.docs.filter(d=>d.kind==='beleg');
- const EMO={form:'📝',ds:'🔒',regeln:'💬',foto:'📸',rv:'🛡️'},done=st.filter(x=>x[3]).length;
+ const EMO={form:'📝',ds:'🔒',regeln:'💬',foto:'📸',rv:'🛡️'};
+ // Hygiene-Nachweis und Schul-/Studienbescheinigung direkt oben (Mathis 31.12.)
+ const zz=(DB.zert||{})[myZk()],zOk=!!(zz&&zz.img),lage=String(((me.form||{}).data||{}).lage||''),stud=!lage||/schüler|student|studienbewerber|schulentlassen/i.test(lage),bOk=B.length>0;
+ const up=[['hyg','🧼','Hygiene\u00ADnachweis',zOk?(zz.d?'Belehrung '+dShortTs(zz.d):'hochgeladen'):'Foto hochladen',zOk,'<input type="file" accept="image/*" data-zimgself="1" hidden>']];
+ if(stud)up.push(['bes','🎓','Schule / Studium',bOk?'Bescheinigung hochgeladen':lage?'Bescheinigung hochladen':'Bescheinigung – nur für Schüler & Studenten',bOk,'<input type="file" accept="image/*,application/pdf" data-hrbeleg="1" hidden>']);
+ const done=st.filter(x=>x[3]).length+up.filter(x=>x[4]).length,all=st.length+up.length;
  const docRow=(d,emo)=>`<button class="dlr" data-act="hrdoc" data-v="${d.id}"><span class="dle">${emo}</span><span class="dlt"><b>${esc(d.title||(d.kind==='lohn'?'Lohnabrechnung':d.kind==='vertrag'?'Arbeitsvertrag':'Dokument'))}</b><small>${esc(d.month?MONS[+d.month.slice(5)-1]+' '+d.month.slice(0,4):dShortTs(d.created_at))}${!d.seen_at&&d.kind!=='beleg'?' · neu':''}</small></span><span class="dlo">Öffnen</span></button>`;
- return `<div class="dcc" style="margin-top:14px"><span class="dcbg">📂</span><h3>Deine Unterlagen</h3><div class="jm">${done} von ${st.length} erledigt · das sehen nur Mathis und Flo.</div><div class="dcbar"><i style="width:${Math.round(done/st.length*100)}%"></i></div>
- <div class="dcg">${st.map(([k,l,sub,ok])=>`<button class="dct ${ok?'done':'todo'}" data-act="hrv" data-v="${k}"><span class="dce">${EMO[k]||'📄'}</span><b>${esc(l.replace(' (freiwillig)','').replace(' (Minijob)','').replace('Personalfragebogen','Personal\u00ADfragebogen').replace('Rentenversicherung','Renten\u00ADversicherung').replace('Datenschutz & Fotos','Daten\u00ADschutz & Fotos'))}</b><small>${ok?'✓ ':''}${esc(sub)}</small></button>`).join('')}</div></div>
+ return `<div class="dcc" style="margin-top:14px"><span class="dcbg">📂</span><h3>Deine Unterlagen</h3><div class="jm">${done} von ${all} erledigt · das sehen nur Mathis und Flo.</div><div class="dcbar"><i style="width:${Math.round(done/all*100)}%"></i></div>
+ <div class="dcg">${st.map(([k,l,sub,ok])=>`<button class="dct ${ok?'done':'todo'}" data-act="hrv" data-v="${k}"><span class="dce">${EMO[k]||'📄'}</span><b>${esc(l.replace(' (freiwillig)','').replace(' (Minijob)','').replace('Personalfragebogen','Personal\u00ADfragebogen').replace('Rentenversicherung','Renten\u00ADversicherung').replace('Datenschutz & Fotos','Daten\u00ADschutz & Fotos'))}</b><small>${ok?'✓ ':''}${esc(sub)}</small></button>`).join('')}${up.map(([k,e,l,sub,ok,inp])=>`<label class="dct ${ok?'done':'todo'}"><span class="dce">${e}</span><b>${esc(l)}</b><small>${ok?'✓ ':''}${esc(sub)}</small>${inp}</label>`).join('')}</div></div>
  <div class="grp"><span>Arbeitsvertrag & Dokumente</span></div>
  ${L.length?L.map(d=>docRow(d,d.kind==='vertrag'?'✍️':'📄')).join(''):'<div class="dlr dlx"><span class="dle">🔒</span><span class="dlt"><b>Arbeitsvertrag</b><small>kommt, sobald deine Einsätze feststehen</small></span></div>'}
  <div class="grp"><span>Lohnabrechnungen</span><span>${LO.length||''}</span></div>
  ${LO.length?LO.slice(0,3).map(d=>docRow(d,'💶')).join('')+(LO.length>3?`<button class="tx" data-act="hrv" data-v="lohn" style="display:block;margin:4px auto 10px;color:var(--em)">Alle ${LO.length} ansehen</button>`:''):'<div class="dlr dlx"><span class="dle">💶</span><span class="dlt"><b>Noch keine Abrechnung</b><small>Sie kommen jeden Monat hierher – du bekommst eine Mitteilung.</small></span></div>'}
- <div class="grp"><span>Deine Nachweise</span><span>z. B. Schul- oder Studienbescheinigung</span></div>
- ${B.map(d=>docRow(d,'🎓')).join('')}
- <label class="dlr dlup"><span class="dle">➕</span><span class="dlt"><b>Nachweis hochladen</b><small>Foto oder PDF</small></span><input type="file" accept="image/*,application/pdf" data-hrbeleg="1" hidden></label>
+ ${B.length?`<div class="grp"><span>Deine Nachweise</span></div>${B.map(d=>docRow(d,'🎓')).join('')}`:''}
+ <label class="dlr dlup"><span class="dle">➕</span><span class="dlt"><b>Weiteren Nachweis hochladen</b><small>Foto oder PDF, z. B. neue Bescheinigung</small></span><input type="file" accept="image/*,application/pdf" data-hrbeleg="1" hidden></label>
  <p class="meta">Den Arbeitsvertrag bekommst du zusätzlich auf Papier zum Unterschreiben – in der Gastronomie ist das Pflicht.</p>`;
 }
 function vHrLohn(me){
@@ -5749,9 +5753,9 @@ const TOUR_C=[
 const TOUR_M=[
  {go:'home',sel:'.clring',e:'✨',t:'Das ist Claudi',x:'Deine Hilfe in der App. Antippen und fragen – z. B. „Wo ist das Festival?“, „Wann muss ich da sein?“, „Wer arbeitet noch mit?“ oder „Was muss ich mitnehmen?“'},
  {go:'home',sel:'.clring',e:'💌',t:'Claudi gibt weiter',x:'Fehlt dir etwas oder hast du eine Idee? Schreib z. B. „Mir fehlt meine Lohnabrechnung“ oder „Idee: Die App sollte …“ – Claudi schickt es direkt an Mathis und Flo.'},
- {go:'home',sel:'.dcc',e:'📋',t:'Deine Unterlagen',x:'Bevor du arbeiten darfst, brauchen wir den Personalfragebogen und deinen Hygiene-Nachweis (Foto der Belehrung). Einfach antippen. Der Arbeitsvertrag erscheint hier, sobald deine Einsätze feststehen.'},
  {go:'home',sel:'[data-act="jobsopen"],.evc',e:'🎪',t:'Events & Bewerben',x:'Hier siehst du alle Events, bei denen wir fest dabei sind. Tippe eins an, wähl deine Tage – fertig beworben.'},
- {go:'home',sel:'.evc,.tabbar [data-v="home"]',e:'⏱️',t:'Deine Stunden',x:'In deinem Event trägst du nach jeder Schicht Beginn, Ende und Pause ein.'},
+ {go:'home',sel:'.dcc.lc',e:'⏱️',t:'Stunden & Lohn',x:'Mit der Stempeluhr startest du deine Schicht, drückst Pause und am Ende Stopp – die Stunden werden automatisch eingetragen. Hier findest du auch deine Lohnabrechnungen.'},
+ {go:'home',sel:'.dcc:not(.lc)',e:'📋',t:'Deine Unterlagen',x:'Bevor du arbeiten darfst, brauchen wir den Personalfragebogen und deinen Hygiene-Nachweis (Foto der Belehrung). Einfach antippen. Der Arbeitsvertrag erscheint hier, sobald deine Einsätze feststehen.'},
  {go:'chat',sel:'.tabbar [data-v="chat"]',e:'💬',t:'Chat',x:'Wie WhatsApp, nur für unser Team: Jedes Event hat einen eigenen Gruppenchat. Du kannst schreiben, Fotos und Sprachnachrichten schicken. Neue Nachrichten kommen als Mitteilung aufs Handy.'},
  {go:'chat',sel:'[data-act="chatnew"]',e:'✍️',t:'Neuer Chat',x:'Mit dem Plus schreibst du einer Person direkt – z. B. deinen Kollegen am Stand.',opt:1},
  {go:'insta',sel:'.tabbar [data-v="insta"]',e:'📸',t:'Instamaterial',x:'Für unseren Instagram-Kanal: Lade schöne Fotos und Videos vom Stand hoch – Pizza aus dem Ofen, volle Schlange, gute Stimmung. Die besten posten wir auf Instagram.'},
