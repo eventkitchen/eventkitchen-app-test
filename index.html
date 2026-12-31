@@ -1121,7 +1121,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231341000';
+const BUILD='20261231342000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -1746,7 +1746,7 @@ app.addEventListener('click',async ev=>{
 });
 app.addEventListener('change',async ev=>{const lg=ev.target.closest&&ev.target.closest('[data-evlogo]');if(lg){const f=lg.files&&lg.files[0],id=lg.dataset.evlogo;if(!f||!id)return;
  try{const bm=await createImageBitmap(f),z=256,c=document.createElement('canvas');c.width=c.height=z;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,z,z);const k=Math.min(z/bm.width,z/bm.height);g.drawImage(bm,(z-bm.width*k)/2,(z-bm.height*k)/2,bm.width*k,bm.height*k);
-  if(!DB.logos)DB.logos={};DB.logos[id]={d:c.toDataURL('image/jpeg',.86),m:1,v:Date.now()};save();render();toast('Logo gespeichert')}catch(e){toast('Bild ließ sich nicht lesen')}return}
+  if(!DB.logos)DB.logos={};DB.logos[id]=Object.assign({},DB.logos[id]||{},{d:c.toDataURL('image/jpeg',.86),m:1,v:Date.now()});save();render();toast('Logo gespeichert')}catch(e){toast('Bild ließ sich nicht lesen')}return}
 
  const t=ev.target;if(!t.dataset)return;
  if((t.dataset.cfile||t.dataset.csnap)&&t.files&&t.files[0]){const f=t.files[0],snap=!!t.dataset.csnap;t.value='';if(S.att){S.att=0;paintComposer()}sendFile(f,snap)}
@@ -2060,7 +2060,7 @@ function vYear(y){
  const byName=(a,b)=>String(a.n).localeCompare(b.n,'de');
  const nNew=bwList().filter(r=>r.status!=='gestrichen'&&r.status!=='beworben').length;
  const row=(e,right)=>{const d=e.from?new Date(+e.from.slice(0,4),+e.from.slice(5,7)-1,+e.from.slice(8,10)):null,B=((DB.evinfo||{})[e.id]||{}).bew||{};
-  return `<button class="act evr" style="--evc:${evColor(e.id)}" data-act="evopen" data-v="${esc(e.id)}">${evBg(e.id)}${evAv(e.id,42)}<span class="at"><b>${esc(e.n||'Event')}${B.offen?'<i class="evrd"></i>':''}</b><span>${esc([e.ort,right].filter(Boolean).join(' · '))}</span></span><span class="rt2">${statTag(statOf(e))}</span></button>`};
+  return `<button class="act evr" style="--evc:${evColor(e.id)}" data-act="evopen" data-v="${esc(e.id)}">${evCover(e.id)?`<span class="ecov" style="background-image:url('${esc(evCover(e.id))}')"></span>`:evBg(e.id)}${evAv(e.id,42)}<span class="at"><b>${esc(e.n||'Event')}${B.offen?'<i class="evrd"></i>':''}</b><span>${esc([e.ort,right].filter(Boolean).join(' · '))}</span></span><span class="rt2">${statTag(statOf(e))}</span></button>`};
  const ty=+todayK().slice(0,4);
  const top=`<div class="wrap"><div class="hero"><h2>Saison ${y}</h2><p>Zahl antippen = nur diese Events</p></div>
  ${evSeg()}
@@ -2345,7 +2345,7 @@ function vJobs(J){
  const emo=j=>{const t=(j.n||'').toLowerCase();return /weihnacht|advent|christkind|hafenweihnacht/.test(t)?'🎄':/festival|open ?air|rock|reggae|breeze|forest|leaves|sea you|liebe|szene|jam|pop|summer/.test(t)?'🎶':/stadtfest|kirmes|volksfest|mess|seehasen|rutenfest/.test(t)?'🎡':/street ?food|schlemmer/.test(t)?'🍕':'🔥'};
  const row=j=>{const d=j.from?new Date(+j.from.slice(0,4),+j.from.slice(5,7)-1,+j.from.slice(8,10)):null,n=+j.need||0,free=n?Math.max(0,n-(+j.taken||0)):null,mt=jobMineTag(j.mine);
   const tags=[j.from?(j.est?'ca. ':'')+rngShort(j.from,j.to):'Termin folgt',free!==null?(free?'noch '+free+' '+(free===1?'Platz':'Plätze')+' frei':'Plätze voll – Warteliste'):''].filter(Boolean);
-  return `<button class="jobc" style="--jc:${typeof evColor==='function'?evColor(j.id):'#e8590c'}" data-act="jobopen" data-v="${esc(j.id)}">${evBg(j.id)}${evLogoUrl(j.id)?`<span class="jlg">${evAv(j.id,44)}</span>`:`<span class="je">${emo(j)}</span>`}${d?`<span class="jd"><b>${d.getDate()}</b><small>${MONS[d.getMonth()].slice(0,3)}</small></span>`:'<span class="jd"><b>?</b><small>Termin</small></span>'}<h3>${esc(j.n||'Event')}</h3><div class="jm">${esc(j.ort||'')}</div>
+  return `<button class="jobc${evCover(j.id)?' hascov':''}" style="--jc:${typeof evColor==='function'?evColor(j.id):'#e8590c'}" data-act="jobopen" data-v="${esc(j.id)}">${evCover(j.id)?`<span class="jcov" style="background-image:url('${esc(evCover(j.id))}')"></span>`:evBg(j.id)}${evLogoUrl(j.id)?`<span class="jlg">${evAv(j.id,44)}</span>`:`<span class="je">${emo(j)}</span>`}${d?`<span class="jd"><b>${d.getDate()}</b><small>${MONS[d.getMonth()].slice(0,3)}</small></span>`:'<span class="jd"><b>?</b><small>Termin</small></span>'}<h3>${esc(j.n||'Event')}</h3><div class="jm">${esc(j.ort||'')}</div>
   <div class="jr"><span class="jt">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</span><span class="jb">${mt?'Ansehen':'Bewerben'}</span></div>${mt?`<div style="margin-top:8px">${mt}</div>`:''}</button>`};
  const nMine=J.filter(j=>j.mine&&j.mine.status!=='zurueck').length;
  return `<div class="wrap"><div class="jobhero"><h2>Sei dabei! 🔥</h2><p>${J.length} ${J.length===1?'Event sucht':'Events suchen'} Leute für unser Team. Tippe auf ein Event und bewirb dich – fertig. ${nMine?'Du hast dich schon für '+nMine+' beworben.':'Du entscheidest selbst, wann du kannst.'}</p></div>
@@ -3748,7 +3748,7 @@ function vEvHome(){
  const card=x=>{let badge='';
   if(mgr&&x.run&&SN[x.id]){const ab=abDone(x.id,tk),l=DB.lists[x.id],ol=l&&l.status==='freigegeben'?l.lines.filter(y=>!y.done).length:0;
    badge=[ol?`<span class="tag e">${ol} kaufen</span>`:'',openOn(x.id,new Date())&&new Date().getHours()>=18&&!ab?'<span class="tag w">Abschluss offen</span>':''].join('')}
-  return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="evopen" data-v="${esc(x.id)}">${evBg(x.id)}${evAv(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${x.e.ort?`<span>${esc(x.e.ort)}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${badge}</span>${chev}</button>`};
+  return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="evopen" data-v="${esc(x.id)}">${evCover(x.id)?`<span class="ecov" style="background-image:url('${esc(evCover(x.id))}')"></span>`:evBg(x.id)}${evAv(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${x.e.ort?`<span>${esc(x.e.ort)}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${badge}</span>${chev}</button>`};
  const mseen=+(lsg2('ek2-mseen')||0),board=boardFor(ids,mgr?1:0).slice(0,4);
  return `<div class="wrap"><div class="hero"><h2>Hallo ${esc(first)}</h2><p>${WDL[new Date().getDay()]}, ${new Date().getDate()}. ${MONS[new Date().getMonth()]}</p></div>
  ${claudiBtn()}
@@ -4394,6 +4394,7 @@ function evLogoUrl(id){if(!id||LOGO_NO.has(id))return'';const L=DB&&DB.logos&&DB
  const C=LOGO_C[id];if(C&&C.d&&(!L||String(L.v||'')===C.v))return C.d;
  if(DB&&DB.logos&&Object.keys(DB.logos).length&&!L)return'';
  return CFG.url+'/storage/v1/object/public/logos/'+encodeURIComponent(id)+(L&&L.v?'?v='+L.v:'')}
+function evCover(id){const L=DB&&DB.logos&&DB.logos[id];return L&&L.c&&/^https:\/\//.test(L.c)?L.c+(L.cv?'?v='+L.cv:''):''}
 function evBg(id){const u=evLogoUrl(id);if(u&&/^data:image\//.test(u)&&!LOGO_T[id]){LOGO_T[id]='-';setTimeout(()=>logoToneData(id,u),0)}return u?`<span class="evbg" style="background-image:url('${esc(u)}')"></span>`:''}
 function evInit(id){const n=String(stName(id)||'?').replace(/^(Weihnachtsmarkt|Festival|Open Air)\s+/i,'').replace(/[^\p{L}\p{N}\s:]/gu,' ').trim();const w=n.split(/[\s:]+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:n.slice(0,2)).toUpperCase()}
 function evAv(id,sz=32){const u=evLogoUrl(id),col=typeof evColor==='function'?evColor(id):'#888';
@@ -5665,7 +5666,7 @@ function vEvents(){
  acctLoad();
  const tk=todayK(),L=STANDS.map(s=>({s,p:periodOf(s.id),e:evOf(s.id)})),PP=S.people;
  const live=x=>!x.e||!x.e.stat||!isOff(x.e.stat),run=L.filter(x=>live(x)&&x.p&&x.p.from<=tk&&tk<=x.p.to),fut0=L.filter(x=>live(x)&&x.p&&x.p.from>tk).sort((a,b)=>a.p.from<b.p.from?-1:1),fut=fut0.filter(x=>x.p.from<=addD(tk,56)),past=L.filter(x=>x.p&&x.p.to<tk&&(!x.e||!x.e.stat||x.e.stat==='zugesagt')).sort((a,b)=>(a.p?a.p.to:'')<(b.p?b.p.to:'')?1:-1);
- const row=x=>`<button class="act evr" style="--evc:${evColor(x.s.id)}" data-act="evopen" data-v="${x.s.id}">${evBg(x.s.id)}${evAv(x.s.id,30)}<span class="at"><b>${esc(x.s.n)}</b><span>${esc([x.e&&x.e.ort,x.p?rangeTxt(x.p):'ohne Datum'].filter(Boolean).join(' · '))}</span></span><span class="rt2">${PP&&(!x.p||x.p.to>=tk)?(evTeam(x.s.id).length?`<span class="tag n">${evTeam(x.s.id).length} im Team</span>`:'<span class="tag e">Kein Team</span>'):''}${chev}</span></button>`;
+ const row=x=>`<button class="act evr" style="--evc:${evColor(x.s.id)}" data-act="evopen" data-v="${x.s.id}">${evCover(x.s.id)?`<span class="ecov" style="background-image:url('${esc(evCover(x.s.id))}')"></span>`:evBg(x.s.id)}${evAv(x.s.id,30)}<span class="at"><b>${esc(x.s.n)}</b><span>${esc([x.e&&x.e.ort,x.p?rangeTxt(x.p):'ohne Datum'].filter(Boolean).join(' · '))}</span></span><span class="rt2">${PP&&(!x.p||x.p.to>=tk)?(evTeam(x.s.id).length?`<span class="tag n">${evTeam(x.s.id).length} im Team</span>`:'<span class="tag e">Kein Team</span>'):''}${chev}</span></button>`;
  return `<div class="wrap"><div class="hero"><h2>Märkte &amp; Events</h2><p>Anlegen und ändern könnt nur ihr beide</p></div>
  ${typeof evSeg==='function'?evSeg():''}
  <button class="btn" style="margin-top:14px" data-act="evopen" data-v="">+ Event hinzufügen</button>
@@ -6316,6 +6317,16 @@ html .act.evr{position:relative;overflow:hidden;background:linear-gradient(100de
 html .act.evr .evbg{position:absolute;right:-20px;top:50%;width:110px;height:110px;margin-top:-55px;border-radius:50%;background-size:cover;background-position:center;opacity:.2;mix-blend-mode:multiply;pointer-events:none;-webkit-mask:radial-gradient(circle,#000 45%,transparent 72%);mask:radial-gradient(circle,#000 45%,transparent 72%)}
 html .act.evr>*:not(.evbg){position:relative}
 html .act.evr .evav{box-shadow:0 0 0 2px color-mix(in srgb,var(--evc,#888) 35%,transparent)}
+html .jobc .jcov{position:absolute;inset:0;background-size:cover;background-position:center;pointer-events:none}
+html .jobc.hascov .jcov::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12) 0%,color-mix(in srgb,var(--jc,#e8590c) 55%,transparent) 48%,color-mix(in srgb,var(--jc,#e8590c) 92%,#000 8%) 100%)}
+html .jobc.hascov{min-height:200px;display:flex;flex-direction:column;justify-content:flex-end;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+html .jobc.hascov .jd{position:absolute;left:16px;top:16px;background:rgba(255,255,255,.88);color:#222;text-shadow:none;backdrop-filter:blur(6px)}
+html .jobc.hascov .jd small{color:#555}html .jobc.hascov h3{margin-top:auto}
+html .jobc>*:not(.evbg):not(.jcov){position:relative}html .jobc.hascov .jd{position:absolute}html .jobc .jlg{position:absolute}
+html .ecov{position:absolute;right:0;top:0;bottom:0;width:62%;background-size:cover;background-position:center;pointer-events:none;-webkit-mask:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.55) 35%,#000 75%);mask:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.55) 35%,#000 75%);opacity:.9}
+html .evc .ecov,html .act.evr .ecov{border-radius:0 inherit inherit 0}
+html .evc>*:not(.ecov):not(.evbg),html .act.evr>*:not(.ecov):not(.evbg){position:relative}
+html .act.evr:has(.ecov) .tag,html .evc:has(.ecov) .tag{background:rgba(255,255,255,.9)}
 </style>
 </body>
 </html>
