@@ -1138,7 +1138,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20270101150000';
+const BUILD='20270101160000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -5135,13 +5135,13 @@ function ttsStop(){TTS.gen++;clearInterval(CL.vad);try{speechSynthesis.cancel()}
 function clSpeak(t,opt){opt=opt||{};CL.last=String(t||'');
  if(!TTS.ok&&!(NT.on&&NT.ready)){if(!TTS.warned){TTS.warned=1;toast('Dieses Gerät kann keine Sprachausgabe – die Antwort steht im Chat')}return}
  try{CL.sr&&CL.sr.abort()}catch(e){}CL.listening=false;
- let s=ttsText(t);const MAX=CL.home?380:600;if(s.length>MAX){s=s.slice(0,MAX).replace(/[^.!?]*$/,'')+' Den Rest siehst du im Chat.'}
+ let s=ttsText(t);const MAX=CL.voice?240:600;if(s.length>MAX){s=s.slice(0,MAX).replace(/[^.!?]*$/,'')+' Den Rest siehst du im Chat.'}
  const parts=ttsChunks(s);const g=++TTS.gen;
  let busy0=false;try{busy0=speechSynthesis.speaking||speechSynthesis.pending;if(busy0)speechSynthesis.cancel()}catch(e){}
  if(!parts.length)return;
  try{CL.stream&&CL.stream.getAudioTracks().forEach(x=>x.enabled=false)}catch(e){}
  cld('speak',(ttsVoice()||{}).name||'standard');
- CL.speaking=true;softRender();setTimeout(vadStart,150);
+ CL.speaking=true;softRender();setTimeout(()=>{if(g!==TTS.gen||!CL.speaking)return;try{CL.stream&&CL.stream.getAudioTracks().forEach(x=>x.enabled=true)}catch(e){}vadStart()},600);
  const v=ttsVoice(),rate=+(lsGet('ek2-ttsrate')||1);let i=0;
  const fin=()=>{if(g!==TTS.gen)return;CL.speaking=false;cld('speak_end');try{CL.stream&&CL.stream.getAudioTracks().forEach(x=>x.enabled=true)}catch(e){}if(opt.listen!==false&&CL.voice&&(S.tab==='claudi'||CL.home))setTimeout(()=>{if(g===TTS.gen&&!CL.speaking)clListen()},300);else softRender()};
  if(NT.on&&!NT.ready&&!NT.loading)ntLoad(0);
@@ -5161,7 +5161,7 @@ function vadStart(){
   CL.an.getByteTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++){const d=(buf[i]-128)/128;s+=d*d}const rms=Math.sqrt(s/buf.length);
   if(Date.now()-t0<700){base=Math.max(base,rms);return}
   const thr=Math.max(0.05,base*2.4);
-  if(rms>thr){if(++hot>=4){clearInterval(CL.vad);ttsStop();CL.voice=true;clListen()}}else{hot=Math.max(0,hot-1);base=Math.max(base*0.999,Math.min(rms,base*1.2))}
+  if(rms>thr){if(++hot>=5){clearInterval(CL.vad);cld('barge_in');ttsStop();CL.voice=true;clListen()}}else{hot=Math.max(0,hot-1);base=Math.max(base*0.999,Math.min(rms,base*1.2))}
  },60)}
 function clGreet(){const n=myFirst();const t=TTS.greeted?'Ja?':`Hallo${n?' '+n:''}, was kann ich für dich tun?`;TTS.greeted=true;return t}
 // Mikro nur einmal freigeben lassen: ein Mikrofon-Strom und EINE Spracherkennung für die ganze Sitzung wiederverwenden
