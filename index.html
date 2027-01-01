@@ -1123,7 +1123,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20261231215000';
+const BUILD='20270101013000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2646,7 +2646,7 @@ function vHrLohn(me){
  const LO=me.docs.filter(d=>d.kind==='lohn').sort((a,b)=>String(b.month||b.created_at).localeCompare(String(a.month||a.created_at)));
  return `<div class="dcc lc" style="margin-top:14px"><span class="dcbg">💶</span><h3>Lohnabrechnungen</h3><div class="jm">${LO.length?LO.length+' Abrechnung'+(LO.length>1?'en':'')+' · antippen zum Öffnen':'Sobald deine erste Abrechnung da ist, liegt sie hier – du bekommst eine Mitteilung.'}</div></div>
  ${LO.map(d=>`<button class="dlr lohn" data-act="hrdoc" data-v="${d.id}"><span class="dlm"><b>${d.month?esc(MONS[+d.month.slice(5)-1].slice(0,3)):'–'}</b><small>${d.month?d.month.slice(0,4):''}</small></span><span class="dlt"><b>${esc(d.month?MONS[+d.month.slice(5)-1]+' '+d.month.slice(0,4):'Lohnabrechnung')}</b><small>${esc(d.title||'Lohnabrechnung')}${!d.seen_at?' · neu':''}</small></span><span class="dlo">Öffnen</span></button>`).join('')}
- <p class="meta">Fragen zur Abrechnung? Schreib Mathis oder Flo im Chat.</p>`;
+ <p class="meta">Fragen zur Abrechnung? Schreib Claudi z. B. „Frage zur Lohnabrechnung Dezember“ – Mathis und Flo melden sich.</p>`;
 }
 const HRF_OPT={geschl:['männlich','weiblich','divers','unbestimmt'],famst:['ledig','verheiratet','eingetragene Lebenspartnerschaft','geschieden','verwitwet'],schwb:['nein','ja'],
  schule:['ohne Schulabschluss','Haupt-/Volksschule','Mittlere Reife','Abitur/Fachabitur'],ausb:['ohne Berufsausbildung','Berufsausbildung','Meister/Techniker','Bachelor','Diplom/Master/Staatsexamen','Promotion'],
@@ -3743,10 +3743,6 @@ function evCardInfo(id){
  return{p,e,st,cls,run};
 }
 function wxMini(id){try{const d=wxGet(id);if(!d)return'';const tk=todayK(),t=d.days.find(x=>x.k>=tk);if(!t)return'';const n=d.now&&t.k===tk?d.now:null;return `<b>${WXI[(n&&n.icon)||t.icon]||''} ${fmt(n&&n.t!=null?n.t:t.max,0)}°</b>`}catch(e){return''}}
-// Mitarbeiter-Start (Mathis 31.12.): statt Claudi der Stunden-Kreis, Mitte startet die Schicht
-function homeClock(){if(isChefV())return claudiBtn();const id=S.st||(AUTH&&AUTH.tm);if(!id||!DB.zeit)return '';const z=DB.zeit[id]||(DB.zeit[id]={e:{}});
- if(z.clkDone&&!z.clk)return `<button class="act" data-act="nv" data-v="std" style="margin:10px 0 14px"><span class="ic">✅</span><span class="t"><b>Schicht fertig</b><small>Unter Stunden kurz prüfen und abschicken</small></span></button>`;
- return clockCard(z,0,'').replace('>STEMPELUHR</textPath>','>STUNDEN</textPath>').replace('font-size="16" font-weight="700" letter-spacing="5"','font-size="19" font-weight="700" letter-spacing="7"')}
 function vEvHome(){
  const ids=evIdsFor(),tk=todayK(),I=ids.map(id=>({id,...evCardInfo(id)}));
  const run=I.filter(x=>x.run),next=I.filter(x=>!x.run&&x.cls!=='past').sort((a,b)=>a.p&&b.p?(a.p.from<b.p.from?-1:1):0),past=I.filter(x=>x.cls==='past');
@@ -3757,7 +3753,7 @@ function vEvHome(){
   return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="evopen" data-v="${esc(x.id)}">${evBg(x.id)}${evAv(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${x.e.ort?`<span>${esc(x.e.ort)}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${badge}</span>${chev}</button>`};
  const mseen=+(lsg2('ek2-mseen')||0),board=boardFor(ids,mgr?1:0).slice(0,4);
  return `<div class="wrap"><div class="hero"><h2>Hallo ${esc(first)}</h2><p>${WDL[new Date().getDay()]}, ${new Date().getDate()}. ${MONS[new Date().getMonth()]}</p></div>
- ${homeClock()}
+ ${claudiBtn()}
  ${typeof pushRow==='function'?pushRow():''}
  ${board.length?`<div class="grp"><span>Mitteilungen</span></div><div class="acts">${boardHTML(board,mgr?(DB.seen[S.st]||0):mseen,mgr?'':'mseen')}</div>`:''}
  <div class="grp"><span>${ids.length===1?'Dein Event':'Deine Events'}</span><span>antippen zum Öffnen</span></div>
@@ -4020,8 +4016,7 @@ function navMain(){
   return top('Event Kitchen','Chef-Zugang')+`<main>${vOverview()}</main>`+navBar2();
  }
  if(S.role==='stand'&&S.nv==='std'&&!S.asChef){S.st=AUTH&&AUTH.tm||S.st;return top('Stunden','')+`<main>${vStdTab()}</main>`+navBar2()}
- if(S.role==='stand'&&S.tab==='claudi'&&!S.asChef){S.tab=''}
- if(false)return top('Claudi','deine Hilfe',backTo('cldclose','Start'))+`<main>${vClaudi()}</main>`+navBar2();
+ if(S.role==='stand'&&S.tab==='claudi'&&!S.asChef)return top('Claudi','deine Hilfe',backTo('cldclose','Start'))+`<main>${vClaudi()}</main>`+navBar2();
  if(S.role==='stand'){
   if(S.asChef)return SN[S.st]?standView2()+navBar2():'';
   if(S.nv==='kal')return top('Kalender','')+`<main>${vKal()}</main>`+navBar2();
@@ -4029,7 +4024,6 @@ function navMain(){
   return standView2()+navBar2();
  }
  if(S.role==='ma'){
-  if(S.tab==='claudi'&&!isChefV())S.tab='';
   if(S.tab==='claudi')return top('Claudi','deine Hilfe',backTo('cldclose','Start'))+`<main>${vClaudi()}</main>`+navBar2();
   if(S.nv==='std')return top('Stunden','')+`<main>${vStdTab()}</main>`+navBar2();
   if(S.nv==='kal')return top('Kalender','')+`<main>${vKal()}</main>`+navBar2();
@@ -5995,7 +5989,8 @@ const TOUR_C=[
  {go:'mehr',sel:'.mhr .acts,.tabbar [data-v="mehr"]',e:'🧰',t:'Mehr',x:'Team, Schichtplaner, Instamaterial (Fotos und Videos fürs Instagram), Kalender, ToDo-Liste und Dateien.'},
  {go:'uebersicht',sel:'.clring',e:'🎉',t:'Geschafft!',x:'Zurück geht es immer mit dem Pfeil oben links. Und wenn du etwas suchst: Frag einfach Claudi.'}];
 const TOUR_M=[
- {go:'home',sel:'.clring',e:'⏱️',t:'Deine Stunden',x:'Drück in die Mitte, wenn deine Schicht beginnt. Pause und Stopp gehen hier auch – am Ende prüfst du die Schicht und schickst sie ab.'},
+ {go:'home',sel:'.clring',e:'✨',t:'Das ist Claudi',x:'Deine Hilfe in der App. Antippen und fragen – z. B. „Wo ist das Festival?“, „Wann muss ich da sein?“, „Wer arbeitet noch mit?“ oder „Was muss ich mitnehmen?“'},
+ {go:'home',sel:'.clring',e:'💌',t:'Claudi gibt weiter',x:'Fehlt dir etwas oder hast du eine Idee? Schreib z. B. „Mir fehlt meine Lohnabrechnung“ oder „Idee: Die App sollte …“ – Claudi schickt es direkt an Mathis und Flo.'},
  {go:'home',sel:'[data-act="jobsopen"],.evc',e:'🎪',t:'Events & Bewerben',x:'Hier siehst du die Events der Saison – fest zugesagte und noch unsichere. Tippe eins an und bewirb dich fürs ganze Event.'},
  {go:'std',sel:'.skring,.tabbar [data-v="std"]',e:'⏱️',t:'Stunden',x:'Unten auf „Stunden“: Mit der Stempeluhr startest du deine Schicht, drückst Pause und am Ende Stopp – die Schicht trägt die App selbst ein. Lohnabrechnungen findest du unter „Unterlagen“.'},
  {go:'home',sel:'.dcc:not(.lc):not(.insc),.tabbar [data-v="doc"]',e:'📋',t:'Deine Unterlagen',x:'Unten unter „Unterlagen“ findest du alles: Fragebogen, Hygiene-Nachweis, Vertrag und Lohnabrechnungen. Bevor du arbeiten darfst, brauchen wir den Personalfragebogen und deinen Hygiene-Nachweis (Foto der Belehrung). Einfach antippen. Der Arbeitsvertrag erscheint hier, sobald deine Einsätze feststehen.'},
@@ -6003,7 +5998,7 @@ const TOUR_M=[
  {go:'chat',sel:'[data-act="chatnew"]',e:'✍️',t:'Neuer Chat',x:'Mit dem Plus schreibst du einer Person direkt – z. B. deinen Kollegen am Stand.',opt:1},
  {go:'home',sel:'.insc',e:'📸',t:'Instamaterial',x:'Für unseren Instagram-Kanal: Lade schöne Fotos und Videos vom Stand hoch – Pizza aus dem Ofen, volle Schlange, gute Stimmung. Sie kommen direkt bei Mathis und Flo an, die besten posten wir.',opt:1},
  {go:'kal',sel:'.tabbar [data-v="kal"]',e:'🗓️',t:'Kalender',x:'Alle deine Termine – auch im Handy-Kalender abonnierbar.'},
- {go:'home',sel:'.clring',e:'🎉',t:'Geschafft!',x:'Fragen? Schreib Mathis oder Flo im Chat. Zurück geht es immer mit dem Pfeil oben links.'}];
+ {go:'home',sel:'.clring',e:'🎉',t:'Geschafft!',x:'Wenn du etwas suchst: frag einfach Claudi. Zurück geht es immer mit dem Pfeil oben links.'}];
 const tourSteps=()=>isChefV()?TOUR_C:TOUR_M;
 function tourGo(i){const L=tourSteps();S.tourOffer=0;S.tourTop=false;S.tourScr=null;if(i<0)i=0;if(i>=L.length){tourEnd();return}S.tourDir=(S.tour==null||i>S.tour)?1:-1;S.tour=i;const st=L[i];if(st.go&&(navCur()!==st.go||S.tab==='claudi'))navGo(st.go);else render()}
 function tourEnd(){S.tour=null;S.tourOffer=0;lsSet('ek2-tour:'+((AUTH&&AUTH.uid)||''),'1');render()}
@@ -6127,7 +6122,7 @@ app.addEventListener('click',ev=>{
   case'plango':{const[k,id]=String(v).split('|');if(k==='todo'){pgAufg(id);break}if(k==='zahl'){S.pg={k:'zahl',id};render();window.scrollTo(0,0);break}if(k==='cal'){window.open('https://outlook.office.com/calendar/','_blank','noopener');break}
    if(k==='bw'){S.pg=null;S.chats=0;S.tab='events';S.ev=null;S.evy=+todayK().slice(0,4)+1;S.evnew=id;render();window.scrollTo(0,0);break}
    if(k==='ev'||k==='frist'){const e=evOf(id)||(isBase(id)?{id,n:SN[id].n,base:1,...(periodOf(id)||{})}:null);if(e){S.pg=null;S.chats=0;S.tab='events';S.ev=evDraft(e);S.evsub=k==='frist'?'bew':null;render();window.scrollTo(0,0)}}break}
-  case'cldopen':if(!isChefV()){navGo('std');break}CL.home=false;S.chats=0;S.tab='claudi';S.pg=null;render();clScroll();break;
+  case'cldopen':CL.home=false;S.chats=0;S.tab='claudi';S.pg=null;render();clScroll();break;
   case'cldvoice':ttsUnlock();vadPrime();if(NT.on&&!NT.ready)ntLoad(0);if(CL.speaking){ttsStop();CL.voice=true;CL.home=true;clListen();break}if(CL.home&&CL.voice){CL.voice=false;CL.home=false;try{CL.sr&&CL.sr.stop()}catch(e){}ttsStop();CL.speaking=false;render();break}CL.voice=true;CL.home=true;CL.hi=TTS.greeted?'':clGreet().replace(/, was kann ich für dich tun\?/,'');TTS.greeted=true;render();clListen();break;
   case'clsug':if(/…$/.test(v)){CL.draft=v.replace(/…$/,'');render();const el=document.querySelector('[data-cl]');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}}else clSend(v);break;
   case'clsend':{const el=document.querySelector('[data-cl]');clSend(el?el.value:CL.draft);break}
