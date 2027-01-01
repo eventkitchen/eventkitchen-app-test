@@ -987,7 +987,7 @@ async function gateCheck(code,setup){
 }
 function vGate(){
  return pwHead('Event Kitchen')+`<p class="meta" style="margin:0 0 16px;font-size:15px">Diese App ist nur für unser Team. Bitte öffne den Einladungslink aus deiner Nachricht.</p>${S.busy?'<p class="meta">Prüfe …</p>':S.lerr?`<p class="meta" style="color:var(--red)">${esc(S.lerr)}</p>`:''}
- <form data-form="gate" novalidate><label class="fld"><span>Oder Einladungscode eingeben</span><input data-lf="gcode" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX" style="text-align:center;letter-spacing:.15em;font-size:20px"></label><button class="btn" type="submit">Weiter</button></form></div></div>`;
+ <form data-form="gate" novalidate><label class="fld"><span>Oder Einladungscode eingeben</span><input data-lf="gcode" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX" style="text-align:center;letter-spacing:.15em;font-size:20px"></label><button class="btn" type="submit">Weiter</button></form><button class="btn ghost" data-act="gatelogin" style="margin-top:12px">Ich habe schon einen Zugang – anmelden</button></div></div>`;
 }
 /* Hooks der Oberfläche (Vorschau-Fassungen stehen in index.html) */
 function canPlan2(ev){return S.role==='chef'||(S.role==='stand'&&mgrEvs2().includes(ev))}
@@ -1123,7 +1123,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20270101013000';
+const BUILD='20270101140000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -6128,6 +6128,7 @@ app.addEventListener('click',ev=>{
   case'clsend':{const el=document.querySelector('[data-cl]');clSend(el?el.value:CL.draft);break}
   case'ntonoff':vadPrime();NT.on=!NT.on;lsSet('ek2-neural',NT.on?'1':'0');if(NT.on)ntLoad(1).then(()=>{if(NT.ready)clSpeak('Hallo, ich bin jetzt die neue Stimme. Besser?',{listen:false})});else ttsStop();render();break;
   case'ntvoice':vadPrime();if(NT.voice!==v){NT.voice=v;lsSet('ek2-nvoice',v);NT.ready=false}NT.on=true;lsSet('ek2-neural','1');ntLoad(1).then(()=>{if(NT.ready)clSpeak('Hallo, so klinge ich. Passt das?',{listen:false})});render();break;
+  case'gatelogin':lsSet('ek2-gate',{login:1,at:Date.now()});S.auth=null;S.lerr='';render();break;
   case'clvoicesel':ttsUnlock();lsSet('ek2-voice',v);TTS.v=null;clSpeak('Hallo, so klinge ich. Passt das?',{listen:false});render();break;
   case'clrate':ttsUnlock();lsSet('ek2-ttsrate',+v);clSpeak('So schnell spreche ich jetzt.',{listen:false});render();break;
   case'clmic':ttsUnlock();vadPrime();if(CL.speaking)ttsStop();clListen();break;
