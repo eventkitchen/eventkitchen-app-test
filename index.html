@@ -569,6 +569,21 @@ details summary{list-style:none}details summary::-webkit-details-marker{display:
 .evrk{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal!important;color:light-dark(#3A3A3C,#D1D1D6)!important;margin-top:4px}.evrd{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:middle}
 .ysb{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;border-radius:16px;background:none;color:inherit;transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s}.ysb:active{transform:scale(.94)}.ysb.on{background:light-dark(rgba(232,80,40,.12),rgba(232,80,40,.22))}.ysb b{font-size:26px}.ysb span{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);text-align:center;line-height:1.2}
 .evtl{display:flex;gap:16px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}.evtl:first-child{border-top:0}.evtl .t{display:flex;flex-direction:column;gap:6px;min-width:0}.evtl small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}.evdot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;margin-top:4px}
+
+/* Mac/PC: ganze Breite nutzen, Leiste links (Mathis 01.01.2027) */
+@media (min-width:1000px){
+ body:has(nav.tabbar){padding-left:108px}
+ .wrap{max-width:1240px}
+ .tabbar{top:0;bottom:0;right:auto;left:0;width:108px;border-top:0;border-right:.5px solid var(--sep);box-shadow:6px 0 24px light-dark(rgba(150,80,20,.05),rgba(0,0,0,.25));padding:calc(env(safe-area-inset-top,0px) + 16px) 0 16px;display:flex;flex-direction:column;justify-content:center}
+ .tabbar .wrap{grid-template-columns:1fr!important;grid-auto-rows:min-content;row-gap:14px;padding:0!important;max-width:none;width:100%}
+ .tabbar button{height:70px;font-size:12px;gap:4px}
+ .tabbar button svg{transform:scale(1.15)}
+ body:has(nav.tabbar) .foot,body:has(nav.tabbar) .clbar{left:108px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+ .ekdesk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;align-items:stretch}
+ .ekdesk-g>*{margin:0!important}
+ .cms{max-width:1000px;margin:0 auto}
+}
+@media (min-width:1400px){ .wrap{max-width:1360px} }
 </style>
 </head>
 <body>
@@ -1123,7 +1138,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20270101140000';
+const BUILD='20270101150000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3757,7 +3772,7 @@ function vEvHome(){
  ${typeof pushRow==='function'?pushRow():''}
  ${board.length?`<div class="grp"><span>Mitteilungen</span></div><div class="acts">${boardHTML(board,mgr?(DB.seen[S.st]||0):mseen,mgr?'':'mseen')}</div>`:''}
  <div class="grp"><span>${ids.length===1?'Dein Event':'Deine Events'}</span><span>antippen zum Öffnen</span></div>
- ${run.map(card).join('')}${next.map(card).join('')}
+ <div class="ekdesk-g">${run.map(card).join('')}${next.map(card).join('')}</div>
  ${!run.length&&!next.length?`<div class="box"><p class="meta" style="padding:12px 0;margin:0">${ids.length?'Gerade läuft keins deiner Events.':'Dir ist noch kein Event freigeschaltet. Bewirb dich unten auf ein Event oder frag Mathis oder Flo.'}</p></div>`:''}
  ${past.length?`<details style="margin-top:6px"><summary class="meta" style="cursor:pointer;margin:6px 4px">Vergangene Events (${past.length})</summary>${past.map(card).join('')}</details>`:''}
  ${typeof jbStaff==='function'?jobCardsOnly():''}
@@ -3827,9 +3842,9 @@ function chefEvCards(){
  const ids=[...new Set(actStands().map(s=>s.id).concat(evList().filter(e=>e&&e.from&&(typeof statOf!=='function'||statOf(e)==='zugesagt')&&e.from<=addD(tk,30)&&(e.to||e.from)>=tk).map(e=>e.id)))].filter(id=>SN[id]);
  const I=ids.map(id=>({id,...evCardInfo(id)})).sort((a,b)=>(b.run-a.run)||((a.p&&b.p&&a.p.from<b.p.from)?-1:1));
  const h=new Date().getHours();
- return `<div class="grp"><span>Events</span><span>antippen zum Öffnen</span></div>${I.map(x=>{const ld=typeof lastDay==='function'?lastDay(x.id):null,d=ld&&(DB.days[x.id]||{})[ld];
+ return `<div class="grp"><span>Events</span><span>antippen zum Öffnen</span></div><div class="ekdesk-g">${I.map(x=>{const ld=typeof lastDay==='function'?lastDay(x.id):null,d=ld&&(DB.days[x.id]||{})[ld];
   const ab=abDone(x.id,tk),tags=[x.run&&openOn(x.id,new Date())&&h>=18&&!ab?'<span class="tag w">Abschluss offen</span>':'',status(x.id).k==='w'?'<span class="tag e">Freigabe</span>':''].join('');
-  return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="asstand" data-v="${esc(x.id)}">${evBg(x.id)}${evLogoUrl(x.id)?evAv(x.id,40):icon(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${d?`<span>${esc(dkLabel(ld))}: ${eur(daySum(d))}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${tags}</span>${chev}</button>`}).join('')||'<div class="box"><p class="meta" style="padding:12px 0;margin:0">Gerade läuft kein Event. Neue Events legt ihr unter „Events“ an.</p></div>'}`;
+  return `<button class="evc ${x.cls}" style="--evc:${evColor(x.id)}" data-act="asstand" data-v="${esc(x.id)}">${evBg(x.id)}${evLogoUrl(x.id)?evAv(x.id,40):icon(x.id,40)}<span class="et"><b>${esc(stName(x.id))}</b><span>${x.st}${x.p?' · '+esc(rangeTxt(x.p)):''}</span>${d?`<span>${esc(dkLabel(ld))}: ${eur(daySum(d))}</span>`:''}</span><span class="ew">${x.run?wxMini(x.id):''}${tags}</span>${chev}</button>`}).join('')||'<div class="box"><p class="meta" style="padding:12px 0;margin:0">Gerade läuft kein Event. Neue Events legt ihr unter „Events“ an.</p></div>'}</div>`;
 }
 
 /* ---------- Manager / Chef im Event ---------- */
