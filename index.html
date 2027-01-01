@@ -1138,7 +1138,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20270101160000';
+const BUILD='20270101163000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -5169,21 +5169,30 @@ async function clMicOnce(){
  if(CL.stream&&CL.stream.getAudioTracks().some(t=>t.readyState==='live'))return true;
  cld('mic_ask');try{CL.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});CL.stream.getAudioTracks().forEach(t=>t.enabled=true);lsSet('ek2-mic',1);return true}catch(e){return false}
 }
+// Zuhören mit Denkpausen: erst nach ca. 2,2 s Stille (bei „ähm/und/also…“ am Ende 3,5 s) gilt die Frage als fertig.
+function clPause(t){return /\b(ähm|äh|ehm|hm|und|also|oder|aber|dass|weil|wenn|ob|der|die|das|den|dem|ein|eine|einen|mit|für|von|zu|am|im|in|bei|nach|wie|was|wann|wo)\s*$/i.test(String(t||'').trim())?3500:2200}
 function clSR(){
  if(CL.sr)return CL.sr;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
- const r=new SR();r.lang='de-DE';r.interimResults=true;r.continuous=false;
- r.onstart=()=>cld('sr_start');r.onresult=e=>{let t='',fin='';for(const x of e.results){t+=x[0].transcript;if(x.isFinal)fin=t}CL.fin=fin||CL.fin;const el=document.querySelector('[data-cl]');if(el)el.value=t;CL.draft=t;const c=document.getElementById('clcap');if(c)c.textContent=t};
- r.onend=()=>{cld('sr_end',(CL.fin||CL.draft||'').slice(0,30));const was=CL.listening;CL.listening=false;clearTimeout(CL.lto);const t=(CL.fin||CL.draft||'').trim();CL.fin='';if(was&&t){CL.miss=0;render();clSend(t);return}
+ const r=new SR();r.lang='de-DE';r.interimResults=true;r.continuous=true;
+ r.onstart=()=>cld('sr_start');
+ r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;const all=((CL.acc||'')+' '+t).replace(/\s+/g,' ').trim();CL.seg=t;CL.draft=all;CL.lastSpk=Date.now();
+  const el=document.querySelector('[data-cl]');if(el)el.value=all;const c=document.getElementById('clcap');if(c)c.textContent=all;
+  clearTimeout(CL.lto);clearTimeout(CL.pto);CL.pto=setTimeout(()=>{if(CL.listening){CL.done=1;try{r.stop()}catch(_){}}},clPause(all))};
+ r.onend=()=>{cld('sr_end',(CL.draft||'').slice(0,30));clearTimeout(CL.pto);
+  // Erkennung hat von selbst aufgehört (z. B. iPhone nach kurzer Pause), aber die Denkpause ist noch nicht vorbei → weiter zuhören
+  if(CL.listening&&!CL.done&&CL.draft&&Date.now()-(CL.lastSpk||0)<clPause(CL.draft)){CL.acc=CL.draft;CL.seg='';try{r.start();const rest=Math.max(300,clPause(CL.draft)-(Date.now()-CL.lastSpk));CL.pto=setTimeout(()=>{if(CL.listening){CL.done=1;try{r.stop()}catch(_){}}},rest);return}catch(_){}}
+  const was=CL.listening;CL.listening=false;CL.done=0;clearTimeout(CL.lto);const t=(CL.draft||'').trim();CL.acc='';CL.seg='';CL.fin='';
+  if(was&&t){CL.miss=0;render();clSend(t);return}
   if(was&&CL.voice&&CL.home&&!CL.speaking&&!CL.busy){CL.miss=(CL.miss||0)+1;if(CL.miss<2){render();setTimeout(()=>{if(CL.voice&&CL.home&&!CL.listening&&!CL.speaking)clListen()},350);return}CL.miss=0;CL.idle=1}render()};
- r.onerror=e=>{cld('sr_err',e&&e.error);CL.listening=false;if(e&&e.error==='not-allowed'){toast('Mikrofon ist nicht freigegeben');CL.voice=false;CL.home=false}render()};
+ r.onerror=e=>{cld('sr_err',e&&e.error);if(e&&e.error==='no-speech'&&CL.draft)return;CL.listening=false;clearTimeout(CL.pto);if(e&&e.error==='not-allowed'){toast('Mikrofon ist nicht freigegeben');CL.voice=false;CL.home=false}render()};
  return CL.sr=r;
 }
 async function clListen(){
  const r=clSR();
  if(!r){toast('Sprechen: einfach das Mikrofon auf der Tastatur nutzen');if(CL.home){CL.home=false;CL.voice=false;S.tab='claudi';render()}const el=document.querySelector('[data-cl]');if(el)el.focus();return}
- if(CL.listening){try{r.stop()}catch(e){}return}
- if(CL.hi&&CL.draft)CL.hi='';CL.listening=true;CL.idle=0;CL.draft='';CL.fin='';render();
- await clMicOnce();clearTimeout(CL.lto);CL.lto=setTimeout(()=>{if(CL.listening)try{r.stop()}catch(e){}},15000);
+ if(CL.listening){CL.done=1;try{r.stop()}catch(e){}return}
+ if(CL.hi&&CL.draft)CL.hi='';CL.listening=true;CL.idle=0;CL.draft='';CL.fin='';CL.acc='';CL.seg='';CL.done=0;CL.lastSpk=0;render();
+ await clMicOnce();clearTimeout(CL.lto);CL.lto=setTimeout(()=>{if(CL.listening){CL.done=1;try{r.stop()}catch(e){}}},20000);
  try{r.start()}catch(e){try{r.abort()}catch(_){}setTimeout(()=>{try{r.start()}catch(_){CL.listening=false;render()}},250)}
 }
 function vOverview(){
