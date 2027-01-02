@@ -1138,7 +1138,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20270102123000';
+const BUILD='20270102210000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -3970,8 +3970,16 @@ function vMehr(){
  ${T('mtab','kal','📅','Kalender','Alle Events, abonnierbar')}
  ${T('mtab','aufg','✅','ToDo','Eure Liste · M / F / M+F')}
  ${T('mtab','cloud','☁️','Dateien','OneDrive der GbR')}
+ ${T('mtab','auto','🛰️','Automatik',(()=>{const w=DB.waechter;if(!w)return'Läuft alles?';return w.warn&&w.warn.length?'⚠️ '+w.warn.length+' Punkt'+(w.warn.length>1?'e':'')+' prüfen':'✓ alles läuft'})())}
  </div></div>`;
 }
+// Automatik-Status (Mathis 02.01.2027): zeigt, ob Postfach, Rechnungen, Tagesplan, Claude-Läufe usw. wirklich laufen (Funktion „waechter“, stündlich)
+function vAuto(){const w=DB.waechter||{},ts=w.ts?new Date(w.ts):null;
+ const row=(ok,t)=>`<div class="act" style="cursor:default"><span style="font-size:22px;width:30px;text-align:center">${ok?'✅':'⚠️'}</span><span class="at"><b>${esc(t)}</b></span></div>`;
+ return `<div class="wrap"><div class="hero"><h2>Automatik</h2><p>${ts?'Geprüft '+ts.toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' · stündlich':'Noch nicht geprüft'}</p></div>
+ ${(w.warn||[]).length?`<div class="grp"><span>Bitte prüfen</span></div><div class="box">${w.warn.map(x=>row(0,x.t)).join('')}</div>`:''}
+ <div class="grp"><span>Läuft</span></div><div class="box">${(w.ok||[]).map(x=>row(1,x)).join('')||'<p class="meta">–</p>'}</div>
+ <div class="grp"><span>Benachrichtigungen</span></div><div class="box"><p class="meta" style="margin:10px 0">Jeden Morgen um 7 Uhr: Tagesplan mit Blick auf die nächsten Tage. Abends um 19:30 Uhr: was morgen ansteht. Sonntags: Wochenvorschau. Bei Problemen mit der Automatik: sofort eine Meldung.</p></div></div>`}
 // Dateien (Mathis 31.12.): OneDrive-Ordner „Event Kitchen GbR“ direkt in der App (Funktion "dateien", nur lesen, nur Chefs)
 const FD={c:{},busy:0,err:''};
 function fdLoad(path,q,force){const k=(q?'?'+q:'')+'|'+(path||'');if(!force&&FD.c[k])return;if(FD.busy)return;FD.busy=1;FD.err='';
@@ -4085,6 +4093,7 @@ function navMain(){
   if(T==='sched')return top('Schichtplaner','',backTo('nv','Mehr','mehr'))+`<main>${vSched()}</main>`+navBar2();
   if(T==='cloud')return top('Dateien','',S.fp?`<button class="ib" data-act="fdup" aria-label="zurück">${ui.back}</button>`:backTo('nv','Mehr','mehr'))+`<main>${vCloud()}</main>`+navBar2();
   if(T==='kal')return top('Kalender','',backTo('nv','Mehr','mehr'))+`<main>${vKal()}</main>`+navBar2();
+  if(T==='auto')return top('Automatik','',backTo('nv','Mehr','mehr'))+`<main>${vAuto()}</main>`+navBar2();
   if(T==='tag'&&S.pg)return top('Heute','',backTo('pgclose','Heute'))+`<main>${vPage()}</main>`+navBar2();
   if(T==='tag')return top('Heute','',backTo('nv','Übersicht','uebersicht'))+`<main><div class="wrap">${heuteCard()}${moreTd()}</div></main>`+navBar2();
   if(T==='aufg')return top('ToDo','',(S.aufgFrom==='tag'?backTo('hdopen','Heute'):backTo('nv',S.aufgFrom==='uebersicht'?'Übersicht':'Mehr',S.aufgFrom==='uebersicht'?'uebersicht':'mehr')))+`<main><div class="wrap">${todoCard(1)}</div></main>`+navBar2();
