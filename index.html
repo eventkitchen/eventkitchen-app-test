@@ -1138,7 +1138,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20270101163000';
+const BUILD='20270102110000';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2574,15 +2574,15 @@ const enc=encodeURIComponent;
 async function hrLoadMe(force){
  if(!hrStaff()||HR.busy&1)return;if(!force&&Date.now()-HR.meAt<60000)return;
  HR.busy|=1;HR.meAt=Date.now();const u=enc(AUTH.uid);
- try{const[f,r,c,d,p]=await Promise.all([api('/rest/v1/hr_forms?select=data,status,submitted_at&uid=eq.'+u),api('/rest/v1/hr_rv?select=*&uid=eq.'+u),api('/rest/v1/hr_consents?select=kind,version,given,at,uid&uid=eq.'+u+'&order=at.desc'),api('/rest/v1/hr_docs?select=id,kind,title,month,path,created_at,seen_at&uid=eq.'+u+'&order=created_at.desc'),api('/rest/v1/profiles?select=emp_type&id=eq.'+u)]);
-  HR.me={form:(f||[])[0]||null,rv:(r||[])[0]||null,cons:c||[],docs:d||[],art:((p||[])[0]||{}).emp_type||''};softRender()}catch(e){}
+ try{const[f,r,c,d,p,sg,sn]=await Promise.all([api('/rest/v1/hr_forms?select=data,status,submitted_at&uid=eq.'+u),api('/rest/v1/hr_rv?select=*&uid=eq.'+u),api('/rest/v1/hr_consents?select=kind,version,given,at,uid&uid=eq.'+u+'&order=at.desc'),api('/rest/v1/hr_docs?select=id,kind,title,month,path,created_at,seen_at&uid=eq.'+u+'&order=created_at.desc'),api('/rest/v1/profiles?select=emp_type&id=eq.'+u),api('/rest/v1/hr_sig?select=sig,at&uid=eq.'+u).catch(()=>[]),api('/rest/v1/hr_sign?select=id,kind,ref,sha,at&uid=eq.'+u+'&order=at.desc&limit=200').catch(()=>[])]);
+  HR.me={form:(f||[])[0]||null,rv:(r||[])[0]||null,cons:c||[],docs:d||[],art:((p||[])[0]||{}).emp_type||'',sig:((sg||[])[0]||null),signs:sn||[]};softRender()}catch(e){}
  HR.busy&=~1;
 }
 async function hrLoadChef(force){
  if(!hrChef()||HR.busy&2)return;if(!force&&Date.now()-HR.cAt<30000)return;
  HR.busy|=2;HR.cAt=Date.now();
- try{const[f,r,c,d,e]=await Promise.all([api('/rest/v1/hr_forms?select=uid,status,submitted_at'),api('/rest/v1/hr_rv?select=*'),api('/rest/v1/hr_consents?select=uid,kind,version,given,at&order=at.desc&limit=3000'),api('/rest/v1/hr_docs?select=id,uid,kind,title,month,path,created_at,seen_at&order=created_at.desc&limit=3000'),api('/rest/v1/hr_emp?select=uid,data')]);
-  HR.c={forms:f||[],rv:r||[],cons:c||[],docs:d||[],emp:Object.fromEntries((e||[]).map(x=>[x.uid,x.data||{}]))};softRender()}catch(e){}
+ try{const[f,r,c,d,e,sgn]=await Promise.all([api('/rest/v1/hr_forms?select=uid,status,submitted_at'),api('/rest/v1/hr_rv?select=*'),api('/rest/v1/hr_consents?select=uid,kind,version,given,at&order=at.desc&limit=3000'),api('/rest/v1/hr_docs?select=id,uid,kind,title,month,path,created_at,seen_at&order=created_at.desc&limit=3000'),api('/rest/v1/hr_emp?select=uid,data'),api('/rest/v1/hr_sign?select=uid,kind,ref,sha,at,payload&kind=eq.stunden&order=at.desc&limit=3000').catch(()=>[])]);
+  HR.c={signs:sgn||[],forms:f||[],rv:r||[],cons:c||[],docs:d||[],emp:Object.fromEntries((e||[]).map(x=>[x.uid,x.data||{}]))};softRender()}catch(e){}
  HR.busy&=~2;
 }
 async function hrFormLoad(uid){
@@ -2619,6 +2619,7 @@ const taxOk=v=>/^[1-9]\d{10}$/.test(String(v||'').replace(/\s+/g,''));
 function hrSteps(me){
  const f=me.form,uid=AUTH.uid,mini=isMini(me.art);
  const L=[['form','Personalfragebogen',f&&f.status==='abgegeben'?'abgegeben '+dShortTs(f.submitted_at):f?'angefangen – noch nicht abgegeben':'noch nicht ausgefüllt',f&&f.status==='abgegeben'],
+  ['sig','Meine Unterschrift',me.sig?'eingerichtet '+dShortTs(me.sig.at):'einmal einrichten',!!me.sig],
   ['ds','Datenschutz-Hinweise',consOk(me.cons,uid,'ds')?'gelesen':'bitte lesen',consOk(me.cons,uid,'ds')],
   ['regeln','Regeln für App und Chat',consOk(me.cons,uid,'regeln')?'bestätigt':'bitte lesen',consOk(me.cons,uid,'regeln')],
   ['foto','Fotos (freiwillig)',[consOk(me.cons,uid,'foto_int')?'intern ja':lastCons(me.cons,uid,'foto_int')?'intern nein':'',consOk(me.cons,uid,'foto_pub')?'öffentlich ja':lastCons(me.cons,uid,'foto_pub')?'öffentlich nein':''].filter(Boolean).join(' · ')||'noch nicht entschieden',!!(lastCons(me.cons,uid,'foto_int')&&lastCons(me.cons,uid,'foto_pub'))]];
@@ -2627,20 +2628,20 @@ function hrSteps(me){
 }
 function hrCard(){
  if(!hrStaff())return'';hrLoadMe();const me=HR.me;if(!me)return'';
- const st=hrSteps(me),need=st.filter(x=>['form','ds','regeln'].includes(x[0])),done=need.filter(x=>x[3]).length,neu=me.docs.filter(d=>!d.seen_at&&d.created_by!==AUTH.uid&&d.kind!=='beleg').length;
- return `<div class="grp"><span>Deine Unterlagen</span>${neu?'<span>neu</span>':''}</div><div class="acts"><button class="act" data-act="hropen">${icon('list',30)}<span class="at"><b>${done===need.length?'Alles erledigt':done+' von '+need.length+' erledigt'}</b><span>${neu?neu+' neues Dokument · ':''}Fragebogen, Datenschutz, Lohnabrechnungen</span></span><span class="rt2">${done<need.length?'<span class="tag w">offen</span>':''}${neu?`<span class="tag s">${neu} neu</span>`:''}${chev}</span></button></div>`;
+ const st=hrSteps(me),need=st.filter(x=>['form','sig','ds','regeln'].includes(x[0])),sOpen=stdOpen(me),done=need.filter(x=>x[3]).length,neu=me.docs.filter(d=>!d.seen_at&&d.created_by!==AUTH.uid&&d.kind!=='beleg').length;
+ return `<div class="grp"><span>Deine Unterlagen</span>${neu?'<span>neu</span>':''}</div><div class="acts"><button class="act" data-act="hropen">${icon('list',30)}<span class="at"><b>${sOpen?'Stundenzettel '+MONS[+sOpen.slice(5)-1]+' unterschreiben':done===need.length?'Alles erledigt':done+' von '+need.length+' erledigt'}</b><span>${neu?neu+' neues Dokument · ':''}Fragebogen, Datenschutz, Lohnabrechnungen</span></span><span class="rt2">${done<need.length||sOpen?'<span class="tag w">offen</span>':''}${neu?`<span class="tag s">${neu} neu</span>`:''}${chev}</span></button></div>`;
 }
 function vHrScreen(){
  hrLoadMe();const me=HR.me,v=S.hrv||'';
  const back=!v&&S.nv==='doc'?'':`<button class="ib" data-act="${v?'hrback':'hrclose'}" aria-label="zurück">${ui.back}</button>`;
- const title={ds:'Datenschutz & Fotos',lohn:'Lohnabrechnungen',form:'Personalfragebogen',ds:'Datenschutz',regeln:'App-Regeln',foto:'Fotos',rv:'Rentenversicherung'}[v]||'Unterlagen';
+ const title={sig:'Meine Unterschrift',std:'Stundenzettel',ds:'Datenschutz & Fotos',lohn:'Lohnabrechnungen',form:'Personalfragebogen',ds:'Datenschutz',regeln:'App-Regeln',foto:'Fotos',rv:'Rentenversicherung'}[v]||'Unterlagen';
  if(!me)return top(title,'',back)+`<main><div class="wrap"><div class="empty"><p>wird geladen …</p></div></div></main>`;
- const body=v==='lohn'?vHrLohn(me):v==='form'?vHrForm(me):v==='ds'?vHrText('ds',TXT_DS,'Gelesen')+'<div class="grp"><span>Fotos & Videos</span><span>freiwillig</span></div>'+vHrFoto(me):v==='regeln'?vHrText('regeln',TXT_REG,'Gelesen und einverstanden'):v==='foto'?vHrFoto(me):v==='rv'?vHrRv(me):vHrHome(me);
+ const body=v==='sig'?vHrSig(me):v==='std'?vHrStd(me):v==='lohn'?vHrLohn(me):v==='form'?vHrForm(me):v==='ds'?vHrText('ds',TXT_DS,'Gelesen')+'<div class="grp"><span>Fotos & Videos</span><span>freiwillig</span></div>'+vHrFoto(me):v==='regeln'?vHrText('regeln',TXT_REG,'Gelesen und einverstanden'):v==='foto'?vHrFoto(me):v==='rv'?vHrRv(me):vHrHome(me);
  return top(title,'',back)+`<main><div class="wrap">${body}</div></main>`;
 }
 function vHrHome(me){
  const st=hrSteps(me).filter(x=>x[0]!=='foto').map(x=>x[0]==='ds'?[x[0],'Datenschutz & Fotos',x[2],x[3]]:x),L=me.docs.filter(d=>d.kind!=='beleg'&&d.kind!=='lohn'),LO=me.docs.filter(d=>d.kind==='lohn'),B=me.docs.filter(d=>d.kind==='beleg');
- const EMO={form:'📝',ds:'🔒',regeln:'💬',foto:'📸',rv:'🛡️'};
+ const EMO={form:'📝',sig:'✍️',ds:'🔒',regeln:'💬',foto:'📸',rv:'🛡️'};
  // Hygiene-Nachweis und Schul-/Studienbescheinigung direkt oben (Mathis 31.12.)
  const zz=(DB.zert||{})[myZk()],zOk=!!(zz&&zz.img),lage=String(((me.form||{}).data||{}).lage||''),stud=!lage||/schüler|student|studienbewerber|schulentlassen/i.test(lage),bOk=B.length>0;
  const up=[['hyg','🧼','Hygiene\u00ADnachweis',zOk?(zz.d?'Belehrung '+dShortTs(zz.d):'hochgeladen'):'Foto hochladen',zOk,'<input type="file" accept="image/*" data-zimgself="1" hidden>']];
@@ -2649,13 +2650,14 @@ function vHrHome(me){
  const docRow=(d,emo)=>`<button class="dlr" data-act="hrdoc" data-v="${d.id}"><span class="dle">${emo}</span><span class="dlt"><b>${esc(d.title||(d.kind==='lohn'?'Lohnabrechnung':d.kind==='vertrag'?'Arbeitsvertrag':'Dokument'))}</b><small>${esc(d.month?MONS[+d.month.slice(5)-1]+' '+d.month.slice(0,4):dShortTs(d.created_at))}${!d.seen_at&&d.kind!=='beleg'?' · neu':''}</small></span><span class="dlo">Öffnen</span></button>`;
  return `<div class="dcc" style="margin-top:14px"><span class="dcbg">📂</span><h3>Deine Unterlagen</h3><div class="jm">${done} von ${all} erledigt · das sehen nur Mathis und Flo.</div><div class="dcbar"><i style="width:${Math.round(done/all*100)}%"></i></div>
  <div class="dcg">${st.map(([k,l,sub,ok])=>`<button class="dct ${ok?'done':'todo'}" data-act="hrv" data-v="${k}"><span class="dce">${EMO[k]||'📄'}</span><b>${esc(l.replace(' (freiwillig)','').replace(' (Minijob)','').replace('Personalfragebogen','Personal\u00ADfragebogen').replace('Rentenversicherung','Renten\u00ADversicherung').replace('Datenschutz & Fotos','Daten\u00ADschutz & Fotos'))}</b><small>${ok?'✓ ':''}${esc(sub)}</small></button>`).join('')}${up.map(([k,e,l,sub,ok,inp])=>`<label class="dct ${ok?'done':'todo'}"><span class="dce">${e}</span><b>${esc(l)}</b><small>${ok?'✓ ':''}${esc(sub)}</small>${inp}</label>`).join('')}</div></div>
+ ${stdHomeRows(me)}
  <div class="grp"><span>Arbeitsvertrag & Dokumente</span></div>
  ${L.length?L.map(d=>docRow(d,d.kind==='vertrag'?icon('note',24):icon('note',24))).join(''):'<div class="dlr dlx"><span class="dle">🔒</span><span class="dlt"><b>Arbeitsvertrag</b><small>kommt, sobald deine Einsätze feststehen</small></span></div>'}
  <div class="grp"><span>Lohnabrechnungen</span><span>${LO.length||''}</span></div>
  ${LO.length?LO.slice(0,3).map(d=>docRow(d,icon('coins',24))).join('')+(LO.length>3?`<button class="tx" data-act="hrv" data-v="lohn" style="display:block;margin:4px auto 10px;color:var(--em)">Alle ${LO.length} ansehen</button>`:''):'<div class="dlr dlx"><span class="dle">'+icon('coins',24)+'</span><span class="dlt"><b>Noch keine Abrechnung</b><small>Sie kommen jeden Monat hierher – du bekommst eine Mitteilung.</small></span></div>'}
  ${B.length?`<div class="grp"><span>Deine Nachweise</span></div>${B.map(d=>docRow(d,icon('note',24))).join('')}`:''}
  <label class="dlr dlup"><span class="dle dlplus">+</span><span class="dlt"><b>Weiteren Nachweis hochladen</b><small>Foto oder PDF, z. B. neue Bescheinigung</small></span><input type="file" accept="image/*,application/pdf" data-hrbeleg="1" hidden></label>
- <p class="meta">Den Arbeitsvertrag bekommst du zusätzlich auf Papier zum Unterschreiben – in der Gastronomie ist das Pflicht.</p>`;
+ <p class="meta">Den Arbeitsvertrag bekommst du zusätzlich auf Papier zum Unterschreiben – befristete Verträge müssen auf Papier (oder mit einer zertifizierten Signatur) unterschrieben sein.</p>`;
 }
 function vHrLohn(me){
  const LO=me.docs.filter(d=>d.kind==='lohn').sort((a,b)=>String(b.month||b.created_at).localeCompare(String(a.month||a.created_at)));
@@ -2738,6 +2740,7 @@ function hrBox(n,m){
   ${ck(consOk(C.cons,p.id,'ds')&&consOk(C.cons,p.id,'regeln'),'Datenschutz und App-Regeln',[consOk(C.cons,p.id,'ds')?'Datenschutz gelesen':'Datenschutz offen',consOk(C.cons,p.id,'regeln')?'Regeln bestätigt':'Regeln offen'].join(' · '))}
   ${ck(!!(fi&&fp),'Fotos (freiwillig)',fi||fp?`intern ${fi&&fi.given?'ja':'nein'} · öffentlich ${fp&&fp.given?'ja':'nein'}`:'noch nicht entschieden')}
   ${isMini(art)||r?ck(!!r,'RV-Befreiung (Minijob)',r?(r.revoked_at?'zurückgenommen '+dShortTs(r.revoked_at)+(r.revoke_reported_at?' · gemeldet':' · <b style="color:var(--red)">bitte melden</b>'):'beantragt '+dShortTs(r.requested_at)+(r.reported_at?' · gemeldet '+dShortTs(r.reported_at):` · <b style="color:var(--red)">melden bis ${due}</b>`)):'keine Befreiung – rentenversicherungspflichtig'):''}
+  ${(()=>{const ym=stdDefMonth(),sg=(C.signs||[]).find(x=>x.uid===p.id&&x.ref===ym);return ck(!!sg,'Stundenzettel '+MONS[+ym.slice(5)-1],sg?'unterschrieben '+dShortTs(sg.at)+' · '+String((sg.payload||{}).sum||0).replace('.',',')+' Std.':'noch nicht unterschrieben',sg?'stdprint':'',ym)})()}
   ${ck(vt.length>0,'Arbeitsvertrag',vt.length?'unterschrieben hochgeladen '+dShortTs(vt[0].created_at):e.von?'vorbereitet für '+dLong(e.von)+(e.bis?' – '+dLong(e.bis):''):'noch nicht vorbereitet','hrcvertrag')}
  </div>
  ${r&&((!r.reported_at&&!r.revoked_at)||(r.revoked_at&&!r.revoke_reported_at))?`<button class="btn ghost" style="margin-top:8px" data-act="hrrvrep" data-v="${esc(p.id)}">RV ${r.revoked_at?'Rücknahme':'Befreiung'} an Steuerberater gemeldet</button>`:''}
@@ -2783,6 +2786,52 @@ function vHrChef(){
  <p class="meta">Ablauf: drucken → beide unterschreiben (bei Minderjährigen zusätzlich die Eltern) → Foto oder Scan unter „Unterschriebenen Vertrag“ hochladen. In der Gastronomie und bei Befristung muss der Vertrag auf Papier unterschrieben sein.</p>
  <p class="meta"><b>Entwurf:</b> Die Vertragsvorlage ist neu formuliert und muss vor dem ersten Einsatz von eurem Steuerberater oder einer Anwältin geprüft werden.</p></div></main>`;
 }
+
+/* ---------- Unterschrift & Stundenzettel (Mathis 02.01.2027) ---------- */
+async function sha256hex(str){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function hrSignRec(kind,ref,payload){const me=HR.me;if(!me||!me.sig)throw new Error('keine');const sha=await sha256hex(JSON.stringify({kind,ref,payload}));
+ await api('/rest/v1/hr_sign',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind,ref,sha,payload,sig:me.sig.sig,ua:navigator.userAgent.slice(0,380)})});return sha}
+function sigTrim(c){const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;let a=c.width,b=c.height,e=0,f=0;
+ for(let y=0;y<c.height;y+=2)for(let i=0;i<c.width;i+=2){if(d[(y*c.width+i)*4+3]>20){if(i<a)a=i;if(i>e)e=i;if(y<b)b=y;if(y>f)f=y}}
+ const p=12;a=Math.max(0,a-p);b=Math.max(0,b-p);e=Math.min(c.width,e+p);f=Math.min(c.height,f+p);const o=document.createElement('canvas');o.width=Math.max(1,e-a);o.height=Math.max(1,f-b);o.getContext('2d').drawImage(c,a,b,o.width,o.height,0,0,o.width,o.height);return o.toDataURL('image/png')}
+function sigInit(){const c=document.getElementById('sigpad');if(!c||c.dataset.on)return;c.dataset.on='1';const r=c.getBoundingClientRect(),dp=Math.min(3,window.devicePixelRatio||1);
+ c.width=Math.round(r.width*dp);c.height=Math.round(r.height*dp);const x=c.getContext('2d');x.lineWidth=2.4*dp;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#1d2b53';let dn=false,lx=0,ly=0;
+ const pt=ev=>{const q=c.getBoundingClientRect();return[(ev.clientX-q.left)*dp,(ev.clientY-q.top)*dp]};
+ c.addEventListener('pointerdown',ev=>{ev.preventDefault();c.setPointerCapture(ev.pointerId);dn=true;[lx,ly]=pt(ev)});
+ c.addEventListener('pointermove',ev=>{if(!dn)return;ev.preventDefault();const[nx,ny]=pt(ev);x.beginPath();x.moveTo(lx,ly);x.lineTo(nx,ny);x.stroke();c.dataset.ink=(+c.dataset.ink||0)+Math.hypot(nx-lx,ny-ly)/dp;lx=nx;ly=ny});
+ ['pointerup','pointercancel','pointerleave'].forEach(k=>c.addEventListener(k,()=>{dn=false}))}
+function vHrSig(me){setTimeout(sigInit,0);
+ return `<div class="dcc" style="margin-top:14px"><span class="dcbg">✍️</span><h3>Meine Unterschrift</h3><div class="jm">${me.sig?'Eingerichtet am '+dShortTs(me.sig.at)+' – du kannst sie jederzeit neu machen.':'Einmal einrichten – danach unterschreibst du Fragebogen und Stundenzettel hier in der App mit einem Tippen.'}</div></div>
+ ${me.sig?`<div class="box" style="text-align:center;padding:12px"><img src="${esc(me.sig.sig)}" alt="deine Unterschrift" style="max-width:100%;max-height:110px"></div>`:''}
+ <div class="grp"><span>${me.sig?'Neu unterschreiben':'Hier unterschreiben'}</span></div>
+ <canvas id="sigpad" style="width:100%;height:190px;background:#fff;border-radius:16px;border:1.5px dashed var(--line,#ccc);touch-action:none;display:block"></canvas>
+ <div class="times" style="margin-top:10px"><button class="btn ghost" data-act="sigclear">Löschen</button><button class="btn" data-act="sigsave">Speichern</button></div>
+ <p class="meta">Jede Unterschrift wird mit Datum, Uhrzeit und deinem Konto gespeichert und kann nicht mehr verändert werden. Das gilt als einfache elektronische Unterschrift – für Fragebogen und Stundenzettel reicht das. Einen befristeten Arbeitsvertrag unterschreiben wir weiter auf Papier.</p>`}
+function stdDefMonth(){const t=todayK();return +t.slice(8)<=12?addD(t.slice(0,8)+'01',-1).slice(0,7):t.slice(0,7)}
+function stdRows(ym,id){id=id||AUTH.tm;const E=((DB.zeit||{})[id]||{}).e||{},rows=[];for(const k in E){if(!k.startsWith(ym))continue;const x=E[k];if(!x||!x.b||!x.e)continue;rows.push({k,st:x.st||'',b:x.b,e:x.e,pa:+x.pa||0,h:hoursOf(x.b,x.e,x.pa)})}
+ rows.sort((a,b)=>a.k<b.k?-1:1);return{rows,sum:Math.round(rows.reduce((a,r)=>a+r.h,0)*100)/100}}
+function stdSign(me,ym){return(me.signs||[]).find(x=>x.kind==='stunden'&&x.ref===ym)||null}
+async function stdState(me,ym){const s=stdSign(me,ym);if(!s)return'offen';const R=stdRows(ym);const sha=await sha256hex(JSON.stringify({kind:'stunden',ref:ym,payload:{name:AUTH.nm||'',rows:R.rows,sum:R.sum}}));return sha===s.sha?'ok':'geaendert'}
+const STDST={};function stdStateSync(me,ym){const key=ym+'|'+((stdSign(me,ym)||{}).id||'')+'|'+JSON.stringify(stdRows(ym).rows);if(STDST[key]===undefined){STDST[key]=null;stdState(me,ym).then(v=>{STDST[key]=v;softRender()})}return STDST[key]||(stdSign(me,ym)?'ok':'offen')}
+function stdOpen(me){if(!AUTH||!AUTH.tm||typeof DB==='undefined')return'';const t=todayK(),last=addD(t.slice(0,8)+'01',-1).slice(0,7);if(+t.slice(8)>20)return'';const R=stdRows(last);return R.rows.length&&stdStateSync(me,last)!=='ok'?last:''}
+function stdHomeRows(me){if(!AUTH||!AUTH.tm)return'';const t=todayK(),ms=[addD(t.slice(0,8)+'01',-1).slice(0,7),t.slice(0,7)].filter(m=>stdRows(m).rows.length);if(!ms.length)return'';
+ return `<div class="grp"><span>Stundenzettel</span></div>`+ms.map(m=>{const R=stdRows(m),st=stdStateSync(me,m);return `<button class="dlr" data-act="hrstd" data-v="${m}"><span class="dle">🕒</span><span class="dlt"><b>${MONS[+m.slice(5)-1]} ${m.slice(0,4)}</b><small>${String(R.sum).replace('.',',')} Std. · ${st==='ok'?'✓ unterschrieben':st==='geaendert'?'geändert – bitte neu unterschreiben':m===t.slice(0,7)?'läuft noch':'bitte prüfen und unterschreiben'}</small></span><span class="dlo">${st==='ok'?'Ansehen':'Öffnen'}</span></button>`}).join('')}
+function vHrStd(me){const ym=S.hrm||stdDefMonth(),R=stdRows(ym),s=stdSign(me,ym),st=stdStateSync(me,ym),cur=ym===todayK().slice(0,7);
+ return `<div class="dcc" style="margin-top:14px"><span class="dcbg">🕒</span><h3>Stundenzettel ${MONS[+ym.slice(5)-1]} ${ym.slice(0,4)}</h3><div class="jm">${String(R.sum).replace('.',',')} Stunden an ${R.rows.length} Tag${R.rows.length===1?'':'en'}${st==='ok'?' · unterschrieben '+dShortTs(s.at):''}</div></div>
+ <div class="box">${R.rows.length?R.rows.map(r=>`<div class="hrq"><span>${esc(dLong(r.k))} · ${esc(stName(r.st))}</span><b>${esc(r.b)}–${esc(r.e)}${r.pa?' · '+r.pa+' Min. Pause':''} · ${String(r.h).replace('.',',')} Std.</b></div>`).join(''):'<p class="meta">Keine Stunden eingetragen.</p>'}</div>
+ ${st==='ok'?`<p class="meta">✓ Unterschrieben am ${dShortTs(s.at)}. Sobald alle unterschrieben haben, geht der Monat an den Steuerberater – danach kommt dein Lohn.</p>`:R.rows.length?`
+ ${st==='geaendert'?'<div class="warn">Die Stunden haben sich nach deiner Unterschrift geändert – bitte prüfen und neu unterschreiben.</div>':''}
+ ${cur?'<p class="meta">Der Monat läuft noch – am besten erst am Monatsende unterschreiben.</p>':''}
+ <button class="act" data-act="stdok" style="padding:0;min-height:48px;margin:10px 0 6px"><span class="ck ${S.stdok?'on':''}">${ui.check}</span><span class="at"><b>Die Stunden stimmen</b><span>Fehlt etwas? Dann erst unter „Stunden“ nachtragen.</span></span></button>
+ <button class="btn" data-act="stdsign">${me.sig?'Unterschreiben':'Unterschrift einrichten'}</button>
+ <p class="meta">Wichtig: Erst wenn alle unterschrieben haben, schicken wir die Stunden an den Steuerberater – und erst dann kann der Lohn abgerechnet und überwiesen werden.</p>`:''}`}
+async function stdPrintAll(ym){ym=ym||stdDefMonth();const o=hrPrintEl();o.innerHTML='<div class="doc"><p>wird geladen …</p></div>';o.className='on';
+ try{const L=await api('/rest/v1/hr_sign?select=uid,ref,payload,sig,at&kind=eq.stunden&ref=eq.'+enc(ym)+'&order=at.desc');const seen=new Set(),P=(L||[]).filter(x=>!seen.has(x.uid)&&seen.add(x.uid));
+  const pg=x=>{const py=x.payload||{},rows=py.rows||[];return `<section style="page-break-after:always"><h1>Stundennachweis ${MONS[+ym.slice(5)-1]} ${ym.slice(0,4)}</h1><p>${esc(FIRMA.n)} · Mitarbeiter/in: <b>${esc(py.name||'')}</b></p>
+   <table style="width:100%;border-collapse:collapse"><tr><th align="left">Datum</th><th align="left">Einsatz</th><th>Beginn</th><th>Ende</th><th>Pause (Min.)</th><th align="right">Stunden</th></tr>${rows.map(r=>`<tr><td>${esc(dLong(r.k))}</td><td>${esc(stName(r.st))}</td><td align="center">${esc(r.b)}</td><td align="center">${esc(r.e)}</td><td align="center">${r.pa||0}</td><td align="right">${String(r.h).replace('.',',')}</td></tr>`).join('')}
+   <tr><td colspan="5"><b>Summe</b></td><td align="right"><b>${String(py.sum||0).replace('.',',')}</b></td></tr></table>
+   <p style="margin-top:24px">Die Angaben sind richtig. Elektronisch unterschrieben in der Event-Kitchen-App am ${esc(dShortTs(x.at))}:</p><img src="${esc(x.sig)}" alt="Unterschrift" style="max-height:80px"></section>`};
+  o.innerHTML=`<div class="hpbar"><button class="g" data-p="x">Schließen</button><button data-p="print">Drucken / PDF</button></div><div class="doc">${P.length?P.map(pg).join(''):'<p>Für diesen Monat hat noch niemand unterschrieben.</p>'}</div>`}catch(e){o.innerHTML='<div class="hpbar"><button class="g" data-p="x">Schließen</button></div><div class="doc"><p>Konnte nicht geladen werden.</p></div>'}}
 
 /* ---------- Druckansicht ---------- */
 function hrPrintEl(){let o=document.getElementById('hrprint');if(!o){o=document.createElement('div');o.id='hrprint';document.body.appendChild(o);
@@ -2836,6 +2885,17 @@ app.addEventListener('click',async ev=>{
   case'hropen':S.hr=1;S.hrv='';S.hrFrom='';render();window.scrollTo(0,0);hrLoadMe(true);break;
   case'hrclose':S.hr=0;S.hrv='';S.hrFrom='';if(S.nv==='doc')S.nv='home';render();window.scrollTo(0,0);break;
   case'hrv':S.hrv=v;S.hrf=null;S.hrrv=0;render();window.scrollTo(0,0);break;
+  case'hrstd':S.hrv='std';S.hrm=v;render();window.scrollTo(0,0);break;
+  case'sigclear':{const c=document.getElementById('sigpad');if(c){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);c.dataset.ink=''}break}
+  case'sigsave':{const c=document.getElementById('sigpad');if(!c||!c.dataset.ink||+c.dataset.ink<25){toast('Bitte unterschreib im Feld');break}
+   const sig=sigTrim(c);t.disabled=true;
+   try{await api('/rest/v1/hr_sig?on_conflict=uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({uid:AUTH.uid,sig,at:new Date().toISOString()})});
+    toast('Unterschrift gespeichert');await hrLoadMe(true);S.hrv=S.hrsigBack||'';S.hrsigBack='';render();window.scrollTo(0,0)}catch(e){toast(!e.status?'Keine Verbindung':'Speichern ging nicht');t.disabled=false}break}
+  case'stdsign':{const me=HR.me;if(!me)break;if(!me.sig){S.hrsigBack='std';S.hrv='sig';render();break}if(!S.stdok){toast('Bitte erst bestätigen, dass die Stunden stimmen');break}
+   const ym=S.hrm||stdDefMonth(),R=stdRows(ym);if(!R.rows.length){toast('In dem Monat sind keine Stunden eingetragen');break}t.disabled=true;
+   try{await hrSignRec('stunden',ym,{name:AUTH.nm||'',rows:R.rows,sum:R.sum});S.stdok=0;toast('Danke – unterschrieben!');await hrLoadMe(true);render()}catch(e){toast(!e.status?'Keine Verbindung':'Unterschreiben ging nicht');t.disabled=false}break}
+  case'stdok':S.stdok=!S.stdok;render();break;
+  case'stdprint':stdPrintAll(v);break;
   case'hrback':if(S.hrFrom==='home'){S.hr=0;S.hrv='';S.hrFrom=''}else S.hrv='';render();window.scrollTo(0,0);break;
   case'hrfo':{const[k,o]=String(v).split('|');const F=S.hrf;if(!F)break;F.d[k]=F.d[k]===o?'':o;if(k==='weitere'&&o==='ja'&&!F.d.jobs.length)F.d.jobs.push({});render();break}
   case'hrfjo':{const[i,o]=String(v).split('|');const j=S.hrf&&S.hrf.d.jobs[+i];if(j){j.art=o;render()}break}
@@ -2849,9 +2909,11 @@ app.addEventListener('click',async ev=>{
     if(miss.length){const names=HRF_SEC.flatMap(x=>x[1]).filter(x=>miss.includes(x[0])).map(x=>x[1].replace(/ \(.*\)$/,''));toast('Bitte noch ausfüllen: '+names.slice(0,4).join(', ')+(names.length>4?' …':''));break}
     if(!ibanOk(d.iban)){toast('Die IBAN stimmt nicht – bitte prüfen');break}
     if(!taxOk(d.steuerid)){toast('Die Steuer-ID hat 11 Ziffern – bitte prüfen');break}
-    if(!d.ok){toast('Bitte noch bestätigen, dass die Angaben stimmen');break}}
+    if(!d.ok){toast('Bitte noch bestätigen, dass die Angaben stimmen');break}
+    if(!HR.me||!HR.me.sig){toast('Bitte zuerst deine Unterschrift einrichten');S.hrsigBack='form';S.hrv='sig';render();window.scrollTo(0,0);break}}
    t.disabled=true;
    try{await api('/rest/v1/hr_forms?on_conflict=uid',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({uid:AUTH.uid,data:d,status:send?'abgegeben':'entwurf'})});
+    if(send)await hrSignRec('form','',{data:d});
     toast(send?'Danke – abgegeben!':'Zwischengespeichert');S.hrf=null;await hrLoadMe(true);if(send){S.hrv='';window.scrollTo(0,0)}render()}catch(e){toast(!e.status?'Keine Verbindung':'Speichern ging nicht');t.disabled=false}break}
   case'hrcons':{t.disabled=true;try{await api('/rest/v1/hr_consents',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({kind:v,version:HRV[v],given:true})});toast('Danke!');await hrLoadMe(true);S.hrv='';render();window.scrollTo(0,0)}catch(e){toast('Ging nicht');t.disabled=false}break}
   case'hrfoto':{const[k,g]=String(v).split('|');const c=lastCons(HR.me.cons,AUTH.uid,k);if(c&&c.given===(g==='1'))break;
