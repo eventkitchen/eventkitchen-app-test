@@ -1138,7 +1138,7 @@ function bindAuth(){
   }
  });
 }
-const BUILD='20270102210000';
+const BUILD='20270102211500';
 let updAt=0;
 function hasDraft(){const a=document.activeElement;return !!((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||S.busy||S.pin||(S.draft&&Object.keys(S.draft).length)||(S.ab&&(abSum(S.ab)>0||Object.keys(S.ab.people||{}).length))||S.ledit||S.ev||(S.tm&&S.tm.isNew)||(S.mf&&S.mf.orig)||S.detail)}
 async function updCheck(force){if(!LIVE||(!force&&Date.now()-updAt<60000))return;updAt=Date.now();try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j||!j.v||j.v===BUILD)return;const g=lsGet('ek2-upd');if(g&&g.v===j.v&&Date.now()-g.ts<5*60000)return;if(!hasDraft()){lsSet('ek2-upd',{v:j.v,ts:Date.now()});location.reload();return}if(!S.newVer){S.newVer=1;render()}}catch(e){}}
@@ -2808,7 +2808,7 @@ function vHrSig(me){setTimeout(sigInit,0);
  <div class="times" style="margin-top:10px"><button class="btn ghost" data-act="sigclear">Löschen</button><button class="btn" data-act="sigsave">Speichern</button></div>
  <p class="meta">Jede Unterschrift wird mit Datum, Uhrzeit und deinem Konto gespeichert und kann nicht mehr verändert werden. Das gilt als einfache elektronische Unterschrift – für Fragebogen und Stundenzettel reicht das. Einen befristeten Arbeitsvertrag unterschreiben wir weiter auf Papier.</p>`}
 function stdDefMonth(){const t=todayK();return +t.slice(8)<=12?addD(t.slice(0,8)+'01',-1).slice(0,7):t.slice(0,7)}
-function stdRows(ym,id){id=id||AUTH.tm;const E=((DB.zeit||{})[id]||{}).e||{},rows=[];for(const k in E){if(!k.startsWith(ym))continue;const x=E[k];if(!x||!x.b||!x.e)continue;rows.push({k,st:x.st||'',b:x.b,e:x.e,pa:+x.pa||0,h:hoursOf(x.b,x.e,x.pa)})}
+function stdRows(ym,id){id=id||AUTH.tm;const E=((DB.zeit||{})[id]||{}).e||{},rows=[];for(const k in E){if(!k.startsWith(ym))continue;const x=E[k];if(!x||!x.b||!x.e)continue;rows.push({k,st:x.st||'',stn:stName(x.st||''),b:x.b,e:x.e,pa:+x.pa||0,h:hoursOf(x.b,x.e,x.pa)})}
  rows.sort((a,b)=>a.k<b.k?-1:1);return{rows,sum:Math.round(rows.reduce((a,r)=>a+r.h,0)*100)/100}}
 function stdSign(me,ym){return(me.signs||[]).find(x=>x.kind==='stunden'&&x.ref===ym)||null}
 async function stdState(me,ym){const s=stdSign(me,ym);if(!s)return'offen';const R=stdRows(ym);const sha=await sha256hex(JSON.stringify({kind:'stunden',ref:ym,payload:{name:AUTH.nm||'',rows:R.rows,sum:R.sum}}));return sha===s.sha?'ok':'geaendert'}
